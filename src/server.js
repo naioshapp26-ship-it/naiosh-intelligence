@@ -19,6 +19,8 @@ require('./routes/accounts')(router);
 require('./routes/qa')(router);
 require('./routes/admin')(router);
 require('./routes/reports')(router);
+require('./routes/ai_reports')(router);
+require('./routes/experts')(router);
 const system = require('./system');
 const requests = require('./routes/requests');
 requests(router);
@@ -33,9 +35,9 @@ const CSP = [
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://tile.openstreetmap.org",
   "media-src 'self' blob:",
-  "connect-src 'self'",
+  "connect-src 'self' https://nominatim.openstreetmap.org",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -47,7 +49,7 @@ function securityHeaders(res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'microphone=(self), camera=(), geolocation=()');
+  res.setHeader('Permissions-Policy', 'microphone=(self), camera=(), geolocation=(self)');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   if (config.cookieSecure) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
 }

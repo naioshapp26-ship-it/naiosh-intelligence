@@ -494,6 +494,7 @@ async function rdRunJob(ref) {
     if (loaded) { j.stage = 2; j.rows = loaded.n; rdJobRender(); await rdWait(900); }
     else { j.stage = 2; j.rows = 0; rdJobRender(); await rdBriefPrep(ref); await rdWait(700); }
     j.stage = 3; rdJobRender();
+    if (typeof rdAiNarrate === 'function') await rdAiNarrate(ref, j);
     let code = rdCode(), blob, sha, at = new Date().toISOString();
     for (let tries = 0; tries < 3; tries++) {
       blob = await buildPdf(j.brief ? rdBriefReport(ref, code, 'pdf') : rdSealedReport(ref, code, 'pdf')); sha = await rdSha(blob);
@@ -525,7 +526,9 @@ async function rdAttach(ref, files) {
     } catch (e) { toast(e.message); return; }
   }
   q.extra = (q.extra || []).concat(files.map(f => f.name));
-  const data = files.find(f => RD_TAB_RE.test(f.name));
+  // with AI on the server, a PDF / scan / photo / Word file can also carry the data → it re-runs the analysis too
+  let data = files.find(f => RD_TAB_RE.test(f.name));
+  if (!data && rdServer() && typeof RD_AI_RE !== 'undefined' && files.some(f => RD_AI_RE.test(f.name))) { try { if ((await api('GET', '/api/requests')).aiReports) data = files.find(f => RD_AI_RE.test(f.name)); } catch (e) {} }
   toast('أُرفق ' + files.length + ' ملف');
   // new data after a report → an updated sealed report; other files are simply kept with the request
   const was = rdJob(ref).state === 'done';
@@ -551,7 +554,7 @@ function rdReqCard(q, sel, promise) {
     const j = rdJob(q.ref), L = rdJobLabel(q.ref), open = S.mrOpen === q.ref, fmt = S.mrFmt || 'pdf';
     const trk = `<ol class="mr-trk" aria-label="مراحل الطلب">${RD_STAGES.map((l, i) => { const st = j.state === 'done' || i < j.stage ? 'ok' : i === j.stage && j.state === 'run' ? 'now' : ''; return `<li class="${st}"><span class="d">${st === 'ok' ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P.check}"/></svg>` : i + 1}</span><span class="l">${l}</span></li>`; }).join('')}</ol>`;
     let body = '';
-    if (j.state === 'run') body = `<div class="banner" style="background:#0d1a2b;border:1px solid #1d3b5c">${ic('chart', 18, 'style="color:var(--blue)"')}<span style="flex:1">انتقل الطلب إلى النظام: <b>${RD_STAGES[j.stage]}</b>${j.rows ? ' · ' + rdNum(j.rows) + ' سجل' : ''}. ${esc(promise)}</span></div>`;
+    if (j.state === 'run') body = `<div class="banner" style="background:#0d1a2b;border:1px solid #1d3b5c">${ic('chart', 18, 'style="color:var(--blue)"')}<span style="flex:1">انتقل الطلب إلى النظام: <b>${RD_STAGES[j.stage]}</b>${j.rows ? ' · ' + rdNum(j.rows) + ' سجل' : ''}${j.note ? ' · ' + esc(j.note) : ''}. ${esc(promise)}</span></div>`;
     if (j.state === 'wait' || j.state === 'manual') body = `<div class="banner ${j.state === 'manual' ? '' : 'y'}" style="${j.state === 'manual' ? 'background:#0d1a2b;border:1px solid #1d3b5c' : ''}">${ic(j.state === 'manual' ? 'agents' : 'data', 18, 'style="color:var(--yellow)"')}<span style="flex:1">${j.state === 'manual' ? 'استلمنا مرفقاتك' + (q.extra && q.extra.length ? ' (' + esc(q.extra.slice(-3).join('، ')) + ')' : '') + '. الصور والفيديو والمستندات يراجعها فريق التحليل ويُصدر تقريرك الموثّق هنا. وإذا كان لديك جدول بيانات (Excel أو CSV) أرفقه ليبدأ التحليل الآلي فورًا.' : 'أرفق ملفاتك — أي نوع: Excel، CSV، PDF، Word، صور، فيديو. جداول البيانات تبدأ التحليل الآلي فورًا، وباقي الملفات يراجعها فريق التحليل.'}</span><label class="btn sm primary" style="cursor:pointer">${ic('upload', 14)}إرفاق ملفات<input type="file" multiple data-rd-attach="${esc(q.ref)}" hidden></label></div>`;
     if (j.state === 'error') body = `<div class="banner r">${ic('warn', 18, 'style="color:#FF6B81"')}<span style="flex:1">تعذّر إكمال التحليل: ${esc(j.err || '')}</span><button type="button" class="btn sm" data-act="rd-retry" data-k="${esc(q.ref)}">إعادة المحاولة</button><label class="btn sm" style="cursor:pointer">إرفاق ملفات أخرى<input type="file" multiple data-rd-attach="${esc(q.ref)}" hidden></label></div>`;
     if (j.state === 'done') {
@@ -688,7 +691,7 @@ analyticsHandle = function (act, k, el) { if (act && rd2Handle(act, k, el)) retu
 const RD_CLIENT_OK = ['home', 'ask', 'axes', 'request', 'myreqs', 'results', 'hub', 'info', 'contact', 'verify', 'self', 'account', 'denied', 'register'];
 function rdIsAdmin() {
   if (rdGuest()) return false;
-  if (rdServer()) return typeof ME !== 'undefined' && !!ME && ME.role !== 'client';
+  if (rdServer()) return typeof ME !== 'undefined' && !!ME && !['client', 'expert', 'expert_pending'].includes(ME.role);
   return !(S.acct && S.acct.client);
 }
 function rdCanRoute(r) { return rdIsAdmin() || RD_CLIENT_OK.includes(r) || !VIEWS[r]; }

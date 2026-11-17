@@ -90,6 +90,30 @@
 .hm-mxg button[aria-pressed="true"]{background:var(--yellow);color:#111}
 .hm-rsel{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--redline);background:var(--redbg);font-size:12.5px;color:var(--fg);text-align:right;width:100%}
 .hm-ask{display:flex;align-items:center;justify-content:center;gap:12px;min-height:74px;border-radius:16px;border:2px solid var(--yellow);background:radial-gradient(120% 140% at 50% 0%,#2a2208,#0f0d05);color:var(--yellow);font-family:var(--f-display);font-size:24px;font-weight:800;box-shadow:0 0 0 4px #ffcd1112,0 10px 30px #ffcd110f}
+.hm-join{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border-radius:16px;border:1.5px solid var(--redline);background:linear-gradient(90deg,#2a0a12,#12060a 70%)}
+.hm-join b{font-size:16px;color:#fff}
+.hm-join span{font-size:13px;color:var(--fg2);line-height:1.7}
+.hm-join-i{width:48px;height:48px;flex:none;border-radius:14px;display:grid;place-items:center;background:var(--red);color:#fff}
+.hm-join-b{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--red);color:#fff;font-size:15px;font-weight:800;box-shadow:0 8px 24px #ff2e4d33}
+.hm-join-b:hover{filter:brightness(1.1)}
+.hm-join-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;min-height:40px;width:100%;border-radius:12px;border:1px dashed var(--redline);background:transparent;color:var(--fg2);font-size:13.5px;font-weight:700}
+.hm-join-link:hover{color:#fff;border-color:var(--red)}
+@media (max-width:760px){.hm-join{padding:14px}.hm-join-b{width:100%;justify-content:center}}
+.hm-pills{display:flex;flex-wrap:wrap;gap:10px}
+.hm-pill{display:inline-flex;align-items:center;gap:9px;min-height:52px;padding:0 20px;border-radius:999px;border:1.5px solid var(--yellow);background:#ffcd110d;color:var(--yellow);font-size:15.5px;font-weight:800;transition:background .15s,color .15s,box-shadow .15s}
+.hm-pill:hover{background:#ffcd111f}
+.hm-pill.on{background:var(--yellow);color:#111;box-shadow:0 0 0 4px #ffcd1124,0 8px 26px #ffcd1133}
+@media (max-width:760px){.hm-join{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border-radius:16px;border:1.5px solid var(--redline);background:linear-gradient(90deg,#2a0a12,#12060a 70%)}
+.hm-join b{font-size:16px;color:#fff}
+.hm-join span{font-size:13px;color:var(--fg2);line-height:1.7}
+.hm-join-i{width:48px;height:48px;flex:none;border-radius:14px;display:grid;place-items:center;background:var(--red);color:#fff}
+.hm-join-b{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--red);color:#fff;font-size:15px;font-weight:800;box-shadow:0 8px 24px #ff2e4d33}
+.hm-join-b:hover{filter:brightness(1.1)}
+.hm-join-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;min-height:40px;width:100%;border-radius:12px;border:1px dashed var(--redline);background:transparent;color:var(--fg2);font-size:13.5px;font-weight:700}
+.hm-join-link:hover{color:#fff;border-color:var(--red)}
+@media (max-width:760px){.hm-join{padding:14px}.hm-join-b{width:100%;justify-content:center}}
+.hm-pills{display:grid;grid-template-columns:1fr 1fr;width:100%}.hm-pill{justify-content:center;font-size:14px;padding:0 10px;min-height:50px}}
+.hm-expert{border-color:var(--red);color:#fff;background:radial-gradient(120% 140% at 50% 0%,#3a0d17,#120507);box-shadow:0 0 0 4px #ff2e4d12,0 10px 30px #ff2e4d0f;margin-top:10px}
 .hm-ask:hover{box-shadow:0 0 0 6px #ffcd1122,0 10px 34px #ffcd1122}
 /* result journey */
 .hm-jr{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none}
@@ -219,7 +243,7 @@ Object.assign(TITLES, {
   contact: ['الشكاوى · المقترحات · الاستفسارات', 'اتصل بنا']
 });
 const RD_PUBLIC = ['home', 'axes', 'hub', 'info', 'contact', 'register', 'verify'];
-const RD_TOP = [['home', 'الرئيسية'], ['axes', 'محاور التحليل'], ['myreqs', 'طلباتي وتقاريري'], ['hub', 'نايوش هوب'], ['sug', 'المقترحات', 'rd-contact', 'suggestion', 'bulb'], ['cmp', 'الشكاوى', 'rd-contact', 'complaint', 'risks'], ['info', 'مركز المعلومات'], ['contact', 'اتصل بنا'], ['self', 'أنا 360']];
+const RD_TOP = [['home', 'الرئيسية'], ['axes', 'محاور التحليل', null, null, 'axes'], ['feed', 'تغذية النظام', null, null, 'feed'], ['myreqs', 'طلباتي وتقاريري'], ['hub', 'نايوش هوب'], ['sug', 'المقترحات', 'rd-contact', 'suggestion', 'bulb'], ['cmp', 'الشكاوى', 'rd-contact', 'complaint', 'risks'], ['info', 'مركز المعلومات'], ['contact', 'اتصل بنا'], ['self', 'أنا 360']];
 const RD_CURS = { JOD: 'د.أ', SAR: 'ر.س', AED: 'د.إ', KWD: 'د.ك', QAR: 'ر.ق', BHD: 'د.ب', OMR: 'ر.ع', EGP: 'ج.م', USD: '$', CAD: 'CAD', EUR: '€', GBP: '£' };
 const rdCur = () => { const c = String((CFG.commerce || {}).currency || 'JOD'); return RD_CURS[c] || c; };
 const rdPacks = () => (CFG.packs || []).filter(p => p && +p.pts > 0).map((p, i) => ({ ...p, id: p.id || 'p' + i, pts: +p.pts, price: +p.price || 0 }));
@@ -251,7 +275,7 @@ const rdGreet = () => (!CFG.identity.greeting || /^(مساء|صباح) الخي�
 const rdNum = (n) => Number(n).toLocaleString('en-US');
 function rdNavActive(r) {
   if (r === 'home') return 'home';
-  if (['axes', 'request', 'hub', 'info', 'contact', 'self'].includes(r)) return r;
+  if (['axes', 'request', 'hub', 'info', 'contact', 'self', 'feed'].includes(r)) return r;
   if (r === 'knowledge' || r === 'architecture') return 'info';
   if (NAV.some(g => g.items.some(([id]) => id === r)) && !['settings', 'inbox', 'users', 'account', 'governance'].includes(r)) return 'axes';
   return '';
@@ -272,7 +296,8 @@ renderTop = function () {
   const R0 = effRoute(), R = !rdGuest() && typeof rdCanRoute === 'function' && !rdCanRoute(R0) ? 'denied' : R0, [crumb, title] = TITLES[R] || ['', ''];
   const guest = rdGuest(), ck = (S.cform || {}).kind;
   const act = R === 'contact' && ck === 'suggestion' ? 'sug' : R === 'contact' && ck === 'complaint' ? 'cmp' : rdNavActive(R);
-  const nav = RD_TOP.filter(([id]) => !(guest && id === 'myreqs')).map(([id, l, a, k, i]) => `<button type="button" ${a ? `data-act="${a}" data-k="${k}"` : `data-go="${id}"`} class="${id === 'self' ? 'tb-me' : ''}" ${act === id ? 'aria-current="page"' : ''}>${guest && !a && !RD_PUBLIC.includes(id) ? ic('lock', 13, 'style="opacity:.6"') : i ? ic(i, 15, 'style="opacity:.85"') : ''}${l}</button>`).join('');
+  const fdOk = !guest && admin && (!rdServer() || (typeof svCan === 'function' && svCan('config.edit')));
+  const nav = RD_TOP.filter(([id]) => !(guest && id === 'myreqs') && (id !== 'feed' || fdOk)).map(([id, l, a, k, i]) => `<button type="button" ${a ? `data-act="${a}" data-k="${k}"` : `data-go="${id}"`} class="${id === 'self' ? 'tb-me' : ''}" ${act === id ? 'aria-current="page"' : ''}>${guest && !a && !RD_PUBLIC.includes(id) ? ic('lock', 13, 'style="opacity:.6"') : i ? ic(i, 15, 'style="opacity:.85"') : ''}${l}</button>`).join('');
   const me = typeof rdAcct === 'function' ? rdAcct() : { name: 'د. عدنان' };
   const end = guest
     ? `<button type="button" class="tb-login" data-act="rd-signup">${ic('star', 16)}<span>إنشاء حساب</span></button><button type="button" class="btn sm" data-act="rd-login" style="height:40px">${ic('login', 16)}<span class="hide-sm">دخول</span></button>`
@@ -303,6 +328,9 @@ renderTop = function () {
 const _rdRenderSide = renderSide;
 renderSide = function () {
   _rdRenderSide();
+  // «محاور التحليل» as an icon in the side menu, right after «مركز القيادة» (Dr. Adnan)
+  const homeBtn = document.querySelector('#side .nav [data-go="home"]');
+  if (homeBtn && !document.querySelector('#side .nav [data-go="axes"]')) homeBtn.insertAdjacentHTML('afterend', `<button type="button" data-go="axes" ${effRoute() === 'axes' ? 'aria-current="page"' : ''}>${ic('axes', 18)}<span>محاور التحليل</span></button>`);
   if (!rdGuest()) return;
   document.querySelectorAll('#side [data-go]').forEach(b => { if (!RD_PUBLIC.includes(b.dataset.go)) b.classList.add('rd-lock'); });
 };
@@ -446,7 +474,9 @@ function hmForecast() {
       ${months.map((m, i) => i % 2 === 0 ? `<text x="${xs(i)}" y="${H - 6}" text-anchor="middle">${m}</text>` : '').join('')}
     </svg>
     <p class="faint" style="font-size:12px;margin:0;line-height:1.7">الخط الأصفر = اليوم. المنطقة الزرقاء نطاق عدم اليقين للسيناريو الأساسي.</p></div>
-    ${typeof rdIsAdmin !== 'function' || rdIsAdmin() || rdGuest() ? `<button type="button" class="hm-ask" data-go="ask">${ic('ask', 26)}اسأل نايوش</button>` : `<button type="button" class="hm-ask" data-go="axes">${ic('axes', 26)}اطلب تحليلك</button>`}</section>`;
+    ${typeof rdIsAdmin !== 'function' || rdIsAdmin() || rdGuest() ? `<button type="button" class="hm-ask" data-go="ask">${ic('ask', 26)}اسأل نايوش</button>` : `<button type="button" class="hm-ask" data-go="axes">${ic('axes', 26)}اطلب تحليلك</button>`}
+    <button type="button" class="hm-ask hm-expert" data-go="expert">${ic('expert', 26)}استعن بخبير</button>
+    <button type="button" class="hm-join-link" data-go="exjoin">${ic('expert', 15)}هل أنت خبير؟ سجّل معنا كخبير</button></section>`;
 }
 function hmServices() {
   const guest = rdGuest(), mine = guest ? [] : (typeof rdMyReqs === 'function' ? rdMyReqs() : []).slice(0, 3);
@@ -467,7 +497,7 @@ function rdHome() {
   const hello = guest
     ? `<div class="hm-guest">${ic('star', 22, 'style="color:var(--yellow)"')}<p><b style="color:var(--yellow)">مرحبا بك في نايوش للتحليل.</b> ما تراه الآن بيانات نموذجية توضح كيف تعمل المنظومة. أنشئ حسابك (بريد وجوال موثّقان) واحصل على نقاط ترحيب لتطلب تحليل بياناتك وتستلم تقريرًا موثّقًا.</p><span class="row" style="gap:8px"><button type="button" class="btn primary" data-act="rd-signup">${ic('star', 16)}إنشاء حساب</button><button type="button" class="btn" data-act="rd-login">${ic('login', 16)}دخول</button></span></div>`
     : `<div class="hm-hello"><div class="stack" style="gap:2px"><h2 class="title-xl">${esc(rdGreet())} ${esc(staff ? 'د. عدنان' : rdAcct().name)}</h2><p class="lead" style="margin:0">ماذا تريد أن تعرف اليوم؟ قل لنا ما المشكلة… وسنساعدك على فهمها.</p></div>
-       <div class="row" style="gap:8px"><button type="button" class="btn sm" data-go="axes">${ic('axes', 15)}اختر محور التحليل</button><button type="button" class="btn sm" data-go="myreqs">${ic('myreqs', 15)}طلباتي وتقاريري</button>${staff ? `<button type="button" class="btn sm y" data-go="ask">${ic('ask', 15)}اسأل نايوش</button>` : ''}</div></div>`;
+       <div class="hm-pills">${[['axes', 'اختر محور التحليل', 'axes'], ['expert', 'استعن بخبير', 'expert'], ['myreqs', 'طلباتي وتقاريري', 'myreqs'], ['ask', 'اسأل نايوش', 'ask']].map(([r, l, i]) => `<button type="button" class="hm-pill${(S.hmPick || 'ask') === r ? ' on' : ''}" data-act="hm-pick" data-k="${r}">${ic(i, 20)}${l}</button>`).join('')}</div></div>`;
   const journey = `<section class="card" style="gap:10px;padding:14px 16px">
       <div class="row between"><div class="stack" style="gap:2px"><span class="eyebrow">${pub ? 'رحلة الاستشارة · 13 مرحلة' : 'PROACTIVE CONSULTATION · CNS-001'}</span><h2 class="h-sec" style="font-size:15.5px">${pub ? 'من المشكلة إلى التعلم — كل استشارة تمر بهذه المراحل' : `انخفاض أداء الفرع الشمالي — المرحلة الآن: <span style="color:var(--yellow)">${st.name}</span>`}</h2></div>
       ${pub ? '<button type="button" class="btn sm" data-go="info">كيف تعمل؟</button>' : `<button type="button" class="btn primary sm" data-go="${nextRoute()[0]}">${nextRoute()[1]}${ic('chev', 16)}</button>`}</div>
@@ -480,7 +510,10 @@ function rdHome() {
     if (m) { kpiRow = m[0]; old = old.replace(m[0], ''); }
     return `<details class="hm-more" ${S.hmMore ? 'open' : ''}><summary data-act="hm-more">${ic('architecture', 18, 'style="color:var(--yellow)"')}<span style="flex:1">مركز القيادة التفصيلي — المؤشرات والتنبيهات والاستشارات</span><span class="faint" style="font-size:12px">${S.hmMore ? 'إخفاء ▴' : 'عرض ▾'}</span></summary><div>${old}</div></details>`;
   })();
-  return `<div class="hm">${hello}${journey}${pub ? '' : kpiRow}
+  // «سجّل معنا كخبير» visible on the home page (not only in the menu) — hidden for users who are already experts / applied
+  const exRole = rdServer() && typeof ME !== 'undefined' && ME ? ME.role : '';
+  const joinBand = ['expert', 'expert_pending'].includes(exRole) ? '' : `<section class="hm-join"><span class="hm-join-i">${ic('expert', 26)}</span><div class="stack" style="gap:3px;flex:1;min-width:220px"><b>هل أنت خبير في مجالك؟ انضم إلى خبراء نايوش</b><span>سجّل بياناتك وتخصصك ومؤهلاتك، وبعد موافقة الإدارة تستقبل طلبات «استعن بخبير» في محاور التحليل التي تتقنها.</span></div><button type="button" class="hm-join-b" data-go="exjoin">${ic('expert', 18)}سجّل معنا كخبير</button></section>`;
+  return `<div class="hm">${hello}${joinBand}${journey}${pub ? '' : kpiRow}
     <div class="hm-grid">${hmQuality()}${hmForecast()}${hmMatrix()}</div>
     <div class="hm-grid">${typeof hmIcons === 'function' ? hmIcons() : hmThreeSteps()}</div>
     ${typeof rdIsAdmin !== 'function' || rdIsAdmin() ? more : ''}</div>`;

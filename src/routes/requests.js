@@ -144,7 +144,7 @@ module.exports = (r) => {
   r.add('GET', '/api/requests', async (req, res) => {
     const me = requireUser(req);
     const rows = can(me, 'requests.viewAll') ? db.all(LIST_SQL + ' ORDER BY r.id DESC LIMIT 500') : db.all(LIST_SQL + ' WHERE r.created_by = ? ORDER BY r.id DESC LIMIT 500', me.id);
-    send(res, 200, { requests: rows.map(x => reqView(x, me)), statuses: STATUSES, canManage: can(me, 'requests.manage') });
+    send(res, 200, { requests: rows.map(x => reqView(x, me)), statuses: STATUSES, canManage: can(me, 'requests.manage'), aiReports: require('../ai').blocked('narrate', can(me, 'requests.manage') ? null : me.id) === null });
   });
 
   r.add('GET', '/api/requests/:id', async (req, res, p) => {

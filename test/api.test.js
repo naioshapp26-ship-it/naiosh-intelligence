@@ -28,7 +28,12 @@ before(async () => {
     const j = JSON.parse(b); fakeCalls.push({ headers: req.headers, body: j });
     if (req.headers['x-api-key'] !== 'test-key') { res.writeHead(401, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } })); }
     const q = JSON.stringify(j.messages), kb = JSON.stringify(j.system);
-    const text = /اختبار الاتصال/.test(q) ? 'جاهز' : /ساعات الدوام/.test(q) && /ساعات العمل/.test(kb) ? 'نعمل من الأحد إلى الخميس.' : 'NO_ANSWER';
+    const sys = JSON.stringify(j.system);
+    const EX = { tables: [{ title: 'مبيعات الفروع', columns: ['الفرع', 'المبيعات'], rows: [['عمّان', '120'], ['إربد', '80'], ['الزرقاء', '95']] }], facts: [{ text: 'أعلى مبيعات في عمّان', source: 'ص1' }], summary: 'جدول مبيعات ثلاثة فروع.' };
+    const NA = { executive_summary: 'عمّان تتصدر المبيعات.', findings: ['عمّان 120', 'إربد الأقل'], interpretation: 'الفجوة بين الفروع واضحة.', recommendations: ['دعم فرع إربد'], limits: ['فترة قصيرة'], next_steps: ['إرفاق بيانات سنة كاملة'] };
+    const IN = { summary: 'المشكلة ارتفاع تكاليف المستودعات.', domain: 'سلاسل الإمداد', specialty: 'سلاسل الإمداد والتكاليف', subProblems: ['مخزون راكد'], methods: [{ id: 'cba', why: 'لتحديد البنود' }, { id: 'rca', why: 'للأسباب' }, { id: 'nope', why: '' }], questions: [{ q: 'ما بنود التكلفة التي ارتفعت؟', why: 'لتحديد التركيز', type: 'text' }, { q: 'متى بدأ الارتفاع؟', why: 'للمقارنة', type: 'date' }], missing: ['بيانات التكلفة لآخر سنتين'], level: 'comprehensive' };
+    const text = /smart intake step/.test(sys) ? '<json>' + JSON.stringify(IN) + '</json>' : /document-reading step/.test(sys) ? 'هذه النتائج: <json>' + JSON.stringify(EX) + '</json>' : /senior analyst/.test(sys) ? '<json>' + JSON.stringify(NA) + '</json>'
+      : /اختبار الاتصال/.test(q) ? 'جاهز' : /ساعات الدوام/.test(q) && /ساعات العمل/.test(kb) ? 'نعمل من الأحد إلى الخميس.' : 'NO_ANSWER';
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ id: 'msg_1', type: 'message', role: 'assistant', model: j.model, content: [{ type: 'text', text }], stop_reason: 'end_turn', usage: { input_tokens: 1200, output_tokens: 40 } }));
   }); });
@@ -415,6 +420,97 @@ test('a request without a data file still gets its report; attaching data later 
   r = await anon('GET', '/api/public/reports/UPD23-BBBBB'); assert.equal(r.body.superseded, false); assert.equal(r.body.revision, 1);
   assert.throws(() => db.run('DELETE FROM report_updates'), /immutable/);
   assert.equal((await clientB('POST', `/api/requests/${rid}/report`, pdf(67), { 'Content-Type': 'application/pdf', 'X-Report-Code': 'XXX23-CCCCC', 'X-Report-Update': '1' })).status === 201, false);
+});
+
+test('AI phases 2+3: reads PDF/image attachments into tables, writes the report text, caches, limits and the admin switch', async () => {
+  const payload = { name: 'سارة', email: 's@x.com', domain: 'D06', types: ['desc'], title: 'مبيعات الفروع', question: 'أي فرع الأضعف؟', consent: true, axis: 'sales', axisLabel: 'تحليل المبيعات' };
+  const pdfUp = await clientA('POST', '/api/uploads', Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(300, 65)]), { 'X-File-Name': encodeURIComponent('تقرير.pdf'), 'X-Upload-Kind': 'file', 'Content-Type': 'application/octet-stream' });
+  const fakePng = await clientA('POST', '/api/uploads', Buffer.from('not really a png'), { 'X-File-Name': 'img.png', 'X-Upload-Kind': 'file', 'Content-Type': 'application/octet-stream' });
+  const docx = await clientA('POST', '/api/uploads', Buffer.from('PK word'), { 'X-File-Name': 'notes.docx', 'X-Upload-Kind': 'file', 'Content-Type': 'application/octet-stream' });
+  let r = await clientA('POST', '/api/requests', { payload, summary: { suff: 0 }, uploads: [pdfUp.body.id, fakePng.body.id, docx.body.id] }); assert.equal(r.status, 201); const rid = r.body.request.id;
+  // AI_MODE=ask → reports are on by default
+  r = await admin('GET', '/api/admin/system'); assert.equal(r.body.ai.reportsOn, true);
+  fakeCalls = [];
+  r = await clientA('POST', '/api/ai/extract', { requestId: rid, texts: [{ uploadId: docx.body.id, text: 'نص من ملف وورد' }, { uploadId: 'not-mine', text: 'x' }] });
+  assert.equal(r.body.ok, true, JSON.stringify(r.body)); assert.equal(r.body.tables[0].rows.length, 3); assert.equal(r.body.facts.length, 1);
+  assert.equal(fakeCalls.length, 1); const c = fakeCalls[0].body, blocks = c.messages[0].content;
+  assert.equal(c.model, 'claude-sonnet-5-5'); assert.equal(blocks.filter(b => b.type === 'document').length, 1); assert.equal(blocks.filter(b => b.type === 'image').length, 0, 'a fake .png is not sent');
+  assert.match(JSON.stringify(blocks), /نص من ملف وورد/); assert.doesNotMatch(JSON.stringify(c), /s@x\.com/);
+  // same files again → cached, no new call
+  r = await clientA('POST', '/api/ai/extract', { requestId: rid, texts: [{ uploadId: docx.body.id, text: 'نص من ملف وورد' }] }); assert.equal(r.body.cached, true); assert.equal(fakeCalls.length, 1);
+  // other clients cannot use someone else's request
+  assert.ok([401, 404].includes((await clientB('POST', '/api/ai/extract', { requestId: rid })).status));
+  r = await clientA('POST', '/api/ai/narrate', { requestId: rid, mode: 'data', results: 'عمّان 120 | إربد 80', facts: r.body.facts });
+  assert.equal(r.body.ok, true, JSON.stringify(r.body)); assert.match(r.body.executive_summary, /عمّان/); assert.equal(r.body.recommendations.length, 1);
+  const nb = JSON.stringify(fakeCalls[1].body); assert.match(nb, /أي فرع الأضعف/); assert.match(nb, /عمّان 120/); assert.doesNotMatch(nb, /s@x\.com/);
+  // the per-day limit for reports is separate from questions (clientA already used its 3 questions)
+  const cfg = require('../src/config'); cfg.ai.reportDaily = 2;
+  r = await clientA('POST', '/api/ai/narrate', { requestId: rid, mode: 'brief' }); assert.equal(r.body.ok, false); assert.equal(r.body.reason, 'user_limit');
+  r = await analyst('POST', '/api/ai/narrate', { requestId: rid, mode: 'brief' }); assert.equal(r.body.ok, true, 'staff are not limited'); cfg.ai.reportDaily = 20;
+  // admin switch
+  assert.equal((await analyst('PATCH', '/api/admin/ai', { reports: false })).status, 403);
+  r = await admin('PATCH', '/api/admin/ai', { reports: false }); assert.equal(r.body.ai.reportsOn, false); assert.equal(r.body.ai.reportsReason, 'off');
+  const n = fakeCalls.length; r = await analyst('POST', '/api/ai/narrate', { requestId: rid, mode: 'brief', results: 'جديد' }); assert.equal(r.body.reason, 'off'); assert.equal(fakeCalls.length, n);
+  await admin('PATCH', '/api/admin/ai', { reports: true });
+  assert.equal(db.get("SELECT COUNT(*) AS n FROM ai_usage WHERE feature IN ('extract','narrate') AND ok = 1").n, 3);
+});
+
+test('«استعن بخبير»: expert sign-up + approval, request file, AI intake, matching, assignment, expert workflow, delivery', async () => {
+  const exp = client(), H = { 'Content-Type': 'application/octet-stream', 'X-Upload-Kind': 'file' };
+  // 1) public expert application (account is created as expert_pending and logged in)
+  let r = await exp('POST', '/api/public/experts/apply', { name: 'خالد', email: 'k@x.com', phone: '+962790000111', password: 'ExpertPass2026', accept: true });
+  assert.equal(r.status, 400); assert.ok(r.body.errors.name && r.body.errors.specialties && r.body.errors.country);
+  r = await exp('POST', '/api/public/experts/apply', { name: 'خالد العمر', email: 'k@x.com', phone: '+962790000111', password: 'ExpertPass2026', accept: true, country: 'الأردن', city: 'عمّان', lat: 31.95, lng: 35.91,
+    specialties: ['سلاسل الإمداد', 'التكاليف'], sectors: ['التجزئة'], methods: ['cba', 'rca', 'xxx'], languages: ['العربية'], qualifications: 'ماجستير إدارة سلاسل الإمداد', years: 12 });
+  assert.equal(r.status, 201, JSON.stringify(r.body)); assert.equal(r.body.user.role, 'expert_pending');
+  const cv = await exp('POST', '/api/uploads', Buffer.from('%PDF-1.4 cv'), { ...H, 'X-File-Name': 'cv.pdf' });
+  r = await exp('PATCH', '/api/experts/me', { attachments: [cv.body.id] }); assert.equal(r.body.profile.attachments.length, 1); assert.deepEqual(r.body.profile.methods, ['cba', 'rca']);
+  assert.equal((await exp('GET', '/api/expert-requests')).body.assigned.length, 0);
+  assert.equal((await clientA('GET', '/api/experts')).status, 403);
+  r = await admin('GET', '/api/experts'); const prof = r.body.experts.find(e => e.email === 'k@x.com'); assert.equal(prof.status, 'pending');
+  assert.equal((await admin('GET', `/api/experts/${prof.id}/files/${cv.body.id}`)).status, 200);
+  assert.equal((await analyst('PATCH', `/api/experts/${prof.id}`, { status: 'approved' })).status, 403);
+  r = await admin('PATCH', `/api/experts/${prof.id}`, { status: 'approved' }); assert.equal(r.body.expert.status, 'approved');
+  assert.equal(db.get("SELECT role FROM users WHERE email = 'k@x.com'").role, 'expert');
+  // 2) client builds the file
+  r = await clientA('POST', '/api/expert-requests', { startMode: 'describe', data: { problem: { title: 'ارتفاع تكاليف المستودعات' } } }); assert.equal(r.status, 201);
+  const id = r.body.request.id; assert.match(r.body.request.ref, /^NAI-REQ-\d{6}$/); assert.equal(r.body.request.status, 'draft');
+  assert.equal((await clientB('GET', '/api/expert-requests/' + id)).status >= 400, true);
+  r = await clientA('POST', `/api/expert-requests/${id}/intake`); assert.equal(r.status, 400, 'needs a description first');
+  r = await clientA('PATCH', '/api/expert-requests/' + id, { data: { problem: { title: 'ارتفاع تكاليف المستودعات', desc: 'ارتفعت تكاليف المستودعات 30% خلال سنة رغم ثبات المبيعات، ونريد معرفة الأسباب.', outcome: 'خفض التكلفة' }, org: { sector: 'التجزئة', country: 'الأردن', activity: 'توزيع' }, swot: { S: [{ d: 'شبكة توزيع واسعة' }], X: [1] } } });
+  const c1 = r.body.request.completion; assert.ok(c1 > 20 && c1 < 60, String(c1)); assert.equal(r.body.request.data.swot.S.length, 1);
+  fakeCalls = [];
+  r = await clientA('POST', `/api/expert-requests/${id}/intake`); assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.request.intake.source, 'ai'); assert.deepEqual(r.body.request.data.methods, ['cba', 'rca']); assert.equal(r.body.request.data.questions.length, 2);
+  assert.equal(r.body.request.data.gaps[0].info, 'بيانات التكلفة لآخر سنتين'); assert.doesNotMatch(JSON.stringify(fakeCalls[0].body), /c@x\.com|clientA/);
+  const ev = await clientA('POST', '/api/uploads', Buffer.from('%PDF-1.4 costs'), { ...H, 'X-File-Name': 'costs.pdf' });
+  r = await clientA('POST', `/api/expert-requests/${id}/files`, { uploadIds: [ev.body.id], section: 'files' }); assert.equal(r.body.files.length, 1);
+  r = await clientA('POST', `/api/expert-requests/${id}/submit`); assert.equal(r.status, 400); assert.ok(r.body.errors.consent);
+  const qs = r.body && (await clientA('GET', '/api/expert-requests/' + id)).body.request.data.questions;
+  r = await clientA('PATCH', '/api/expert-requests/' + id, { data: { questions: qs.map((q, i) => ({ ...q, answer: i ? '' : 'الإيجار والعمالة', state: i ? 'unknown' : 'answered' })), consent: { share: true }, deliverables: ['report'] } });
+  assert.ok(r.body.request.completion > c1);
+  r = await clientA('POST', `/api/expert-requests/${id}/submit`); assert.equal(r.body.request.status, 'submitted');
+  // 3) staff: matching + assignment
+  r = await admin('GET', '/api/expert-requests/' + id); assert.equal(r.body.request.matches[0].name, 'خالد العمر'); assert.ok(r.body.request.matches[0].score >= 50, JSON.stringify(r.body.request.matches[0]));
+  const expUser = db.get("SELECT id FROM users WHERE email = 'k@x.com'").id;
+  assert.equal((await admin('POST', `/api/expert-requests/${id}/assign`, { expertId: 99999 })).status, 400);
+  r = await admin('POST', `/api/expert-requests/${id}/assign`, { expertId: expUser }); assert.equal(r.body.request.status, 'expert_assigned');
+  // 4) expert workflow
+  r = await exp('GET', '/api/expert-requests'); assert.equal(r.body.assigned.length, 1);
+  r = await exp('GET', '/api/expert-requests/' + id); assert.equal(r.body.request.role, 'expert'); assert.equal(r.body.request.files.length, 1);
+  assert.equal((await exp('GET', `/api/expert-requests/${id}/files/${ev.body.id}`)).status, 200);
+  r = await exp('POST', `/api/expert-requests/${id}/expert`, { action: 'accept' }); assert.equal(r.body.request.status, 'expert_review');
+  await exp('POST', `/api/expert-requests/${id}/messages`, { body: 'ملاحظة داخلية: المخزون الراكد', internal: true });
+  r = await exp('POST', `/api/expert-requests/${id}/expert`, { action: 'ask', note: 'أرسل تفاصيل الإيجارات لآخر سنتين' }); assert.equal(r.body.request.status, 'awaiting_info');
+  r = await clientA('GET', '/api/expert-requests/' + id); assert.equal(r.body.request.status, 'awaiting_info');
+  assert.ok(!r.body.request.events.some(e => /ملاحظة داخلية/.test(e.body)), 'internal notes are hidden from the client'); assert.ok(r.body.request.events.some(e => /الإيجارات/.test(e.body)));
+  r = await clientA('POST', `/api/expert-requests/${id}/submit`); assert.equal(r.body.request.status, 'expert_review');
+  const rep = await exp('POST', '/api/uploads', Buffer.from('%PDF-1.4 final report'), { ...H, 'X-File-Name': 'report.pdf' });
+  r = await exp('POST', `/api/expert-requests/${id}/deliver`, { uploadId: rep.body.id, summary: 'السبب الرئيسي: مخزون راكد وإيجار مرتفع.' }); assert.equal(r.body.request.status, 'delivered');
+  r = await clientA('GET', '/api/expert-requests/' + id); assert.equal(r.body.request.hasReport, true);
+  assert.equal((await clientA('GET', `/api/expert-requests/${id}/files/${rep.body.id}`)).status, 200);
+  r = await clientA('POST', `/api/expert-requests/${id}/close`, { rating: 5 }); assert.equal(r.body.request.status, 'closed');
+  assert.equal((await clientA('PATCH', '/api/expert-requests/' + id, { data: {} })).status, 400, 'closed files are locked');
 });
 
 test('password change and login throttling', async () => {

@@ -268,7 +268,10 @@ async function buildPdf(rep) {
     y += 10;
   }
   newPage(true);
+  // page 1 as a decision dashboard when the report carries one (08bb_report_dash)
+  if (rep.dash && typeof pdfDash === 'function') { pdfDash(ctx, y, rep.dash, { L, R, CW, red, yel, font, wrap }); if (rep.sections.some(s => !(rep.dashSkip || []).includes(s.h))) newPage(false); }
   for (const s of rep.sections) {
+    if (rep.dash && (rep.dashSkip || []).includes(s.h)) continue;
     heading(s.h, s.cols ? 110 : s.kv ? 80 : 60);
     if (s.note) para(s.note, 9.5, '#5A5A66');
     if (s.text) para(s.text, 10.8);

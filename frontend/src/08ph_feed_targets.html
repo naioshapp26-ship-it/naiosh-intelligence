@@ -1,0 +1,121 @@
+<style>
+.fdt{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fdt-col{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;border:2px solid var(--line2);background:var(--sunk);transition:border-color .15s,opacity .15s}
+.fdt-col.on{border-color:var(--red);background:rgba(255,46,77,.06)}
+.fdt-col:not(.on){opacity:.62}
+.fdt-col:not(.on):hover{opacity:.85}
+.fdt-head{height:50px;border-radius:10px;border:1px solid var(--line2);background:var(--raised);color:var(--fg);font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}
+.fdt-col.on .fdt-head{background:var(--red);border-color:var(--red);color:#fff}
+.fdt-item{display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--raised);cursor:pointer;font-weight:700;font-size:13.5px;color:var(--fg2);text-align:start}
+.fdt-item[aria-checked="true"]{border-color:var(--yellow);color:var(--fg)}
+.fdt-item[disabled]{cursor:default}
+.fdt-box{width:24px;height:24px;flex-shrink:0;border-radius:6px;border:2px solid var(--line2);display:grid;place-items:center;color:#fff}
+.fdt-item[aria-checked="true"] .fdt-box{background:var(--red);border-color:var(--red)}
+.fdt-item .soon-tag{margin-inline-start:auto}
+.fdt-bar{height:52px;border-radius:10px;background:var(--red);color:#fff;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center}
+@media (max-width:760px){.fdt-bar{font-size:18px;height:46px}}
+.fdt-sum{display:flex;flex-wrap:wrap;gap:8px}
+.fdt-sum button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--raised);color:var(--fg2);min-width:150px;text-align:start}
+.fdt-sum button b{font-size:20px;color:var(--yellow);font-family:var(--f-display)}
+@media (max-width:760px){.fdt{grid-template-columns:1fr}.fdt-head{font-size:16px;height:44px}}
+</style>
+<script data-app="">
+/* ================= تغذية البيانات — «اختار» / «اختار الكل» (Dr. Adnan, Nov 2026) =================
+   Instead of one tab per destination: two panels. «اختار» = tick the destinations you want to feed; «اختار الكل» =
+   every destination at once. One destination → its own page as before (the trained questions, the axes list …).
+   Several → one form feeds all of them together: a trained question for «اسأل نايوش» (when ticked) and a reference
+   feed for analysis axes / the information center / NAIOSH Hub systems (for «all» of each). */
+const FDT_LIVE = ['ask', 'axis', 'info', 'hub'];
+const fdSel = () => S.fdSel || (S.fdSel = { mode: 'pick', picks: [S.fdTab || 'ask'] });
+const fdTargets = () => { const s = fdSel(); return s.mode === 'all' ? FDT_LIVE.slice() : s.picks.filter(x => FDT_LIVE.includes(x)); };
+const fdMulti = () => fdTargets().length > 1;
+// one destination ticked → the old page of that destination
+function fdSyncTab() { const t = fdTargets(), s = fdSel(); if (t.length === 1) S.fdTab = t[0]; else if (!t.length && s.picks.length) S.fdTab = s.picks[0]; }
+function fdTargetsCard(tabs) {
+  const s = fdSel(), all = s.mode === 'all';
+  const item = (mode, [id, l, i, soon]) => {
+    const checked = mode === 'all' ? true : s.picks.includes(id), dis = mode === 'all' || !!soon;
+    return `<button type="button" class="fdt-item" role="checkbox" aria-checked="${checked}" ${mode === 'pick' && !soon ? `data-act="fdt-pick" data-k="${id}"` : 'data-act="fdt-mode" data-k="' + mode + '"'} ${soon && mode === 'pick' ? 'disabled' : ''}><span class="fdt-box">${checked ? ic('check', 15) : ''}</span>${ic(i, 15)}<span>${l}</span>${soon ? `<span class="soon-tag">${soon}</span>` : ''}</button>`;
+  };
+  return `<section class="card" style="gap:12px" aria-label="وجهات التغذية">
+    <div class="fdt-bar">تغذية البيانات</div>
+    <div class="row between" style="gap:8px;flex-wrap:wrap"><b style="font-size:14px">إلى أين تذهب التغذية؟</b><span class="faint" style="font-size:12.5px">${fdTargets().length ? 'ستُغذّى: ' + tabs.filter(t => fdTargets().includes(t[0])).map(t => t[1].replace('تغذية ', '')).join('، ') : 'اختر وجهة واحدة على الأقل'}</span></div>
+    <div class="fdt">
+      <div class="fdt-col ${all ? '' : 'on'}"><button type="button" class="fdt-head" data-act="fdt-mode" data-k="pick" aria-pressed="${!all}">اختار</button>${tabs.map(t => item('pick', t)).join('')}</div>
+      <div class="fdt-col ${all ? 'on' : ''}"><button type="button" class="fdt-head" data-act="fdt-mode" data-k="all" aria-pressed="${all}">اختار الكل</button>${tabs.map(t => item('all', t)).join('')}</div>
+    </div>
+    <span class="faint" style="font-size:11.5px">«اختار»: علّم الوجهات التي تريدها — وجهة واحدة تفتح صفحتها الخاصة، وأكثر من وجهة تُغذّى معًا من نموذج واحد. «اختار الكل»: يغذّي كل الوجهات المتاحة مرة واحدة. الوجهات المعلّمة «قريبًا» تُفعّل في المرحلة التالية.</span>
+  </section>`;
+}
+
+const fdmFresh = () => ({ question: '', variants: '', body: '', category: 'عام', keywords: '', link: '', url: '', active: true, attachments: [] });
+let FDM_ERR = {};
+function fdMultiView() {
+  if (rdServer() && !FD_SV) { setTimeout(fdLoad, 0); return `<section class="card"><p class="muted" style="margin:0">جارٍ التحميل…</p></section>`; }
+  const T = fdTargets(), f = S.fdMulti || (S.fdMulti = fdmFresh()), ask = T.includes('ask'), E = (k) => FDM_ERR[k] ? `<span style="color:#FF6B81;font-size:12px">${esc(FDM_ERR[k])}</span>` : '';
+  const scopes = T.filter(x => x !== 'ask'), names = { ask: '«اسأل نايوش»', axis: 'جميع محاور التحليل', info: 'كل مركز المعلومات', hub: 'جميع أنظمة نايوش هوب' };
+  const form = `<section class="card" style="gap:12px" id="fdm-card"><h2 class="h-sec">تغذية ${T.length} وجهات معًا</h2>
+    <div class="banner" style="font-size:12.5px">${ic('info', 15)}<span>ما تكتبه هنا يُحفظ في: <b>${T.map(x => names[x]).join('، ')}</b>.${scopes.length ? ' لتغذية محور أو قسم أو نظام محدّد، اختر وجهته وحدها.' : ''}</span></div>
+    ${ask ? `<label class="stack" style="gap:5px"><span class="lbl">السؤال * <span class="faint">(لـ«اسأل نايوش»)</span></span><input type="text" id="fdm-question" value="${esc(f.question)}" placeholder="مثال: كيف أشحن رصيدي؟">${E('question')}</label>
+    <label class="stack" style="gap:5px"><span class="lbl">صيغ أخرى للسؤال — سطر لكل صيغة</span><textarea id="fdm-variants" rows="2" placeholder="بدي اشحن نقاط&#10;شحن الرصيد">${esc(f.variants)}</textarea></label>` : ''}
+    <label class="stack" style="gap:5px"><span class="lbl">${ask ? 'الإجابة / الشرح *' : 'اكتب الشرح أو الصق النص *'}</span><textarea id="fdm-body" class="fd-body" placeholder="اكتب الشرح أو الإجابة هنا، أو الصق نصًا كاملًا…">${esc(f.body)}</textarea>${E('body')}</label>
+    <div class="grid g3">${ask ? `<label class="stack" style="gap:5px"><span class="lbl">التصنيف</span><select id="fdm-category" style="${egSelStyle};min-height:46px">${QA_CATS.map(c => `<option ${f.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>` : ''}
+      <label class="stack" style="gap:5px"><span class="lbl">كلمات مفتاحية (بفاصلة)</span><input type="text" id="fdm-keywords" value="${esc(f.keywords)}" placeholder="شحن، رصيد، باقة"></label>
+      ${ask ? `<label class="stack" style="gap:5px"><span class="lbl">زر داخل الإجابة يفتح</span><select id="fdm-link" style="${egSelStyle};min-height:46px">${QA_LINKS.map(([k, l]) => `<option value="${k}" ${f.link === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
+      ${scopes.length ? `<label class="stack" style="gap:5px"><span class="lbl">رابط خارجي (اختياري)</span><input type="url" id="fdm-url" dir="ltr" value="${esc(f.url)}" placeholder="https://">${E('url')}</label>` : ''}</div>
+    ${qaAttachField(f, { key: 'fdMulti', label: 'ملفات (اختياري) — PDF، صور، Excel، Word، فيديو، أي ملف' })}
+    <label class="row nowrap" style="gap:10px;cursor:pointer"><input type="checkbox" id="fdm-active" ${f.active ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--action)"><span style="font-size:13.5px">مفعّل — يستخدمه نايوش</span></label>
+    <div class="row"><button type="button" class="btn primary" data-act="fdm-save">${ic('check', 16)}حفظ وتغذية ${T.length} وجهات</button></div></section>`;
+  const D = qaData(), F = fdAll(), cnt = { ask: D.entries.length, axis: F.filter(x => x.scope === 'axis').length, info: F.filter(x => x.scope === 'info').length, hub: F.filter(x => x.scope === 'hub').length };
+  const lbl = { ask: 'أسئلة «اسأل نايوش»', axis: 'تغذيات المحاور', info: 'تغذيات مركز المعلومات', hub: 'تغذيات نايوش هوب' };
+  const sum = `<section class="card" style="gap:10px"><h2 class="h-sec">ما غُذّي حتى الآن</h2><div class="fdt-sum">${FDT_LIVE.map(x => `<button type="button" data-act="fdt-only" data-k="${x}"><b>${cnt[x].toLocaleString('ar')}</b><span>${lbl[x]}</span><span class="faint" style="font-size:11px">فتح وإدارة ←</span></button>`).join('')}</div></section>`;
+  return form + sum;
+}
+function fdmRead() {
+  const f = S.fdMulti; if (!f) return;
+  ['question', 'variants', 'body', 'category', 'keywords', 'link', 'url'].forEach(k => { const e = document.getElementById('fdm-' + k); if (e) f[k] = e.value; });
+  const a = document.getElementById('fdm-active'); if (a) f.active = a.checked;
+}
+document.addEventListener('input', (e) => { if (/^fdm-/.test(e.target.id || '')) { fdmRead(); delete FDM_ERR[e.target.id.slice(4)]; } });
+document.addEventListener('change', (e) => { if (/^fdm-/.test(e.target.id || '')) fdmRead(); });
+async function fdmSave() {
+  fdmRead(); const f = S.fdMulti, T = fdTargets(), ask = T.includes('ask'); FDM_ERR = {};
+  if (ask && f.question.trim().length < 3) FDM_ERR.question = 'اكتب السؤال.';
+  if (f.body.trim().length < 3) FDM_ERR.body = ask ? 'اكتب الإجابة.' : 'اكتب الشرح أو الصق النص.';
+  if (f.url && !/^https?:\/\/\S+$/i.test(f.url.trim())) FDM_ERR.url = 'الرابط يجب أن يبدأ بـ https://';
+  if ((f.attachments || []).some(a => a.pending)) { toast('انتظر انتهاء رفع الملفات'); return; }
+  if (Object.keys(FDM_ERR).length) { render(); return; }
+  const att = (f.attachments || []).map(a => rdServer() ? a.id : { ...a }), done = [], failed = [];
+  const names = { ask: '«اسأل نايوش»', axis: 'المحاور', info: 'مركز المعلومات', hub: 'نايوش هوب' };
+  for (const t of T) {
+    try {
+      if (t === 'ask') {
+        const x = { question: f.question.trim(), variants: f.variants.split('\n').map(v => v.trim()).filter(Boolean), answer: f.body.trim(), category: f.category || 'عام', keywords: f.keywords.trim(), link: f.link || '', active: f.active, attachments: att };
+        if (rdServer()) await api('POST', '/api/qa', x);
+        else { const D = qaData(); D.entries.unshift({ id: Math.max(0, ...D.entries.map(y => y.id)) + 1, uses: 0, ...x, attachments: att.map(a => ({ ...a })) }); }
+      } else {
+        const x = { scope: t, target: 'all', targetLabel: fdLabelOf(t, 'all'), body: f.body.trim(), keywords: f.keywords.trim(), link: (f.url || '').trim(), active: f.active, attachments: att };
+        if (rdServer()) await api('POST', '/api/feeds', x);
+        else fdAll().unshift({ id: Date.now() + done.length, ...x, attachments: att.map(a => ({ ...a })), updatedAt: new Date().toISOString() });
+      }
+      done.push(names[t]);
+    } catch (e) { failed.push(names[t] + ' (' + e.message + ')'); }
+  }
+  if (rdServer()) { await qaLoad(); await fdLoad(); }
+  if (typeof log === 'function' && done.length) log('د. عدنان', 'غذّى: ' + done.join('، '));
+  if (failed.length) toast('لم تُحفظ في: ' + failed.join('، ')); else { toast('غُذّيت: ' + done.join('، ')); S.fdMulti = fdmFresh(); }
+  render();
+}
+const _fdtH = analyticsHandle;
+analyticsHandle = function (act, k, el) {
+  const s = fdSel();
+  switch (act) {
+    case 'fdt-mode': if (s.mode !== k) { if (S.fdMulti) fdmRead(); s.mode = k; if (k === 'pick' && !s.picks.length) s.picks = ['ask']; FDM_ERR = {}; if (rdServer()) FD_SV = FD_SV || null; render(); } return true;
+    case 'fdt-pick': { if (S.fdMulti) fdmRead(); s.mode = 'pick'; s.picks = s.picks.includes(k) ? s.picks.filter(x => x !== k) : [...s.picks, k]; if (!s.picks.length) s.picks = [k]; S.fdFilter = ''; FD_ERR = {}; FDM_ERR = {}; render(); return true; }
+    case 'fdt-only': s.mode = 'pick'; s.picks = [k]; S.fdTab = k; S.fdFilter = ''; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return true;
+    case 'fdm-save': fdmSave(); return true;
+    case 'fd-tab': s.mode = 'pick'; s.picks = [k]; break;   // old tab buttons / links still work
+  }
+  return _fdtH(act, k, el);
+};
+</script>

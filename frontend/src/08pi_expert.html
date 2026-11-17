@@ -1,0 +1,580 @@
+<style>
+.ex-hero{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;align-items:stretch}
+.ex-heroc{border-radius:20px;padding:26px;background:radial-gradient(120% 140% at 100% 0%,#3a0d17,#120507 70%);border:1px solid var(--redline);display:flex;flex-direction:column;gap:12px}
+.ex-heroc h1{font-family:var(--f-display);font-size:34px;margin:0;color:#fff}
+.ex-flow{display:flex;flex-wrap:wrap;gap:6px}
+.ex-flow span{font-size:12px;padding:5px 10px;border-radius:999px;background:#ffffff10;border:1px solid #ffffff1c;color:var(--fg2)}
+.ex-starts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ex-start{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:18px;border-radius:16px;border:1px solid var(--line2);background:var(--raised);color:var(--fg);text-align:start;min-height:150px;transition:border-color .15s,transform .15s}
+.ex-start:hover{border-color:var(--yellow);transform:translateY(-2px)}
+.ex-start b{font-size:17px}
+.ex-start .ex-ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#ffcd1114;color:var(--yellow)}
+.ex-grp{display:flex;flex-direction:column;gap:10px}
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.ex-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border-radius:14px;border:1px solid var(--line2);background:var(--raised);color:var(--fg);text-align:start;min-height:112px;position:relative}
+.ex-card:hover{border-color:var(--yellow)}
+.ex-card .ex-ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--sunk);color:var(--yellow)}
+.ex-card b{font-size:14px}
+.ex-card small{font-size:11.5px;color:var(--fg3);line-height:1.6}
+.ex-badge{position:absolute;top:10px;inset-inline-end:10px;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--fg3)}
+.ex-badge.ok{color:#35D07F;border-color:#35D07F55;background:#35D07F12}
+.ex-badge.req{color:var(--red);border-color:var(--redline);background:var(--redbg)}
+.ex-bar{height:10px;border-radius:6px;background:var(--sunk);overflow:hidden;border:1px solid var(--line)}
+.ex-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--yellow));border-radius:6px}
+.ex-st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--sunk);border:1px solid var(--line2)}
+.ex-st.draft{color:var(--fg3)}.ex-st.submitted,.ex-st.expert_assigned{color:var(--yellow);border-color:#ffcd1155}.ex-st.expert_review{color:#5AA9FF;border-color:#5AA9FF55}.ex-st.awaiting_info{color:#FF9F43;border-color:#FF9F4355}.ex-st.delivered,.ex-st.closed{color:#35D07F;border-color:#35D07F55}.ex-st.withdrawn{color:var(--fg3)}
+.ex-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ex-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid var(--line2);background:var(--sunk);color:var(--fg2);font-size:13px;cursor:pointer}
+.ex-chip[aria-pressed="true"]{border-color:var(--yellow);color:var(--fg);background:#ffcd1114}
+.ex-chip small{color:var(--fg3);font-size:11px}
+.ex-sw{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ex-swq{border-radius:14px;border:1px solid var(--line2);padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--sunk)}
+.ex-swq h3{margin:0;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.ex-item{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;background:var(--raised)}
+.ex-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ex-q{border:1px solid var(--line2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.ex-q .why{font-size:12px;color:var(--fg3)}
+.ex-ans{display:flex;flex-wrap:wrap;gap:6px}
+.ex-ans button{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line2);background:var(--sunk);color:var(--fg2)}
+.ex-ans button[aria-pressed="true"]{border-color:var(--yellow);color:var(--yellow)}
+.ex-drop{border:1.5px dashed var(--line2);border-radius:14px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;cursor:pointer;color:var(--fg2);background:var(--sunk)}
+.ex-drop:hover{border-color:var(--yellow)}
+.ex-drop b{font-size:15px;color:var(--fg)}
+.ex-files{display:flex;flex-direction:column;gap:6px}
+.ex-file{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px}
+.ex-file span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ex-tl{display:flex;flex-direction:column;gap:8px}
+.ex-ev{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);font-size:13px;line-height:1.7}
+.ex-ev.internal{border-style:dashed;border-color:#5AA9FF55}
+.ex-ev.info_request{border-color:#FF9F4377;background:#FF9F430d}
+.ex-ev.report{border-color:#35D07F77}
+.ex-ev .meta{font-size:11px;color:var(--fg3);display:flex;justify-content:space-between;gap:8px}
+.ex-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ex-step{border-radius:14px;border:1px solid var(--line2);border-top:3px solid var(--red);padding:12px;background:var(--raised)}
+.ex-step b{display:block;margin-bottom:4px}
+.ex-map{position:relative;width:100%;height:260px;border-radius:14px;overflow:hidden;border:1px solid var(--line2);background:#cfd8dc;touch-action:none;cursor:crosshair}
+.ex-map img{position:absolute;width:256px;height:256px;max-width:none;user-select:none;-webkit-user-drag:none}
+.ex-map .pin{position:absolute;width:26px;height:26px;margin:-26px 0 0 -13px;color:var(--red);filter:drop-shadow(0 2px 3px #0008);pointer-events:none}
+.ex-map .zm{position:absolute;top:8px;left:8px;display:flex;flex-direction:column;gap:4px;z-index:2}
+.ex-map .zm button{width:30px;height:30px;border-radius:8px;background:#fff;color:#111;border:1px solid #0003;font-size:18px;font-weight:700}
+.ex-map .attr{position:absolute;bottom:2px;right:6px;font-size:10px;color:#333;background:#fffc;padding:0 4px;border-radius:4px;z-index:2}
+.ex-sum dl{display:grid;grid-template-columns:180px 1fr;gap:6px 12px;margin:0;font-size:13px}
+.ex-sum dt{color:var(--fg3)}
+.ex-sum dd{margin:0;white-space:pre-wrap}
+.ex-match{border:1px solid var(--line2);border-radius:12px;padding:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ex-score{width:52px;height:52px;border-radius:26px;display:grid;place-items:center;font-weight:800;font-size:16px;border:3px solid var(--yellow);color:var(--yellow);flex-shrink:0}
+@media (max-width:900px){.ex-hero{grid-template-columns:1fr}.ex-starts,.ex-steps{grid-template-columns:1fr}.ex-sw{grid-template-columns:1fr}.ex-row{grid-template-columns:1fr 1fr}.ex-sum dl{grid-template-columns:1fr}.ex-heroc h1{font-size:28px}}
+</style>
+<script data-app="">
+/* ================= «استعن بخبير» — NAIOSH EXPERT · Hybrid Intelligence Analysis =================
+   From Dr. Adnan's two specification documents (Nov 2026). The fourth way in, next to «اختر محورًا» and «اسأل نايوش»:
+   the client does not need to know how to analyse. The page leads them step by step to build ONE analysis file
+   (problem, organisation, scope, decision, SWOT, smart questions, forms, KPIs, voice/files/images/video, session,
+   deliverables, consent). AI understands the problem and suggests methods + questions; an approved NAIOSH expert is
+   matched and assigned by the admin, analyses with the client, and delivers the report. «سجّل معنا كخبير» is the
+   expert application form (same journey as the Hub «سجّل معنا» form: the applicant fills → the super admin approves). */
+Object.assign(P, {
+  expert: 'M12 3a4 4 0 1 1 0 8a4 4 0 0 1 0-8z M4 21c0-4 3.6-7 8-7s8 3 8 7 M17.5 3.5l.8 1.6 1.7.3-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.3z',
+  mic: 'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3 M8 21h8',
+  image: 'M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M15.5 9.5a1.5 1.5 0 1 0 0-.01',
+  video: 'M3 6h12v12H3z M15 10l6-3v10l-6-3',
+  upload: 'M12 16V4 M7 9l5-5 5 5 M4 20h16',
+  map: 'M9 4l6 2 6-2v14l-6 2-6-2-6 2V6z M9 4v14 M15 6v14',
+  users: 'M9 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7z M2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6 M16 4.5a3.5 3.5 0 0 1 0 6.5 M18 14c2 .7 3.5 2.9 3.5 6',
+  target: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M12 7a5 5 0 1 0 0 10a5 5 0 0 0 0-10z M12 11a1 1 0 1 0 0 2a1 1 0 0 0 0-2z',
+  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M8.5 12l2.5 2.5 4.5-5',
+  calendar: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5'
+});
+TITLES.expert = ['NAIOSH EXPERT', 'استعن بخبير'];
+TITLES.exfile = ['استعن بخبير · ملف التحليل', 'ملف طلب التحليل'];
+TITLES.exjoin = ['انضم إلى خبراء نايوش', 'سجّل معنا كخبير'];
+TITLES.experts = ['الإدارة · استعن بخبير', 'إدارة الخبراء والطلبات'];
+RD_CLIENT_OK.push('expert', 'exfile', 'exjoin');
+RD_PUBLIC.push('expert', 'exjoin');
+
+const EX_STATUS = { draft: 'مسودة', submitted: 'تم الإرسال — بانتظار تعيين خبير', expert_assigned: 'عُيّن خبير — بانتظار قبوله', expert_review: 'قيد التحليل لدى الخبير', awaiting_info: 'بانتظار معلومات منك', delivered: 'تم تسليم التقرير', closed: 'مغلق', withdrawn: 'سحبه العميل' };
+const EX_METHODS = [['swot', 'SWOT', 'نقاط القوة والضعف والفرص والتهديدات'], ['tows', 'TOWS', 'تحويل SWOT إلى خيارات استراتيجية'], ['pestle', 'PESTLE', 'العوامل السياسية والاقتصادية والاجتماعية والتقنية والقانونية والبيئية'], ['gap', 'تحليل الفجوات', 'الفرق بين الوضع الحالي والمستهدف'], ['rca', 'السبب الجذري', 'الوصول إلى السبب الحقيقي للمشكلة'], ['whys', 'الأسئلة الخمسة (5 Whys)', 'تتبّع السبب بسؤال «لماذا» متكرر'], ['fishbone', 'عظم السمكة', 'تصنيف الأسباب: أفراد، معدات، مواد، طرق، بيئة'], ['risk', 'تقييم المخاطر', 'الاحتمال والأثر وخطط الاستجابة'], ['process', 'تحليل العمليات', 'أين يحدث التأخير والهدر'], ['cba', 'التكلفة والعائد', 'هل يستحق الحل تكلفته؟'], ['benchmark', 'المقارنة المعيارية', 'مقارنة الأداء بالأفضل'], ['scenario', 'السيناريوهات', 'ماذا لو؟ أفضل وأسوأ الاحتمالات']];
+const EX_LEVELS = [['preliminary', 'تحليل أولي'], ['standard', 'تحليل قياسي'], ['comprehensive', 'تحليل شامل'], ['strategic', 'تحليل استراتيجي'], ['specialized', 'تحليل خبير متخصص']];
+const EX_DELIV = [['report', 'تقرير تحليلي'], ['swot', 'SWOT Analysis'], ['risk', 'تحليل مخاطر'], ['plan', 'خطة تحسين'], ['feasibility', 'دراسة جدوى أولية'], ['ops', 'توصيات تشغيلية'], ['roadmap', 'خارطة طريق تنفيذية'], ['deck', 'عرض تقديمي للإدارة'], ['session', 'جلسة عرض ومناقشة النتائج']];
+const EX_FORMS = [
+  ['current', 'الوضع الحالي', [['desc', 'صف الوضع الحالي باختصار'], ['works', 'ما الذي يعمل جيدًا؟'], ['fails', 'ما الذي لا يعمل كما يجب؟']]],
+  ['ops', 'الأداء التشغيلي', [['kpis', 'المؤشرات التي تقيسونها'], ['trend', 'كيف تغيّر الأداء مؤخرًا؟'], ['bottleneck', 'أين الاختناقات؟']]],
+  ['cost', 'التكاليف والهدر', [['items', 'أكبر بنود التكلفة'], ['rise', 'البنود التي ارتفعت ومتى'], ['waste', 'أين يحدث الهدر؟']]],
+  ['resources', 'الموارد والقدرات', [['people', 'الفريق وعدده ومهاراته'], ['systems', 'الأنظمة والأدوات المستخدمة'], ['shortage', 'النقص في الموارد']]],
+  ['risk', 'المخاطر', [['top', 'أهم المخاطر الحالية'], ['incidents', 'حوادث أو خسائر سابقة'], ['controls', 'الضوابط القائمة']]],
+  ['stake', 'أصحاب المصلحة', [['who', 'من هم أصحاب المصلحة؟'], ['expect', 'ماذا يتوقع كل طرف؟'], ['influence', 'من صاحب التأثير الأكبر على القرار؟']]],
+  ['recurring', 'المشكلات المتكررة', [['list', 'المشكلات التي تتكرر'], ['when', 'متى وأين تتكرر؟'], ['tried', 'ما الذي جُرّب لحلها؟']]],
+  ['goals', 'الأهداف والنتائج المطلوبة', [['goals', 'الأهداف خلال السنة'], ['success', 'كيف ستعرفون أن التحليل نجح؟'], ['deadline', 'المواعيد المهمة']]]
+];
+// The 20 components of the spec, grouped. req = basic (required to submit or strongly expected)
+const EX_SECTIONS = [
+  ['تحديد المشكلة ونطاق التحليل', [
+    ['problem', 'تعريف المشكلة والهدف', 'target', 'ماذا يحدث؟ لماذا تريد التحليل؟ ما القرار المطلوب؟', 'req'],
+    ['org', 'معلومات العميل والجهة', 'users', 'القطاع، النشاط، الحجم، الدولة'],
+    ['scope', 'نطاق التحليل', 'map', 'المواقع، العمليات، الفترة، ما المستبعد'],
+    ['state', 'القرار والوضع الحالي والمستهدف', 'decision', 'أين أنتم الآن وإلى أين تريدون الوصول'],
+    ['constraints', 'القيود والافتراضات', 'lock', 'الميزانية، الوقت، الأنظمة، الافتراضات']]],
+  ['أدوات التحليل', [
+    ['methods', 'منهجيات التحليل', 'analysis', 'يقترحها النظام حسب مشكلتك'],
+    ['swot', 'متطلبات SWOT Analysis', 'compete', 'القوة والضعف والفرص والتهديدات مع الدليل'],
+    ['questions', 'الأسئلة الذكية', 'questionnaire', 'أسئلة يولّدها النظام — «لا أعرف» إجابة مقبولة'],
+    ['forms', 'النماذج والاستبيانات', 'request', '8 نماذج — عبّئ ما ينطبق فقط'],
+    ['kpis', 'البيانات ومؤشرات الأداء', 'chart', 'أرقام فعلية ومستهدفة مع مصدرها']]],
+  ['الأدلة والمرفقات', [
+    ['voice', 'رسالة صوتية', 'mic', 'سجّل مشكلتك بصوتك بدل الكتابة'],
+    ['files', 'رفع ملفات', 'upload', 'PDF، Word، Excel، PowerPoint، CSV'],
+    ['images', 'رفع صور', 'image', 'صور من الموقع أو لقطات شاشة'],
+    ['videos', 'رفع فيديو', 'video', 'فيديو يوضح المشكلة أو العملية']]],
+  ['الخبير والمخرجات', [
+    ['gaps', 'المعلومات غير المتوفرة', 'search', 'ما ينقص التحليل ومن يوفره'],
+    ['session', 'موعد وجلسة مع الخبير', 'calendar', 'مرئية، هاتفية أو حضورية'],
+    ['deliverables', 'المخرجات المطلوبة', 'reports', 'تقرير، خطة، عرض للإدارة…'],
+    ['consent', 'الموافقة والسرية', 'shield', 'مشاركة ملفك مع الخبير المعيّن فقط', 'req']]]
+];
+const EX_FLAT = EX_SECTIONS.flatMap(g => g[1]);
+const EX_COUNTRIES = ['الأردن', 'السعودية', 'الإمارات', 'قطر', 'الكويت', 'البحرين', 'عُمان', 'مصر', 'العراق', 'فلسطين', 'لبنان', 'سوريا', 'اليمن', 'المغرب', 'الجزائر', 'تونس', 'ليبيا', 'السودان', 'تركيا', 'كندا', 'الولايات المتحدة', 'المملكة المتحدة', 'أخرى'];
+const EX_SECTORS = ['الحكومة والقطاع العام', 'الصناعة والتصنيع', 'التجزئة والتجارة', 'الخدمات اللوجستية', 'الطاقة والمرافق', 'البناء والمقاولات', 'الصحة', 'التعليم', 'المالية والبنوك', 'التقنية والاتصالات', 'الضيافة والسياحة', 'الزراعة والغذاء', 'المنظمات غير الربحية'];
+const EX_LANGS = ['العربية', 'الإنجليزية', 'الفرنسية', 'التركية'];
+
+const exBlank = () => ({ problem: { title: '', desc: '', since: '', location: '', dept: '', affected: '', impact: '', tried: '', outcome: '', decision: '', lang: 'ar', urgency: 'normal' }, org: {}, scope: {}, state: {}, methods: [], swot: { S: [], W: [], O: [], T: [] }, questions: [], forms: {}, kpis: [], constraints: {}, gaps: [], session: {}, deliverables: [], voiceNotes: '', consent: { share: false, ai: true, confidentiality: 'confidential' } });
+const exHas = (v) => String(v || '').trim().length > 0;
+function exCompletion(d, files = 0) {
+  const p = d.problem || {}, qs = d.questions || [], o = d.org || {}, sc = d.scope || {}, sw = d.swot || {};
+  const parts = [[20, (exHas(p.title) ? 0.3 : 0) + (String(p.desc || '').trim().length >= 20 ? 0.7 : 0)], [10, (exHas(p.outcome) ? 0.5 : 0) + (exHas(p.decision) || exHas((d.state || {}).target) ? 0.5 : 0)],
+    [10, ['sector', 'country', 'activity'].filter(k => exHas(o[k])).length / 3], [10, ['areas', 'processes', 'from'].filter(k => exHas(sc[k])).length / 3], [5, (d.methods || []).length ? 1 : 0],
+    [15, qs.length ? qs.filter(q => q.state).length / qs.length : 0], [10, Math.min(1, (files + (d.kpis || []).length + Object.keys(d.forms || {}).length) / 3)],
+    [5, (d.methods || []).includes('swot') ? Math.min(1, ['S', 'W', 'O', 'T'].filter(k => (sw[k] || []).length).length / 4) : 1], [5, (d.deliverables || []).length ? 1 : 0], [10, (d.consent || {}).share ? 1 : 0]];
+  return Math.round(parts.reduce((s, [w, v]) => s + w * v, 0));
+}
+// Rule-based smart intake (used in the demo, and on the server when AI is off)
+const EX_KW = [[/تكلف|تكاليف|هدر|ميزاني|مصروف|إنفاق|ربح|خسار/, ['cba', 'rca', 'gap'], 'التكاليف والمالية'], [/مخاطر|خطر|حادث|سلامة|إصاب|طوارئ/, ['risk', 'fishbone', 'rca'], 'المخاطر والسلامة'], [/عملية|إجراء|تأخ|زمن|إنتاجي|كفاءة|تشغيل/, ['process', 'whys', 'gap'], 'العمليات والتشغيل'], [/منافس|سوق|مبيعات|عملاء|تسويق|حصة/, ['swot', 'pestle', 'benchmark'], 'السوق والمبيعات'], [/استراتيج|توسع|خطة|رؤية|نمو|مستقبل/, ['swot', 'tows', 'scenario'], 'الاستراتيجية'], [/موظف|موارد بشرية|تدريب|دوران|رضا|مهارات/, ['gap', 'rca', 'swot'], 'الموارد البشرية'], [/مخزون|مستودع|توريد|مورد|مشتريات|إمداد/, ['process', 'cba', 'rca'], 'سلاسل الإمداد'], [/جودة|شكاوى|عيوب|مطابقة|تدقيق/, ['fishbone', 'rca', 'process'], 'الجودة']];
+const EX_BANK = { rca: ['متى لاحظتم المشكلة لأول مرة؟', 'ما الأسباب المحتملة من وجهة نظركم؟', 'هل تتكرر المشكلة في مواقع أو أوقات محددة؟'], cba: ['ما بنود التكلفة التي ارتفعت؟', 'ما حجم الانحراف عن الميزانية؟', 'هل توجد بيانات مقارنة بين السنوات؟'], risk: ['ما أكثر المخاطر التي تقلقكم حاليًا؟', 'هل حدثت حوادث أو خسائر خلال آخر سنة؟', 'ما الضوابط القائمة حاليًا؟'], process: ['ما خطوات العملية الحالية باختصار؟', 'أين يحدث التأخير أو الهدر؟', 'من المسؤول عن كل مرحلة؟'], swot: ['ما أهم ما يميزكم عن المنافسين؟', 'ما أبرز نقاط الضعف الداخلية؟', 'ما الفرص أو التهديدات الخارجية الحالية؟'], gap: ['ما الوضع الحالي بالأرقام إن توفرت؟', 'ما الوضع المستهدف؟', 'ما الذي يمنع الوصول إليه؟'], pestle: ['هل توجد تغيّرات تنظيمية أو قانونية تؤثر عليكم؟', 'ما العوامل الاقتصادية المؤثرة؟'], benchmark: ['بمن تقارنون أداءكم؟', 'ما المؤشرات التي تقيسونها؟'], scenario: ['ما أسوأ وأفضل سيناريو تتوقعونه؟', 'ما المتغيرات الأكثر تأثيرًا؟'], whys: ['لماذا تحدث المشكلة برأيكم؟ ولماذا يحدث ذلك السبب؟'], fishbone: ['هل للمشكلة علاقة بالأفراد أو المعدات أو المواد أو الطرق أو البيئة؟'], tows: ['كيف يمكن استثمار نقاط القوة لاقتناص الفرص؟'] };
+function exRuleIntake(d) {
+  const t = [d.problem.title, d.problem.desc, d.problem.impact, d.problem.outcome].join(' '), hits = EX_KW.filter(([rx]) => rx.test(t));
+  const methods = [...new Set((hits.length ? hits : [EX_KW[2]]).flatMap(h => h[1]))].slice(0, 4);
+  const questions = [...new Set(methods.flatMap(m => EX_BANK[m] || []))].slice(0, 8).map((q, i) => ({ id: 'B' + (i + 1), q, why: 'يساعد الخبير على فهم ' + (hits[0] ? hits[0][2] : 'المشكلة'), type: 'text', src: 'bank' }));
+  const missing = []; if (!exHas(d.org.sector)) missing.push('قطاع ونشاط الجهة'); if (!exHas(d.scope.from)) missing.push('الفترة الزمنية المطلوب تحليلها'); if (!exHas(d.problem.outcome)) missing.push('النتيجة المطلوبة من التحليل'); if (!(d.kpis || []).length) missing.push('بيانات أو مؤشرات رقمية تدعم الوصف');
+  return { summary: 'فهمنا أن طلبك يتعلق بـ: ' + d.problem.title + '. ' + (hits.length ? 'المجال المرجّح: ' + hits.map(h => h[2]).join('، ') + '.' : ''), domain: hits.map(h => h[2]).join('، '), specialty: hits[0] ? hits[0][2] : 'تحليل عام', subProblems: [], methods: methods.map(m => ({ id: m, why: '' })), questions, missing, level: 'standard', source: 'rules' };
+}
+
+/* ---------- data access: the server, or a local store in the demo ---------- */
+const EXL = () => S.exDemo || (S.exDemo = { reqs: [], experts: [], seq: 0, eseq: 0 });
+const exMeName = () => rdServer() ? ME.name : ((rdAcct && rdAcct().name) || 'عميل تجريبي');
+const exStaff = () => rdServer() ? (typeof svCan === 'function' && (svCan('config.edit') || svCan('requests.manage'))) : rdIsAdmin();
+const exIsExpert = () => rdServer() && ME && ME.role === 'expert';
+function exEv(r, kind, body, visibility = 'client') { r.events.push({ id: r.events.length + 1, kind, visibility, body, who: exMeName(), at: new Date().toISOString() }); }
+function exLocalView(r, role) { const v = JSON.parse(JSON.stringify(r)); v.statusLabel = EX_STATUS[r.status]; v.role = role; v.completion = exCompletion(r.data, r.files.length); if (role === 'client') v.events = v.events.filter(e => e.visibility === 'client'); return v; }
+const exLocal = {
+  list() { const L = EXL(); return { mine: L.reqs.map(r => exLocalView(r, 'client')).reverse(), assigned: [], all: rdIsAdmin() ? L.reqs.filter(r => r.status !== 'draft').map(r => exLocalView(r, 'staff')).reverse() : [], canManage: rdIsAdmin() }; },
+  find(id) { const r = EXL().reqs.find(x => x.id === +id); if (!r) throw new Error('الطلب غير موجود'); return r; },
+  create(startMode, data) { const L = EXL(), id = ++L.seq, d = Object.assign(exBlank(), data || {}); if (startMode === 'session') d.session.want = true; const r = { id, ref: 'NAI-REQ-' + String(id).padStart(6, '0'), title: d.problem.title || 'طلب تحليل جديد', startMode, status: 'draft', level: null, data: d, intake: null, files: [], events: [], expert: '', expertId: null, createdAt: new Date().toISOString(), client: exMeName() }; exEv(r, 'status', 'أُنشئ ملف الطلب (مسودة).'); L.reqs.push(r); save(); return exLocalView(r, 'client'); },
+  get(id) { const r = this.find(id), v = exLocalView(r, 'client'); if (rdIsAdmin() && ['submitted', 'expert_assigned'].includes(r.status)) v.matches = exLocalMatches(r); return v; },
+  patch(id, data, level) { const r = this.find(id); r.data = Object.assign(r.data, data); if (level) r.level = level; r.title = r.data.problem.title || r.title; r.completion = exCompletion(r.data, r.files.length); save(); return exLocalView(r, 'client'); },
+  del(id) { const L = EXL(), r = this.find(id); if (r.status === 'draft') L.reqs = L.reqs.filter(x => x !== r); else { r.status = 'withdrawn'; exEv(r, 'status', 'سحب العميل الطلب.'); } save(); },
+  files(id, files, section) { const r = this.find(id); files.forEach(f => r.files.push({ id: 'L' + Date.now() + Math.random().toString(36).slice(2, 6), name: f.name, size: f.size, mime: f.type, section, url: URL.createObjectURL(f) })); if (r.status !== 'draft') exEv(r, 'message', `أُرفق ${files.length} ملف.`); save(); return r.files; },
+  delFile(id, fid) { const r = this.find(id); r.files = r.files.filter(f => f.id !== fid); save(); return r.files; },
+  intake(id) { const r = this.find(id); if (String(r.data.problem.desc || '').trim().length < 20) throw new Error('اكتب وصف المشكلة أولًا (20 حرفًا على الأقل).'); const out = exRuleIntake(r.data); r.intake = out; const have = new Set(r.data.questions.map(q => q.q)); r.data.questions = [...r.data.questions, ...out.questions.filter(q => !have.has(q.q)).map(q => ({ ...q, answer: '', state: '' }))]; out.missing.forEach(m => { if (!r.data.gaps.some(g => g.info === m)) r.data.gaps.push({ info: m, impact: '', status: 'open' }); }); if (!r.data.methods.length) r.data.methods = out.methods.map(m => m.id); r.level = r.level || out.level; save(); return exLocalView(r, 'client'); },
+  submit(id) { const r = this.find(id), d = r.data, errors = {}; if (!exHas(d.problem.title)) errors.title = 'اكتب عنوان المشكلة.'; if (String(d.problem.desc || '').trim().length < 20) errors.desc = 'اكتب وصف المشكلة (20 حرفًا على الأقل).'; if (!d.consent.share) errors.consent = 'الموافقة على مشاركة ملفك مع الخبير المعيّن مطلوبة.'; if (Object.keys(errors).length) { const e = new Error('أكمل المتطلبات الأساسية قبل الإرسال.'); e.errors = errors; throw e; } const info = r.status === 'awaiting_info' && r.expertId; r.status = info ? 'expert_review' : 'submitted'; exEv(r, 'status', info ? 'أرسل العميل المعلومات المطلوبة — عاد الطلب إلى الخبير.' : 'أُرسل الطلب — سيُعيَّن خبير مناسب.'); save(); return exLocalView(r, 'client'); },
+  message(id, body, internal) { const r = this.find(id); exEv(r, internal ? 'note' : 'message', body, internal ? 'internal' : 'client'); save(); return this.get(id); },
+  assign(id, eid) { const r = this.find(id), e = EXL().experts.find(x => x.id === +eid); r.expertId = e.id; r.expert = e.name; exEv(r, 'assign', 'عُيّن الخبير: ' + e.name, 'internal'); r.status = 'expert_assigned'; exEv(r, 'status', 'عُيّن خبير لطلبك — بانتظار قبوله.'); save(); return this.get(id); },
+  expert(id, action, note) { const r = this.find(id); if (action === 'accept') { r.status = 'expert_review'; exEv(r, 'status', 'قبل الخبير طلبك وبدأ التحليل.'); } else if (action === 'decline') { r.expertId = null; r.expert = ''; exEv(r, 'note', 'اعتذر الخبير: ' + note, 'internal'); r.status = 'submitted'; exEv(r, 'status', 'جارٍ تعيين خبير آخر لطلبك.'); } else if (action === 'ask') { exEv(r, 'info_request', note); r.status = 'awaiting_info'; exEv(r, 'status', 'يطلب الخبير معلومات إضافية.'); } else if (action === 'resume') { r.status = 'expert_review'; exEv(r, 'status', 'استأنف الخبير التحليل.'); } save(); return this.get(id); },
+  deliver(id, file, summary) { const r = this.find(id); this.files(id, [file], 'report'); r.reportUpload = r.files[r.files.length - 1].id; r.hasReport = true; if (summary) exEv(r, 'report', summary); r.status = 'delivered'; exEv(r, 'status', 'سلّم الخبير التقرير النهائي.'); save(); return this.get(id); },
+  close(id, rating, revision, note) { const r = this.find(id); if (revision) { exEv(r, 'info_request', 'طلب العميل تعديلًا: ' + note); r.status = 'expert_review'; exEv(r, 'status', 'طلب العميل تعديل التقرير.'); } else { if (rating) exEv(r, 'message', 'تقييم الخدمة: ' + rating + '/5'); r.status = 'closed'; exEv(r, 'status', 'اعتمد العميل الاستلام وأُغلق الطلب.'); } save(); return exLocalView(r, 'client'); }
+};
+const exSpMatch = (label, txt) => String(label).replace(/تحليل|\(.*?\)|[A-Za-z0-9]+|[،,—\-]/g, ' ').split(/\s+/).filter(w => w.length >= 4).some(w => txt.includes(w.replace(/^ال/, '')));
+function exLocalMatches(r) {
+  const txt = [r.data.problem.title, r.data.problem.desc, r.intake && r.intake.specialty, r.data.org.sector].join(' '), methods = new Set([...r.data.methods, ...((r.intake || {}).methods || []).map(m => m.id)]);
+  return EXL().experts.filter(e => e.status === 'approved').map(e => { const why = []; let s = 0; const sp = e.specialties.filter(x => exSpMatch(x, txt)); if (sp.length) { s += 35; why.push('التخصص: ' + sp.join('، ')); } const se = e.sectors.filter(x => exSpMatch(x, txt)); if (se.length) { s += 20; why.push('القطاع: ' + se.join('، ')); } const m = e.methods.filter(x => methods.has(x)); if (m.length) { s += Math.min(25, m.length * 8); why.push('يتقن ' + m.length + ' من المنهجيات المطلوبة'); } if (e.languages.includes('العربية')) { s += 5; } s += Math.min(15, e.years || 0); if (e.years) why.push(e.years + ' سنة خبرة'); return { id: e.id, name: e.name, title: e.title, specialties: e.specialties, years: e.years, availability: e.availability, conflicts: e.conflicts, active: 0, score: Math.min(100, s), why }; }).sort((a, b) => b.score - a.score);
+}
+async function exApi(fn, ...a) {
+  if (!rdServer()) return exLocal[fn](...a);
+  const [id, x, y, z] = a;
+  switch (fn) {
+    case 'list': return api('GET', '/api/expert-requests');
+    case 'create': return (await api('POST', '/api/expert-requests', { startMode: id, data: x })).request;
+    case 'get': return (await api('GET', '/api/expert-requests/' + id)).request;
+    case 'patch': return (await api('PATCH', '/api/expert-requests/' + id, { data: x, level: y })).request;
+    case 'del': return api('DELETE', '/api/expert-requests/' + id);
+    case 'files': { const ids = []; for (const f of x) { const u = await uploadOne(f, y === 'videos' && f.size > 0 && /^video\//.test(f.type) ? 'video' : 'file', () => {}); ids.push(u.id); } return (await api('POST', `/api/expert-requests/${id}/files`, { uploadIds: ids, section: y })).files; }
+    case 'delFile': return (await api('DELETE', `/api/expert-requests/${id}/files/${x}`)).files;
+    case 'intake': { const r = await api('POST', `/api/expert-requests/${id}/intake`); if (r.note) toast(r.note); return r.request; }
+    case 'submit': return (await api('POST', `/api/expert-requests/${id}/submit`)).request;
+    case 'message': return (await api('POST', `/api/expert-requests/${id}/messages`, { body: x, internal: !!y })).request;
+    case 'assign': return (await api('POST', `/api/expert-requests/${id}/assign`, { expertId: x })).request;
+    case 'expert': return (await api('POST', `/api/expert-requests/${id}/expert`, { action: x, note: y })).request;
+    case 'deliver': { const u = await uploadOne(x, 'file', () => {}); return (await api('POST', `/api/expert-requests/${id}/deliver`, { uploadId: u.id, summary: y })).request; }
+    case 'close': return (await api('POST', `/api/expert-requests/${id}/close`, { rating: x, revision: y, note: z })).request;
+  }
+}
+const exFileUrl = (r, f) => f.url || `/api/expert-requests/${r.id}/files/${f.id}`;
+
+/* ---------- state ---------- */
+const EX = { list: null, cur: null, sec: null, busy: '', saving: '', err: {}, rec: null };
+function exLoadList() { exApi('list').then(d => { EX.list = d; render(); }).catch(e => { EX.list = { mine: [], assigned: [], all: [], err: e.message }; render(); }); }
+function exOpen(id, sec) { EX.cur = null; EX.sec = sec || null; EX.err = {}; S.exId = id; go('exfile'); exApi('get', id).then(r => { EX.cur = r; render(); }).catch(e => { toast(e.message); go('expert'); }); }
+let EX_T = null;
+function exQueueSave() { EX.saving = 'جارٍ الحفظ…'; exPaintSave(); clearTimeout(EX_T); EX_T = setTimeout(exSaveNow, 700); }
+async function exSaveNow() {
+  clearTimeout(EX_T); const r = EX.cur; if (!r || r.role !== 'client' || !exEditable(r)) return;
+  try { const v = await exApi('patch', r.id, r.data, r.level); r.completion = v.completion; r.title = v.title; EX.saving = 'محفوظ ✓'; } catch (e) { EX.saving = 'تعذّر الحفظ: ' + e.message; }
+  exPaintSave();
+}
+function exPaintSave() { document.querySelectorAll('.ex-saving').forEach(e => { e.textContent = EX.saving; }); const c = EX.cur; if (c) document.querySelectorAll('.ex-pct').forEach(e => { const p = exCompletion(c.data, (c.files || []).length); e.textContent = p + '%'; const bar = e.closest('.ex-pctbox'); if (bar) { const i = bar.querySelector('.ex-bar i'); if (i) i.style.width = p + '%'; } }); }
+const exEditable = (r) => ['draft', 'awaiting_info', 'submitted'].includes(r.status) && r.role === 'client';
+function exSetPath(o, path, v) { const ks = path.split('.'); let x = o; ks.slice(0, -1).forEach((k, i) => { const nk = ks[i + 1]; if (x[k] == null) x[k] = /^\d+$/.test(nk) ? [] : {}; x = x[k]; }); x[ks[ks.length - 1]] = v; }
+function exGetPath(o, path) { return path.split('.').reduce((x, k) => x == null ? undefined : x[k], o); }
+document.addEventListener('input', (e) => { const el = e.target; if (!el.dataset || !el.dataset.exf || !EX.cur) return; exSetPath(EX.cur.data, el.dataset.exf, el.type === 'checkbox' ? el.checked : el.value); delete EX.err[el.dataset.exf.split('.').pop()]; exQueueSave(); });
+document.addEventListener('change', (e) => { const el = e.target; if (!el.dataset) return; if (el.dataset.exf && EX.cur && el.tagName === 'SELECT') { exSetPath(EX.cur.data, el.dataset.exf, el.value); exQueueSave(); } if (el.id === 'ex-level' && EX.cur) { EX.cur.level = el.value; exQueueSave(); } });
+
+/* ---------- small field helpers ---------- */
+const exV = (p) => esc(exGetPath(EX.cur.data, p) == null ? '' : exGetPath(EX.cur.data, p));
+const exE = (k) => EX.err[k] ? `<span style="color:#FF6B81;font-size:12px">${esc(EX.err[k])}</span>` : '';
+const exT = (p, l, ph = '', o = {}) => `<label class="stack" style="gap:5px"><span class="lbl">${l}</span><input type="${o.type || 'text'}" data-exf="${p}" value="${exV(p)}" placeholder="${esc(ph)}" ${o.ro ? 'disabled' : ''}>${exE(p.split('.').pop())}</label>`;
+const exA = (p, l, ph = '', rows = 3, o = {}) => `<label class="stack" style="gap:5px"><span class="lbl">${l}</span><textarea data-exf="${p}" rows="${rows}" placeholder="${esc(ph)}" ${o.ro ? 'disabled' : ''}>${exV(p)}</textarea>${exE(p.split('.').pop())}</label>`;
+const exS = (p, l, opts, o = {}) => `<label class="stack" style="gap:5px"><span class="lbl">${l}</span><select data-exf="${p}" style="${egSelStyle};min-height:46px" ${o.ro ? 'disabled' : ''}>${opts.map(([v, t]) => `<option value="${esc(v)}" ${exGetPath(EX.cur.data, p) === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+const exStatus = (s) => `<span class="ex-st ${s}">${esc(EX_STATUS[s] || s)}</span>`;
+
+/* ---------- section state ---------- */
+function exSecState(k, r) {
+  const d = r.data, f = (s) => (r.files || []).filter(x => x.section === s).length;
+  const done = { problem: exHas(d.problem.title) && String(d.problem.desc || '').trim().length >= 20, org: exHas(d.org.sector) || exHas(d.org.activity), scope: exHas(d.scope.areas) || exHas(d.scope.processes) || exHas(d.scope.from), state: exHas(d.state.current) || exHas(d.state.target) || exHas(d.problem.decision),
+    constraints: exHas(d.constraints.constraints) || exHas(d.constraints.assumptions), methods: d.methods.length > 0, swot: ['S', 'W', 'O', 'T'].some(q => (d.swot[q] || []).length), questions: d.questions.length > 0 && d.questions.every(q => q.state), forms: Object.keys(d.forms).length > 0, kpis: d.kpis.length > 0,
+    voice: f('voice') > 0 || exHas(d.voiceNotes), files: f('files') > 0, images: f('images') > 0, videos: f('videos') > 0, gaps: d.gaps.length > 0, session: !!d.session.want || exHas(d.session.mode), deliverables: d.deliverables.length > 0, consent: !!d.consent.share };
+  return done[k];
+}
+const exCount = (k, r) => { const d = r.data; return { questions: d.questions.length ? `${d.questions.filter(q => q.state).length}/${d.questions.length}` : '', swot: ['S', 'W', 'O', 'T'].reduce((s, q) => s + (d.swot[q] || []).length, 0) || '', kpis: d.kpis.length || '', files: (r.files || []).filter(x => x.section === 'files').length || '', images: (r.files || []).filter(x => x.section === 'images').length || '', videos: (r.files || []).filter(x => x.section === 'videos').length || '', voice: (r.files || []).filter(x => x.section === 'voice').length || '', gaps: d.gaps.filter(g => g.status !== 'closed').length || '', methods: d.methods.length || '', forms: Object.keys(d.forms).length || '', deliverables: d.deliverables.length || '' }[k] || ''; };
+
+/* =============== VIEWS.expert — landing =============== */
+VIEWS.expert = () => {
+  const guest = rdGuest();
+  if (!guest && !EX.list) { setTimeout(exLoadList, 0); }
+  const L = EX.list || { mine: [], assigned: [], all: [] };
+  const starts = [['describe', 'ابدأ بوصف المشكلة', 'اكتب ما يحدث بلغتك، حتى لو لم تكن تعرف نوع التحليل المطلوب.', 'request'], ['guide', 'ساعدني في تحديد متطلبات التحليل', 'يقودك النظام بأسئلة ونماذج ذكية لتحديد ما يحتاجه الخبير.', 'questionnaire'], ['session', 'أريد التحدث إلى خبير', 'اطلب جلسة مع خبير مناسب لموضوعك، مع إرفاق المعلومات المتوفرة.', 'calendar']];
+  const reqCard = (r) => `<button type="button" class="ex-file" style="text-align:start;background:var(--raised);padding:12px;gap:12px" data-act="ex-open" data-k="${r.id}"><span style="display:flex;flex-direction:column;gap:4px;white-space:normal"><b style="font-size:14px">${esc(r.title)}</b><span class="faint" style="font-size:11.5px" dir="ltr">${esc(r.ref)}</span></span>${exStatus(r.status)}<span style="width:90px;display:flex;flex-direction:column;gap:3px;flex:none"><span class="ex-bar"><i style="width:${r.completion}%"></i></span><small class="faint" style="font-size:11px">${r.completion}% مكتمل</small></span></button>`;
+  return `<section class="ex-hero">
+    <div class="ex-heroc"><span class="faint" style="font-size:12px;letter-spacing:.5px">NAIOSH EXPERT</span><h1>استعن بخبير</h1>
+      <p style="margin:0;color:var(--fg2);line-height:1.9;font-size:15px">لا تحتاج إلى معرفة كيفية إجراء التحليل. أخبرنا بما تواجهه، وسنساعدك في تحديد المعلومات المطلوبة، ثم يُعدّ خبير نايوش تحليلًا منظمًا وشاملًا يتناسب مع احتياجاتك.</p>
+      <div class="ex-flow">${['افهم المشكلة', 'اجمع الأدلة', 'حلّل', 'تحقّق', 'أوصِ', 'سلّم'].map((x, i) => `<span>${i + 1}. ${x}</span>`).join('')}</div></div>
+    <div class="card" style="gap:10px;justify-content:center"><h2 class="h-sec">${ic('expert', 18, 'style="color:var(--yellow)"')} كيف تعمل الخدمة؟</h2>
+      ${[['أنت', 'تصف المشكلة وتقدم ما لديك من معلومات وملفات.'], ['الخبير', 'يتدخّل: يتحقق ويفسّر ويضيف خبرته القطاعية وحكمه المهني.'], ['الحوكمة', 'نطاق ومنهجية ومصادر وصلاحيات ومراجعة واعتماد.'], ['التقرير', 'تستلم تقريرًا معتمدًا من الخبير، وتقيّمه أو تطلب تعديله.']].map(([a, b], i) => `<div class="row nowrap" style="gap:10px;align-items:flex-start"><span style="flex:none;width:24px;height:24px;border-radius:12px;display:grid;place-items:center;background:#ffcd1118;color:var(--yellow);font-weight:800;font-size:13px">${i + 1}</span><span style="font-size:13.5px;line-height:1.7"><b>${a}: </b><span class="muted">${b}</span></span></div>`).join('')}</div>
+  </section>
+  <section class="card" style="gap:12px"><h2 class="h-sec">من أين تريد أن تبدأ؟</h2>
+    <div class="ex-starts">${starts.map(([k, t, d, i]) => `<button type="button" class="ex-start" data-act="ex-new" data-k="${k}"><span class="ex-ico">${ic(i, 22)}</span><b>${t}</b><span class="muted" style="font-size:13px;line-height:1.7">${d}</span></button>`).join('')}</div>
+    <span class="faint" style="font-size:12px">لن يُطلب منك تعبئة كل شيء — تظهر لك المتطلبات المناسبة لطلبك، ويمكنك الحفظ والمتابعة لاحقًا.</span></section>
+  ${guest ? '' : `<section class="card" style="gap:10px"><div class="row between"><h2 class="h-sec">طلباتي مع الخبراء</h2>${L.mine.length ? `<span class="faint" style="font-size:12px">${L.mine.length} طلب</span>` : ''}</div>
+    ${!EX.list ? '<p class="muted" style="margin:0">جارٍ التحميل…</p>' : L.mine.length ? `<div class="ex-files">${L.mine.map(reqCard).join('')}</div>` : '<p class="muted" style="margin:0">لا توجد طلبات بعد — ابدأ من الخيارات أعلاه.</p>'}</section>`}
+  ${L.assigned && L.assigned.length ? `<section class="card" style="gap:10px"><h2 class="h-sec">${ic('expert', 18)} مساحة الخبير — الطلبات المسندة إليك</h2><div class="ex-files">${L.assigned.map(reqCard).join('')}</div></section>` : ''}
+  ${exStaff() ? `<section class="card row between" style="gap:10px;flex-wrap:wrap"><div class="stack" style="gap:2px"><b>إدارة «استعن بخبير»</b><span class="faint" style="font-size:12.5px">${L.all ? L.all.filter(r => r.status === 'submitted').length : 0} طلب بانتظار تعيين خبير</span></div><button type="button" class="btn primary" data-go="experts">${ic('users', 16)}الخبراء والطلبات</button></section>` : ''}
+  <section class="card row between" style="gap:12px;flex-wrap:wrap;border-color:var(--redline)"><div class="stack" style="gap:4px;flex:1;min-width:240px"><b style="font-size:16px">هل أنت خبير؟</b><span class="muted" style="font-size:13px;line-height:1.7">انضم إلى خبراء نايوش واستقبل طلبات التحليل في مجال تخصصك. تُراجع الإدارة طلبك وتعتمده.</span></div><button type="button" class="btn" style="border-color:var(--red);color:#fff;background:var(--red)" data-go="exjoin">${ic('expert', 16)}سجّل معنا كخبير</button></section>`;
+};
+
+/* =============== VIEWS.exfile — the analysis file =============== */
+VIEWS.exfile = () => {
+  const r = EX.cur;
+  if (!r && !S.exId) return `<section class="card" style="gap:12px;align-items:flex-start"><h2 class="h-sec">لم يُختر ملف طلب</h2><p class="muted" style="margin:0">افتح طلبًا من «طلباتي مع الخبراء» أو ابدأ طلبًا جديدًا.</p><button type="button" class="btn primary" data-go="expert">${ic('expert', 16)}استعن بخبير</button></section>`;
+  if (!r) { if (S.exId && !EX.busy) { EX.busy = 'load'; exApi('get', S.exId).then(x => { EX.cur = x; EX.busy = ''; render(); }).catch(() => { EX.busy = ''; go('expert'); }); } return `<section class="card"><p class="muted" style="margin:0">جارٍ فتح الملف…</p></section>`; }
+  const edit = exEditable(r), pct = exCompletion(r.data, (r.files || []).length);
+  const head = `<section class="card" style="gap:12px"><div class="row between" style="gap:10px;flex-wrap:wrap"><div class="stack" style="gap:4px"><span class="faint" style="font-size:12px" dir="ltr">${esc(r.ref)}</span><h1 class="title-xl" style="font-size:26px;margin:0">${esc(r.data.problem.title || r.title || 'طلب تحليل جديد')}</h1>
+      <div class="row" style="gap:8px;flex-wrap:wrap">${exStatus(r.status)}${r.expert ? `<span class="ex-st">${ic('expert', 13)} الخبير: ${esc(r.expert)}</span>` : ''}${r.role !== 'client' ? `<span class="ex-st">العميل: ${esc(r.client || '')}</span>` : ''}</div></div>
+      <div class="ex-pctbox stack" style="gap:6px;min-width:220px"><div class="row between"><span class="lbl">اكتمال متطلبات التحليل</span><b class="ex-pct" style="color:var(--yellow)">${pct}%</b></div><div class="ex-bar"><i style="width:${pct}%"></i></div>${edit ? `<span class="faint ex-saving" style="font-size:11.5px">${esc(EX.saving)}</span>` : ''}</div></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-act="ex-back">${ic('back', 14)}كل طلباتي</button>${EX.sec ? `<button type="button" class="btn sm" data-act="ex-sec" data-k="">${ic('home', 14)}خريطة الملف</button>` : ''}${r.role === 'client' && r.status === 'draft' ? `<button type="button" class="btn sm" data-act="ex-del">${ic('trash', 14)}حذف المسودة</button>` : ''}${r.role === 'client' && ['submitted', 'expert_assigned', 'expert_review', 'awaiting_info'].includes(r.status) ? `<button type="button" class="btn sm" data-act="ex-del">سحب الطلب</button>` : ''}</div></section>`;
+  if (EX.sec) return head + exSection(EX.sec, r);
+  return head + exGuidance(r) + (r.role !== 'client' || (!rdServer() && rdIsAdmin()) ? exWorkPanel(r) : '') + (r.status === 'awaiting_info' && r.role === 'client' ? exInfoBanner(r) : '') + (r.hasReport ? exReportCard(r) : '') + exMap(r) + (r.role === 'client' && ['draft', 'awaiting_info'].includes(r.status) ? exSubmitCard(r) : '') + (r.status !== 'draft' ? exTimeline(r) : '');
+};
+function exGuidance(r) {
+  const g = r.intake, edit = exEditable(r);
+  if (!g) return edit ? `<section class="card row between" style="gap:12px;flex-wrap:wrap;border-color:#ffcd1155"><div class="stack" style="gap:4px;flex:1;min-width:240px"><b>${ic('bot', 16, 'style="color:var(--yellow)"')} التوجيه الذكي</b><span class="muted" style="font-size:13px;line-height:1.7">بعد كتابة وصف المشكلة، يحلّلها النظام مبدئيًا: يحدد التخصص المطلوب، ويقترح المنهجيات المناسبة، ويولّد الأسئلة، ويكتشف المعلومات الناقصة.</span></div><button type="button" class="btn y" data-act="ex-intake" ${EX.busy === 'intake' ? 'disabled' : ''}>${ic('bot', 16)}${EX.busy === 'intake' ? 'جارٍ التحليل…' : 'حلّل وصف المشكلة مبدئيًا'}</button></section>` : '';
+  return `<section class="card" style="gap:10px;border-color:#ffcd1155"><div class="row between" style="gap:8px;flex-wrap:wrap"><h2 class="h-sec">${ic('bot', 18, 'style="color:var(--yellow)"')} فهم النظام للمشكلة</h2><span class="faint" style="font-size:11.5px">${g.source === 'ai' ? 'بالذكاء الاصطناعي — ليس تشخيصًا نهائيًا' : 'دليل الأسئلة الآلي — ليس تشخيصًا نهائيًا'}</span></div>
+    ${g.summary ? `<p style="margin:0;line-height:1.9">${esc(g.summary)}</p>` : ''}
+    <div class="grid g3" style="gap:10px"><div class="stack" style="gap:3px"><span class="lbl">التخصص المطلوب</span><b>${esc(g.specialty || '—')}</b></div><div class="stack" style="gap:3px"><span class="lbl">المجالات المتأثرة</span><span>${esc(g.domain || '—')}</span></div><div class="stack" style="gap:3px"><span class="lbl">مستوى التحليل المقترح</span><span>${esc((EX_LEVELS.find(l => l[0] === g.level) || [, '—'])[1])}</span></div></div>
+    ${(g.methods || []).length ? `<div class="ex-chips">${g.methods.map(m => `<span class="ex-chip" title="${esc(m.why || '')}">${esc((EX_METHODS.find(x => x[0] === m.id) || [, m.id])[1])}${m.why ? `<small>— ${esc(m.why)}</small>` : ''}</span>`).join('')}</div>` : ''}
+    ${(g.subProblems || []).length ? `<span class="faint" style="font-size:12.5px">مشكلات فرعية محتملة: ${g.subProblems.map(esc).join('، ')}</span>` : ''}
+    ${edit ? `<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-act="ex-sec" data-k="questions">${ic('questionnaire', 14)}أجب عن الأسئلة (${r.data.questions.filter(q => !q.state).length} متبقية)</button><button type="button" class="btn sm" data-act="ex-sec" data-k="problem">عدّل فهم المشكلة</button><button type="button" class="btn sm" data-act="ex-intake" ${EX.busy === 'intake' ? 'disabled' : ''}>${EX.busy === 'intake' ? 'جارٍ التحليل…' : 'أعد التحليل بعد التعديل'}</button></div>` : ''}</section>`;
+}
+function exMap(r) {
+  return `<section class="card" style="gap:16px"><div class="row between" style="gap:8px;flex-wrap:wrap"><h2 class="h-sec">ملف التحليل</h2><span class="faint" style="font-size:12px">${exEditable(r) ? 'اضغط أي أيقونة لاستكمالها — «أساسي» مطلوب للإرسال، والباقي حسب ما ينطبق على طلبك' : 'محتوى الملف كما قدّمه العميل'}</span></div>
+    ${exEditable(r) ? `<div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="stack" style="gap:5px;min-width:220px"><span class="lbl">مستوى التحليل المطلوب</span><select id="ex-level" style="${egSelStyle};min-height:44px"><option value="">— اختر —</option>${EX_LEVELS.map(([v, l]) => `<option value="${v}" ${r.level === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>` : ''}
+    ${EX_SECTIONS.map(([g, items]) => `<div class="ex-grp"><b style="font-size:14px;color:var(--fg2)">${g}</b><div class="ex-grid">${items.map(([k, t, i, h, req]) => { const ok = exSecState(k, r), n = exCount(k, r); return `<button type="button" class="ex-card" data-act="ex-sec" data-k="${k}"><span class="ex-badge ${ok ? 'ok' : req ? 'req' : ''}">${ok ? 'مكتمل' + (n ? ' · ' + n : '') : req ? 'أساسي' : n ? n : 'اختياري'}</span><span class="ex-ico">${ic(i, 20)}</span><b>${t}</b><small>${h}</small></button>`; }).join('')}</div></div>`).join('')}</section>`;
+}
+function exSubmitCard(r) {
+  const d = r.data, miss = []; if (!exHas(d.problem.title)) miss.push('عنوان المشكلة'); if (String(d.problem.desc || '').trim().length < 20) miss.push('وصف المشكلة'); if (!d.consent.share) miss.push('الموافقة على المشاركة مع الخبير');
+  return `<section class="card" style="gap:12px"><h2 class="h-sec">ملخص الطلب قبل الإرسال</h2>
+    <div class="ex-sum"><dl><dt>المشكلة</dt><dd>${esc(d.problem.title || '—')}</dd><dt>الهدف / النتيجة المطلوبة</dt><dd>${esc(d.problem.outcome || '—')}</dd><dt>نطاق التحليل</dt><dd>${esc([d.scope.areas, d.scope.processes, d.scope.from && d.scope.to ? d.scope.from + ' → ' + d.scope.to : ''].filter(exHas).join(' · ') || '—')}</dd>
+      <dt>المنهجيات</dt><dd>${d.methods.map(m => (EX_METHODS.find(x => x[0] === m) || [, m])[1]).join('، ') || '—'}</dd><dt>الإجابات</dt><dd>${d.questions.filter(q => q.state === 'answered').length} من ${d.questions.length} سؤالًا</dd><dt>البيانات والأدلة</dt><dd>${(r.files || []).length} ملف · ${d.kpis.length} مؤشر · ${Object.keys(d.forms).length} نموذج</dd>
+      <dt>المعلومات الناقصة</dt><dd>${d.gaps.filter(g => g.status !== 'closed').map(g => g.info).join('، ') || '—'}</dd><dt>الافتراضات</dt><dd>${esc(d.constraints.assumptions || '—')}</dd><dt>المخرجات</dt><dd>${d.deliverables.map(x => (EX_DELIV.find(y => y[0] === x) || [, x])[1]).join('، ') || '—'}</dd></dl></div>
+    ${miss.length ? `<div class="banner" style="border-color:var(--redline)">${ic('info', 15)}<span>قبل الإرسال أكمل: <b>${miss.join('، ')}</b>.</span></div>` : ''}
+    ${Object.keys(EX.err).length ? `<div class="banner" style="border-color:var(--redline)">${ic('info', 15)}<span>${Object.values(EX.err).map(esc).join(' · ')}</span></div>` : ''}
+    <div class="row" style="gap:8px"><button type="button" class="btn primary" data-act="ex-submit" ${EX.busy === 'submit' ? 'disabled' : ''}>${ic('check', 16)}${r.status === 'awaiting_info' ? 'إرسال المعلومات للخبير' : 'إرسال الطلب إلى خبراء نايوش'}</button><span class="faint" style="font-size:12px;align-self:center">يمكنك متابعة الطلب والرد على الخبير من «طلباتي مع الخبراء».</span></div></section>`;
+}
+function exInfoBanner(r) { const last = [...(r.events || [])].reverse().find(e => e.kind === 'info_request'); return `<section class="card" style="gap:8px;border-color:#FF9F4377;background:#FF9F430a"><h2 class="h-sec" style="color:#FF9F43">${ic('info', 18)} الخبير يحتاج معلومات منك</h2>${last ? `<p style="margin:0;line-height:1.9">${esc(last.body)}</p>` : ''}<span class="faint" style="font-size:12.5px">أضف المعلومات في الأقسام المناسبة أو في الرسائل أدناه، ثم اضغط «إرسال المعلومات للخبير».</span></section>`; }
+function exReportCard(r) {
+  const f = (r.files || []).find(x => x.id === r.reportUpload) || (r.files || []).filter(x => x.section === 'report').pop();
+  return `<section class="card" style="gap:10px;border-color:#35D07F77"><h2 class="h-sec" style="color:#35D07F">${ic('reports', 18)} التقرير النهائي من الخبير</h2>
+    ${f ? `<a class="btn primary" style="align-self:flex-start" href="${exFileUrl(r, f)}" download="${esc(f.name)}" target="_blank" rel="noopener">${ic('upload', 16, 'style="transform:rotate(180deg)"')}تنزيل التقرير — ${esc(f.name)}</a>` : ''}
+    ${r.role === 'client' && r.status === 'delivered' ? `<div class="stack" style="gap:8px"><span class="lbl">قيّم الخدمة واعتمد الاستلام</span><div class="row" style="gap:6px">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="btn sm" data-act="ex-rate" data-k="${n}">${'★'.repeat(n)}</button>`).join('')}</div>
+      <label class="stack" style="gap:5px"><span class="lbl">أو اطلب تعديلًا على التقرير</span><textarea id="ex-rev" rows="2" placeholder="ما الذي تريد تعديله؟"></textarea></label><button type="button" class="btn sm" style="align-self:flex-start" data-act="ex-revision">طلب تعديل</button></div>` : ''}</section>`;
+}
+function exTimeline(r) {
+  const canInternal = r.role !== 'client' || (!rdServer() && rdIsAdmin()), open = !['closed', 'withdrawn'].includes(r.status);
+  return `<section class="card" style="gap:10px"><h2 class="h-sec">${ic('contact', 18)} الرسائل وسجل الطلب</h2>
+    <div class="ex-tl">${(r.events || []).map(e => `<div class="ex-ev ${e.visibility === 'internal' ? 'internal' : ''} ${e.kind}"><div class="meta"><span>${esc(e.who || '')}${e.visibility === 'internal' ? ' · ملاحظة داخلية (لا يراها العميل)' : ''}${e.kind === 'info_request' ? ' · طلب معلومات' : ''}</span><span dir="ltr">${esc(String(e.at || '').slice(0, 16).replace('T', ' '))}</span></div>${esc(e.body)}</div>`).join('')}</div>
+    ${open ? `<textarea id="ex-msg" rows="2" placeholder="${r.role === 'client' ? 'اكتب رسالة للخبير…' : 'اكتب رسالة للعميل أو ملاحظة داخلية…'}"></textarea><div class="row" style="gap:8px"><button type="button" class="btn sm primary" data-act="ex-msg">إرسال${r.role === 'client' ? '' : ' للعميل'}</button>${canInternal ? `<button type="button" class="btn sm" data-act="ex-note">حفظ كملاحظة داخلية</button>` : ''}</div>` : ''}</section>`;
+}
+// expert / staff actions
+function exWorkPanel(r) {
+  const isExp = r.role === 'expert' || (!rdServer() && rdIsAdmin()), staff = exStaff(), s = r.status, out = [];
+  if (staff && ['submitted', 'expert_assigned'].includes(s)) {
+    out.push(`<section class="card" style="gap:10px"><h2 class="h-sec">${ic('users', 18)} مطابقة الخبراء وتعيين الخبير</h2><span class="faint" style="font-size:12.5px">الترشيح الآلي اقتراح مساعد — التعيين يعتمده صاحب الصلاحية.</span>
+      ${(r.matches || []).length ? r.matches.map(m => `<div class="ex-match"><span class="ex-score">${m.score}</span><div class="stack" style="gap:3px;flex:1;min-width:200px"><b>${esc(m.name)}${m.title ? ` <span class="faint" style="font-weight:400">— ${esc(m.title)}</span>` : ''}</b><span class="faint" style="font-size:12px">${esc(m.why.join(' · ') || 'لا توجد مطابقة مباشرة')}</span>${m.conflicts ? `<span style="font-size:12px;color:#FF9F43">تضارب مصالح مُعلن: ${esc(m.conflicts)}</span>` : ''}</div><button type="button" class="btn sm ${r.expertId === m.id ? '' : 'primary'}" data-act="ex-assign" data-k="${m.id}" ${r.expertId === m.id ? 'disabled' : ''}>${r.expertId === m.id ? 'معيّن' : 'تعيين'}</button></div>`).join('') : `<p class="muted" style="margin:0">لا يوجد خبراء معتمدون بعد. اعتمد الخبراء من <button type="button" class="btn sm" data-go="experts">إدارة الخبراء</button></p>`}</section>`);
+  }
+  if (isExp) {
+    const acts = [];
+    if (s === 'expert_assigned') acts.push(`<button type="button" class="btn primary" data-act="ex-x" data-k="accept">${ic('check', 16)}قبول المهمة</button><button type="button" class="btn" data-act="ex-x" data-k="decline">اعتذار عن المهمة</button>`);
+    if (['expert_review', 'awaiting_info'].includes(s)) acts.push(`<button type="button" class="btn" data-act="ex-x" data-k="ask">${ic('info', 16)}طلب معلومات من العميل</button>${s === 'awaiting_info' ? `<button type="button" class="btn" data-act="ex-x" data-k="resume">استئناف التحليل</button>` : ''}`);
+    if (acts.length || ['expert_review', 'awaiting_info'].includes(s)) out.push(`<section class="card" style="gap:10px;border-color:#5AA9FF55"><h2 class="h-sec">${ic('expert', 18)} مساحة الخبير</h2>
+      ${!rdServer() ? '<span class="faint" style="font-size:12px">في العرض التجريبي تظهر إجراءات الخبير لمدير النظام.</span>' : ''}
+      <label class="stack" style="gap:5px"><span class="lbl">ملاحظة / سبب / المعلومات المطلوبة</span><textarea id="ex-xnote" rows="2" placeholder="مثال: أرسل تفاصيل الإيجارات لآخر سنتين"></textarea></label>
+      <div class="row" style="gap:8px;flex-wrap:wrap">${acts.join('')}</div>
+      ${['expert_review', 'awaiting_info'].includes(s) ? `<div class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:10px"><b>تسليم التقرير النهائي</b><label class="stack" style="gap:5px"><span class="lbl">ملخص النتائج للعميل (اختياري)</span><textarea id="ex-dsum" rows="2"></textarea></label><label class="btn primary" style="align-self:flex-start;cursor:pointer">${ic('upload', 16)}ارفع التقرير وسلّمه<input type="file" id="ex-dfile" accept=".pdf,.doc,.docx,.ppt,.pptx,.xlsx" hidden></label></div>` : ''}</section>`);
+  }
+  return out.join('');
+}
+
+/* ---------- section editors ---------- */
+function exSection(k, r) {
+  const it = EX_FLAT.find(x => x[0] === k) || EX_FLAT[0], ro = !exEditable(r), d = r.data, idx = EX_FLAT.indexOf(it);
+  const o = { ro }, body = (() => {
+    switch (k) {
+      case 'problem': return `<div class="grid g2">${exT('problem.title', 'عنوان المشكلة *', 'مثال: ارتفاع تكاليف المستودعات', o)}${exS('problem.urgency', 'مستوى الاستعجال', [['normal', 'عادي'], ['soon', 'خلال أسبوعين'], ['urgent', 'عاجل']], o)}</div>
+        ${exA('problem.desc', 'وصف المشكلة * — اكتب بلغتك ما يحدث', 'ماذا يحدث؟ منذ متى؟ ما الذي لاحظتموه؟', 5, o)}
+        <div class="grid g3">${exT('problem.since', 'تاريخ ظهور المشكلة', '', { ...o, type: 'date' })}${exT('problem.location', 'موقع المشكلة', 'الفرع، المدينة، الموقع', o)}${exT('problem.dept', 'الإدارة أو القسم المتأثر', '', o)}</div>
+        ${exT('problem.affected', 'الأطراف المتأثرة', 'العملاء، الموظفون، الموردون…', o)}${exA('problem.impact', 'الأثر الحالي', 'ماذا يحدث نتيجة المشكلة؟ ماذا سيحدث إذا لم تُعالج؟', 3, o)}${exA('problem.tried', 'الحلول التي جُرّبت سابقًا', '', 2, o)}
+        <div class="grid g2">${exA('problem.outcome', 'النتيجة التي تريد الوصول إليها', '', 2, o)}${exA('problem.decision', 'القرار الذي تحتاج إلى اتخاذه', '', 2, o)}</div>
+        ${ro ? '' : `<button type="button" class="btn y" style="align-self:flex-start" data-act="ex-intake" ${EX.busy === 'intake' ? 'disabled' : ''}>${ic('bot', 16)}${EX.busy === 'intake' ? 'جارٍ التحليل…' : 'حلّل الوصف مبدئيًا'}</button>`}`;
+      case 'org': return `<div class="grid g2">${exT('org.name', 'اسم الجهة أو الشركة', '', o)}${exT('org.role', 'منصبك', '', o)}</div><div class="grid g3">${exS('org.country', 'الدولة', [['', '— اختر —'], ...EX_COUNTRIES.map(c => [c, c])], o)}${exT('org.city', 'المدينة', '', o)}${exS('org.sector', 'القطاع', [['', '— اختر —'], ...EX_SECTORS.map(c => [c, c])], o)}</div>
+        ${exT('org.activity', 'طبيعة النشاط', 'مثال: توزيع مواد غذائية', o)}<div class="grid g3">${exS('org.size', 'حجم الجهة', [['', '—'], ['micro', 'صغيرة جدًا'], ['small', 'صغيرة'], ['medium', 'متوسطة'], ['large', 'كبيرة']], o)}${exT('org.employees', 'عدد الموظفين', '', o)}${exT('org.branches', 'عدد الفروع', '', o)}</div>`;
+      case 'scope': return `${exA('scope.areas', 'نطاق التحليل', 'ما الذي يجب تحليله؟', 2, o)}<div class="grid g2">${exA('scope.units', 'الوحدات أو الإدارات المشمولة', '', 2, o)}${exA('scope.branches', 'الفروع والمواقع', '', 2, o)}</div>${exA('scope.processes', 'العمليات المطلوب تحليلها', '', 2, o)}
+        <div class="grid g3">${exT('scope.from', 'من تاريخ', '', { ...o, type: 'date' })}${exT('scope.to', 'إلى تاريخ', '', { ...o, type: 'date' })}${exS('scope.detail', 'مستوى التفصيل', [['', '—'], ['summary', 'ملخص للإدارة'], ['detailed', 'مفصّل'], ['deep', 'معمّق']], o)}</div><div class="grid g2">${exA('scope.excluded', 'العناصر المستبعدة من النطاق', '', 2, o)}${exA('scope.stakeholders', 'أصحاب المصلحة', '', 2, o)}</div>`;
+      case 'state': return `<div class="grid g2">${exA('state.current', 'الوضع الحالي', 'أين أنتم الآن؟ بالأرقام إن أمكن', 4, o)}${exA('state.target', 'الوضع المستهدف', 'إلى أين تريدون الوصول؟', 4, o)}</div><div class="grid g2">${exA('problem.decision', 'القرار المطلوب', '', 2, o)}${exT('state.deadline', 'موعد القرار', '', { ...o, type: 'date' })}</div>`;
+      case 'constraints': return `${exA('constraints.constraints', 'القيود', 'الميزانية، الوقت، الأنظمة، الصلاحيات، البيانات المتاحة…', 4, o)}${exA('constraints.assumptions', 'الافتراضات', 'ما الذي نفترضه صحيحًا ولم يُتحقق منه بعد؟', 4, o)}`;
+      case 'methods': { const sug = new Set(((r.intake || {}).methods || []).map(m => m.id)); return `<span class="muted" style="font-size:13px">لا يُطلب منك اختيار كل الأدوات. ${sug.size ? 'المعلّمة بـ ★ اقترحها النظام لمشكلتك.' : 'اضغط «حلّل الوصف مبدئيًا» ليقترح النظام الأدوات المناسبة.'} يمكن للخبير تغيير المنهجية مع ذكر السبب.</span>
+        <div class="ex-grid">${EX_METHODS.map(([id, l, h]) => `<button type="button" class="ex-card" style="min-height:90px" data-act="ex-method" data-k="${id}" aria-pressed="${d.methods.includes(id)}" ${ro ? 'disabled' : ''}><span class="ex-badge ${d.methods.includes(id) ? 'ok' : ''}">${d.methods.includes(id) ? 'مختارة' : sug.has(id) ? '★ مقترحة' : ''}</span><b>${l}</b><small>${h}</small></button>`).join('')}</div>`; }
+      case 'swot': return `<span class="muted" style="font-size:13px">لكل نقطة: وصفها، ودليل يدعمها، وأثرها، وأولويتها، وهل هي حالية أم متوقعة، والإجراء المقترح. المعلومات التي تقدمها تُفصل عن استنتاجات الخبير.</span>
+        <div class="ex-sw">${[['S', 'نقاط القوة', 'داخلية'], ['W', 'نقاط الضعف', 'داخلية'], ['O', 'الفرص', 'خارجية'], ['T', 'التهديدات', 'خارجية']].map(([q, l, t]) => `<div class="ex-swq"><h3>${l} <small class="faint" style="font-weight:400;font-size:11.5px">${t} · ${q}</small></h3>
+          ${(d.swot[q] || []).map((x, i) => `<div class="ex-item">${exA(`swot.${q}.${i}.d`, 'الوصف', '', 2, o)}${exT(`swot.${q}.${i}.ev`, 'الدليل أو المصدر', '', o)}<div class="ex-row">${exS(`swot.${q}.${i}.impact`, 'الأثر', [['', '—'], ['high', 'مرتفع'], ['med', 'متوسط'], ['low', 'منخفض']], o)}${exS(`swot.${q}.${i}.prio`, 'الأولوية', [['', '—'], ['high', 'عالية'], ['med', 'متوسطة'], ['low', 'منخفضة']], o)}${exS(`swot.${q}.${i}.horizon`, 'الزمن', [['', '—'], ['now', 'حالي'], ['future', 'متوقع']], o)}${exT(`swot.${q}.${i}.owner`, 'المسؤول', '', o)}</div>${exT(`swot.${q}.${i}.action`, 'الإجراء المقترح', '', o)}${ro ? '' : `<button type="button" class="btn sm" style="align-self:flex-start" data-act="ex-rm" data-k="swot.${q}.${i}">${ic('trash', 13)}حذف</button>`}</div>`).join('')}
+          ${ro ? '' : `<button type="button" class="btn sm" data-act="ex-add" data-k="swot.${q}">+ أضف نقطة</button>`}</div>`).join('')}</div>`;
+      case 'questions': return `${d.questions.length ? '' : `<p class="muted" style="margin:0">لا توجد أسئلة بعد. اكتب وصف المشكلة ثم اضغط «حلّل الوصف مبدئيًا» ليولّد النظام أسئلة مرتبطة بمشكلتك.</p>`}
+        <span class="muted" style="font-size:13px">«لا أعرف» و«لا تتوفر البيانات» إجابات مقبولة — لا توقف التحليل، وتُسجّل في «المعلومات غير المتوفرة» ليتعامل معها الخبير.</span>
+        ${d.questions.map((q, i) => `<div class="ex-q"><b style="font-size:14px">${i + 1}. ${esc(q.q)}</b>${q.why ? `<span class="why">لماذا نسأل: ${esc(q.why)}</span>` : ''}${exA(`questions.${i}.answer`, 'إجابتك', '', 2, o)}
+          <div class="ex-ans">${[['answered', 'أعرف الإجابة'], ['unknown', 'لا أعرف'], ['nodata', 'لا تتوفر لدي البيانات'], ['na', 'لا ينطبق'], ['help', 'أحتاج مساعدة الخبير']].map(([s, l]) => `<button type="button" data-act="ex-qs" data-k="${i}|${s}" aria-pressed="${q.state === s}" ${ro ? 'disabled' : ''}>${l}</button>`).join('')}</div></div>`).join('')}
+        ${ro ? '' : `<div class="row" style="gap:8px"><input type="text" id="ex-newq" placeholder="أضف سؤالًا تريد أن يجيب عنه التحليل"><button type="button" class="btn sm" data-act="ex-addq">إضافة</button></div>`}`;
+      case 'forms': { const cur = S.exForm || EX_FORMS[0][0], F = EX_FORMS.find(x => x[0] === cur); return `<span class="muted" style="font-size:13px">عبّئ النماذج التي تنطبق على طلبك فقط — يُحفظ كل شيء تلقائيًا.</span><div class="ex-chips">${EX_FORMS.map(([id, l]) => `<button type="button" class="ex-chip" data-act="ex-form" data-k="${id}" aria-pressed="${cur === id}">${l}${d.forms[id] && Object.values(d.forms[id]).some(exHas) ? ' ✓' : ''}</button>`).join('')}</div>
+        <div class="stack" style="gap:10px">${F[2].map(([f, l]) => exA(`forms.${cur}.${f}`, l, '', 3, o)).join('')}</div>`; }
+      case 'kpis': return `<span class="muted" style="font-size:13px">أضف المؤشرات التي لديك: الإنتاجية، التكاليف، المبيعات، المخزون، أوقات التنفيذ، الحوادث، الجودة، الالتزام… مع وحدة القياس والفترة والمصدر.</span>
+        ${d.kpis.map((x, i) => `<div class="ex-item"><div class="ex-row">${exT(`kpis.${i}.name`, 'المؤشر', 'مثال: تكلفة التخزين', o)}${exT(`kpis.${i}.value`, 'القيمة', '', o)}${exT(`kpis.${i}.unit`, 'الوحدة', 'دينار، %، يوم', o)}${exT(`kpis.${i}.period`, 'الفترة', '2026', o)}</div><div class="ex-row">${exS(`kpis.${i}.kind`, 'النوع', [['actual', 'فعلي'], ['target', 'مستهدف']], o)}${exT(`kpis.${i}.source`, 'المصدر', 'نظام ERP، تقرير…', o)}</div>${ro ? '' : `<button type="button" class="btn sm" style="align-self:flex-start" data-act="ex-rm" data-k="kpis.${i}">${ic('trash', 13)}حذف</button>`}</div>`).join('')}
+        ${ro ? '' : `<button type="button" class="btn sm" style="align-self:flex-start" data-act="ex-add" data-k="kpis">+ أضف مؤشرًا</button>`}<span class="faint" style="font-size:12px">لديك جدول بيانات؟ ارفعه من «رفع ملفات».</span>`;
+      case 'voice': return `<span class="muted" style="font-size:13px">سجّل مشكلتك بصوتك — يسمعها الخبير مع ملفك. يمكنك أيضًا كتابة ملخص لما قلته ليسهل البحث فيه.</span>
+        ${ro ? '' : `<div class="row" style="gap:8px;flex-wrap:wrap">${EX.rec ? `<button type="button" class="btn primary" data-act="ex-rec-stop">⏹ إيقاف وحفظ التسجيل <span id="ex-rec-t">0:00</span></button><button type="button" class="btn" data-act="ex-rec-cancel">إلغاء</button>` : `<button type="button" class="btn primary" data-act="ex-rec">${ic('mic', 16)}ابدأ التسجيل</button>`}<label class="btn" style="cursor:pointer">${ic('upload', 16)}أو ارفع ملفًا صوتيًا<input type="file" accept="audio/*" data-ex-up="voice" hidden multiple></label></div>`}
+        ${exFilesList(r, 'voice')}${exA('voiceNotes', 'ملخص مكتوب لما قلته (اختياري)', '', 3, o)}`;
+      case 'files': return exDrop(r, 'files', 'رفع الملفات والمستندات', 'PDF / DOC / DOCX / XLS / XLSX / PPT / PPTX / CSV / TXT', '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt', ro);
+      case 'images': return exDrop(r, 'images', 'رفع الصور', 'JPG / JPEG / PNG / WEBP — صور من الموقع أو لقطات شاشة', 'image/*', ro);
+      case 'videos': return exDrop(r, 'videos', 'رفع الفيديو', 'MP4 / MOV / WEBM — فيديو يوضح المشكلة أو العملية', 'video/*', ro);
+      case 'gaps': return `<span class="muted" style="font-size:13px">قائمة المعلومات التي تنقص التحليل — يضيفها النظام تلقائيًا ويمكنك إضافة غيرها. يمكن للخبير متابعة التحليل مع وجود نقص بشرط توضيح أثره.</span>
+        ${d.gaps.map((g, i) => `<div class="ex-item"><div class="grid g3">${exT(`gaps.${i}.info`, 'المعلومة الناقصة', '', o)}${exT(`gaps.${i}.impact`, 'أثرها على التحليل', '', o)}${exS(`gaps.${i}.status`, 'الحالة', [['open', 'مفتوحة'], ['requested', 'مطلوبة'], ['partial', 'متوفرة جزئيًا'], ['limitation', 'تُقبل كحدّ للتحليل'], ['closed', 'أُغلقت']], o)}</div>${ro ? '' : `<button type="button" class="btn sm" style="align-self:flex-start" data-act="ex-rm" data-k="gaps.${i}">${ic('trash', 13)}حذف</button>`}</div>`).join('')}
+        ${ro ? '' : `<button type="button" class="btn sm" style="align-self:flex-start" data-act="ex-add" data-k="gaps">+ أضف معلومة ناقصة</button>`}`;
+      case 'session': return `<label class="row nowrap" style="gap:10px;cursor:pointer"><input type="checkbox" data-exf="session.want" ${d.session.want ? 'checked' : ''} ${ro ? 'disabled' : ''} style="width:20px;height:20px;accent-color:var(--action)"><span>أريد جلسة مع الخبير</span></label>
+        <div class="grid g2">${exS('session.mode', 'نوع الجلسة', [['', '—'], ['video', 'مرئية (اجتماع عن بعد)'], ['phone', 'هاتفية'], ['onsite', 'حضورية']], o)}${exT('session.dates', 'الأوقات المناسبة لك', 'مثال: الأحد والثلاثاء بعد 4 مساءً', o)}</div>${exA('session.notes', 'ما الذي تريد مناقشته في الجلسة؟', '', 3, o)}`;
+      case 'deliverables': return `<span class="muted" style="font-size:13px">ما شكل المخرج الذي تحتاجه؟ اختر واحدًا أو أكثر.</span><div class="ex-chips">${EX_DELIV.map(([id, l]) => `<button type="button" class="ex-chip" data-act="ex-deliv" data-k="${id}" aria-pressed="${d.deliverables.includes(id)}" ${ro ? 'disabled' : ''}>${l}</button>`).join('')}</div>`;
+      case 'consent': return `<label class="row nowrap" style="gap:10px;cursor:pointer;align-items:flex-start"><input type="checkbox" data-exf="consent.share" ${d.consent.share ? 'checked' : ''} ${ro ? 'disabled' : ''} style="width:20px;height:20px;accent-color:var(--action);margin-top:3px"><span style="line-height:1.8">أوافق على نطاق التحليل، وعلى مشاركة ملفي ومرفقاتي مع الخبير المعيّن وفريق نايوش المخوّل فقط، لغرض هذا التحليل. *</span></label>${exE('consent')}
+        <label class="row nowrap" style="gap:10px;cursor:pointer;align-items:flex-start"><input type="checkbox" data-exf="consent.ai" ${d.consent.ai !== false ? 'checked' : ''} ${ro ? 'disabled' : ''} style="width:20px;height:20px;accent-color:var(--action);margin-top:3px"><span style="line-height:1.8">أسمح باستخدام الذكاء الاصطناعي لتنظيم معلوماتي وتوليد الأسئلة (لا يُرسل اسمي أو بريدي أو هاتفي إلى النموذج).</span></label>
+        ${exS('consent.confidentiality', 'مستوى السرية', [['internal', 'داخلي'], ['confidential', 'سري'], ['restricted', 'سري للغاية — للخبير المعيّن فقط']], o)}`;
+    }
+    return '';
+  })();
+  const prev = EX_FLAT[idx - 1], next = EX_FLAT[idx + 1];
+  return `<section class="card" style="gap:14px"><div class="row between" style="gap:8px;flex-wrap:wrap"><h2 class="h-sec">${ic(it[2], 20, 'style="color:var(--yellow)"')} ${it[1]}${it[4] ? ' <span class="ex-badge req" style="position:static">أساسي</span>' : ''}</h2>${ro ? '<span class="faint" style="font-size:12px">للعرض فقط</span>' : `<span class="faint ex-saving" style="font-size:12px">${esc(EX.saving)}</span>`}</div>
+    ${body}
+    <div class="row between" style="gap:8px;border-top:1px solid var(--line);padding-top:12px">${prev ? `<button type="button" class="btn sm" data-act="ex-sec" data-k="${prev[0]}">→ ${prev[1]}</button>` : '<span></span>'}<button type="button" class="btn sm" data-act="ex-sec" data-k="">خريطة الملف</button>${next ? `<button type="button" class="btn sm primary" data-act="ex-sec" data-k="${next[0]}">${next[1]} ←</button>` : `<button type="button" class="btn sm primary" data-act="ex-sec" data-k="">إنهاء ومراجعة ←</button>`}</div></section>`;
+}
+function exFilesList(r, sec) {
+  const L = (r.files || []).filter(f => f.section === sec); if (!L.length) return '';
+  return `<div class="ex-files">${L.map(f => `<div class="ex-file">${ic(sec === 'images' ? 'image' : sec === 'videos' ? 'video' : sec === 'voice' ? 'mic' : 'clip', 15)}<span>${esc(f.name)}</span><small class="faint">${f.size ? Math.max(1, Math.round(f.size / 1024)).toLocaleString('ar') + ' KB' : ''}</small>${/^audio\//.test(f.mime || '') || sec === 'voice' ? `<audio controls preload="none" src="${exFileUrl(r, f)}${f.url ? '' : '?inline=1'}" style="height:32px;max-width:220px"></audio>` : ''}<a class="btn sm" href="${exFileUrl(r, f)}" target="_blank" rel="noopener" download="${esc(f.name)}">تنزيل</a>${exEditable(r) && ['draft', 'awaiting_info'].includes(r.status) ? `<button type="button" class="btn sm" data-act="ex-rmfile" data-k="${f.id}" aria-label="حذف">${ic('trash', 13)}</button>` : ''}</div>`).join('')}</div>`;
+}
+function exDrop(r, sec, title, hint, accept, ro) {
+  return `${ro ? '' : `<label class="ex-drop">${ic(sec === 'images' ? 'image' : sec === 'videos' ? 'video' : 'upload', 26)}<b>${title}</b><span style="font-size:12.5px">اسحب الملفات هنا أو اضغط للاختيار · ${hint}</span>${EX.busy === 'up-' + sec ? '<span style="color:var(--yellow)">جارٍ الرفع…</span>' : ''}<input type="file" data-ex-up="${sec}" accept="${accept}" multiple hidden></label>`}
+    <span class="faint" style="font-size:12px">لكل ملف: اذكر في الرسائل أو «القيود والافتراضات» علاقته بالطلب وفترته ومصدره إن لزم.</span>${exFilesList(r, sec)}`;
+}
+async function exUpload(sec, files) {
+  const r = EX.cur; if (!r || !files.length) return;
+  EX.busy = 'up-' + sec; render();
+  try { r.files = await exApi('files', r.id, [...files], sec); toast('رُفع ' + files.length + ' ملف'); exQueueSave(); } catch (e) { toast(e.message); }
+  EX.busy = ''; render();
+}
+document.addEventListener('change', (e) => { const el = e.target; if (el && el.dataset && el.dataset.exUp) { exUpload(el.dataset.exUp, el.files); el.value = ''; } if (el && el.id === 'ex-dfile' && el.files[0]) exDeliver(el.files[0]); });
+document.addEventListener('dragover', (e) => { if (e.target.closest && e.target.closest('.ex-drop')) e.preventDefault(); });
+document.addEventListener('drop', (e) => { const z = e.target.closest && e.target.closest('.ex-drop'); if (!z) return; e.preventDefault(); const inp = z.querySelector('input[data-ex-up]'); if (inp) exUpload(inp.dataset.exUp, e.dataTransfer.files); });
+async function exDeliver(file) { const r = EX.cur; try { EX.cur = await exApi('deliver', r.id, file, (document.getElementById('ex-dsum') || {}).value || ''); toast('سُلّم التقرير للعميل'); } catch (e) { toast(e.message); } render(); }
+// voice recording
+async function exRecStart() {
+  if (!navigator.mediaDevices || !window.MediaRecorder) { toast('المتصفح لا يدعم التسجيل — ارفع ملفًا صوتيًا بدلًا من ذلك'); return; }
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: true }), mr = new MediaRecorder(st), chunks = [], t0 = Date.now();
+    mr.ondataavailable = (e) => chunks.push(e.data);
+    mr.onstop = () => { st.getTracks().forEach(t => t.stop()); clearInterval(EX.rec && EX.rec.timer); const keep = EX.rec && EX.rec.keep; EX.rec = null; if (keep && chunks.length) { const type = mr.mimeType || 'audio/webm', ext = /mp4/.test(type) ? 'm4a' : 'webm'; exUpload('voice', [new File(chunks, `تسجيل-صوتي-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.${ext}`, { type })]); } else render(); };
+    mr.start(); EX.rec = { mr, keep: false, timer: setInterval(() => { const s = Math.round((Date.now() - t0) / 1000), el = document.getElementById('ex-rec-t'); if (el) el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (s >= 600) exRecStop(true); }, 500) }; render();
+  } catch (e) { toast('لم يُسمح بالوصول إلى الميكروفون'); }
+}
+function exRecStop(keep) { if (EX.rec) { EX.rec.keep = keep; EX.rec.mr.stop(); } }
+
+/* =============== VIEWS.experts — admin: requests + expert applications =============== */
+const EXA = { tab: 'reqs', experts: null };
+function exLoadExperts() { if (rdServer()) api('GET', '/api/experts').then(d => { EXA.experts = d.experts; render(); }).catch(e => { EXA.experts = []; toast(e.message); }); else { EXA.experts = EXL().experts; setTimeout(render, 0); } }
+VIEWS.experts = () => {
+  if (!exStaff()) return VIEWS.denied();
+  if (!EX.list) setTimeout(exLoadList, 0); if (!EXA.experts) setTimeout(exLoadExperts, 0);
+  const all = (EX.list || {}).all || [], X = EXA.experts || [], pend = X.filter(e => e.status === 'pending').length;
+  const tabs = `<div class="fd-tabs" role="tablist"><button type="button" role="tab" data-act="exa-tab" data-k="reqs" aria-selected="${EXA.tab === 'reqs'}">${ic('request', 16)}طلبات «استعن بخبير» <span class="soon-tag">${all.length}</span></button><button type="button" role="tab" data-act="exa-tab" data-k="experts" aria-selected="${EXA.tab === 'experts'}">${ic('users', 16)}الخبراء${pend ? ` <span class="soon-tag" style="background:var(--red);color:#fff">${pend} بانتظار الاعتماد</span>` : ''}</button></div>`;
+  const reqs = `<section class="card" style="gap:10px">${!EX.list ? '<p class="muted" style="margin:0">جارٍ التحميل…</p>' : all.length ? `<div class="ex-files">${all.map(r => `<button type="button" class="ex-file" style="text-align:start;background:var(--raised);padding:12px;gap:12px;flex-wrap:wrap" data-act="ex-open" data-k="${r.id}"><span style="display:flex;flex-direction:column;gap:3px;white-space:normal;flex:1;min-width:180px"><b>${esc(r.title)}</b><span class="faint" style="font-size:11.5px">${esc(r.ref)} · ${esc(r.client || '')}${r.expert ? ' · الخبير: ' + esc(r.expert) : ''}</span></span>${exStatus(r.status)}<small class="faint">${r.completion}%</small></button>`).join('')}</div>` : '<p class="muted" style="margin:0">لا توجد طلبات مرسلة بعد.</p>'}</section>`;
+  const exps = `<section class="card" style="gap:10px">${!EXA.experts ? '<p class="muted" style="margin:0">جارٍ التحميل…</p>' : X.length ? X.map(e => `<div class="ex-item" style="gap:8px"><div class="row between" style="gap:8px;flex-wrap:wrap"><div class="stack" style="gap:2px"><b style="font-size:15px">${esc(e.name)}</b><span class="faint" style="font-size:12px">${esc([e.title, e.city, e.country].filter(Boolean).join(' · '))}${e.email ? ' · <span dir="ltr">' + esc(e.email) + '</span>' : ''}${e.phone ? ' · <span dir="ltr">' + esc(e.phone) + '</span>' : ''}</span></div><span class="ex-st ${e.status === 'approved' ? 'closed' : e.status === 'pending' ? 'submitted' : 'withdrawn'}">${{ pending: 'بانتظار الاعتماد', approved: 'معتمد', rejected: 'مرفوض', suspended: 'موقوف' }[e.status]}</span></div>
+      <div class="ex-chips">${(e.specialties || []).map(x => `<span class="ex-chip" style="cursor:default">${esc(x)}</span>`).join('')}</div>
+      <span style="font-size:13px;line-height:1.8"><b>المؤهلات: </b>${esc(e.qualifications || '—')} · <b>الخبرة: </b>${e.years || 0} سنة${(e.sectors || []).length ? ' · <b>القطاعات: </b>' + esc(e.sectors.join('، ')) : ''}${(e.methods || []).length ? ' · <b>المنهجيات: </b>' + esc(e.methods.map(m => (EX_METHODS.find(x => x[0] === m) || [, m])[1]).join('، ')) : ''}${(e.languages || []).length ? ' · <b>اللغات: </b>' + esc(e.languages.join('، ')) : ''}</span>
+      ${e.bio ? `<span class="muted" style="font-size:13px;line-height:1.8">${esc(e.bio)}</span>` : ''}${e.conflicts ? `<span style="font-size:12.5px;color:#FF9F43">تضارب مصالح مُعلن: ${esc(e.conflicts)}</span>` : ''}
+      ${(e.attachments || []).length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${e.attachments.map(a => `<a class="btn sm" href="${a.url || `/api/experts/${e.id}/files/${a.id}`}" target="_blank" rel="noopener">${ic('clip', 13)}${esc(a.name)}</a>`).join('')}</div>` : ''}
+      <div class="row" style="gap:6px;flex-wrap:wrap">${e.status !== 'approved' ? `<button type="button" class="btn sm primary" data-act="exa-st" data-k="${e.id}|approved">${ic('check', 14)}اعتماد</button>` : ''}${e.status === 'pending' ? `<button type="button" class="btn sm" data-act="exa-st" data-k="${e.id}|rejected">رفض</button>` : ''}${e.status === 'approved' ? `<button type="button" class="btn sm" data-act="exa-st" data-k="${e.id}|suspended">إيقاف</button>` : ''}</div></div>`).join('') : '<p class="muted" style="margin:0">لا توجد طلبات انضمام خبراء بعد. شارك صفحة «سجّل معنا كخبير».</p>'}</section>`;
+  return `<section class="stack" style="gap:6px"><h1 class="title-xl">إدارة الخبراء والطلبات</h1><p class="muted" style="margin:0">اعتمد الخبراء المسجّلين، وعيّن الخبير المناسب لكل طلب «استعن بخبير».</p></section>${tabs}${EXA.tab === 'reqs' ? reqs : exps}`;
+};
+
+/* =============== VIEWS.exjoin — «سجّل معنا كخبير» =============== */
+const EXJ = { f: null, err: {}, files: { images: [], files: [], videos: [] }, mine: undefined, busy: false, map: { z: 6 } };
+// the same axes as «محاور التحليل» on the home page: «تحليل بيانات أنظمتك» + «المحاور المتخصصة»
+function exAxisGroups() {
+  const tops = (typeof DASH_TOPICS !== 'undefined' ? DASH_TOPICS : []).map(t => [t.id, 'تحليل ' + t.name]);
+  const ca = typeof rdClientAxes === 'function' ? rdClientAxes() : [];
+  const spec = NAV.flatMap(g => g.items).filter(([id]) => (typeof RD_NOT_AXIS === 'undefined' || !RD_NOT_AXIS.includes(id)) && (!ca.length || ca.includes(id))).map(([id, l]) => [id, l]);
+  const g = []; if (tops.length) g.push(['تحليل بيانات أنظمتك', tops]); if (spec.length) g.push(['المحاور المتخصصة', spec]);
+  return g.length ? g : [['مجالات التحليل', RQ_DOMAINS.map(([, l]) => [l, l])]];
+}
+const exjFresh = () => ({ name: '', phone: '', email: '', password: '', country: '', city: '', location: '', lat: '', lng: '', title: '', years: '', specialties: [], sectors: [], methods: [], languages: ['العربية'], qualifications: '', certificates: '', projects: '', bio: '', linkedin: '', availability: '', sessionModes: [], conflicts: '', accept: false });
+function exjLoadMine() { if (!rdServer() || rdGuest()) { EXJ.mine = null; return; } api('GET', '/api/experts/me').then(d => { EXJ.mine = d.profile; render(); }).catch(() => { EXJ.mine = null; render(); }); }
+VIEWS.exjoin = () => {
+  if (EXJ.mine === undefined) { EXJ.mine = rdServer() && !rdGuest() ? 'loading' : null; if (EXJ.mine === 'loading') setTimeout(exjLoadMine, 0); }
+  const f = EXJ.f || (EXJ.f = exjFresh()), signed = !rdGuest() && rdServer(), E = (k) => EXJ.err[k] ? `<span style="color:#FF6B81;font-size:12px">${esc(EXJ.err[k])}</span>` : '';
+  const I = (k, l, ph = '', type = 'text', extra = '') => `<label class="stack" style="gap:5px"><span class="lbl">${l}</span><input type="${type}" data-exj="${k}" value="${esc(f[k])}" placeholder="${esc(ph)}" ${extra}>${E(k)}</label>`;
+  const T = (k, l, ph = '', rows = 3) => `<label class="stack" style="gap:5px"><span class="lbl">${l}</span><textarea data-exj="${k}" rows="${rows}" placeholder="${esc(ph)}">${esc(f[k])}</textarea>${E(k)}</label>`;
+  const chips = (k, opts) => `<div class="ex-chips">${opts.map(([v, l]) => `<button type="button" class="ex-chip" data-act="exj-chip" data-k="${k}|${esc(v)}" aria-pressed="${f[k].includes(v)}">${esc(l)}</button>`).join('')}</div>${E(k)}`;
+  const hero = `<section class="ex-heroc" style="gap:14px"><span class="ex-st" style="align-self:flex-start;background:#ffffff14;color:#fff">${ic('expert', 14)} تسجيل خبير</span><h1>سجّل معنا كخبير</h1><p style="margin:0;color:var(--fg2);line-height:1.9;font-size:15px">أنت تعبّئ النموذج: بياناتك وموقعك ومحاور التحليل التي تتقنها ومؤهلاتك ومرفقاتك. بعد الإرسال يذهب الطلب لموافقة السوبر أدمن — وهو يوافق فقط، ثم يُفعَّل حسابك كخبير وتبدأ باستقبال طلبات «استعن بخبير» في تخصصك.</p></section>
+    <section class="card" style="gap:10px"><h2 class="h-sec">مسار التسجيل</h2><div class="ex-steps">${[['1. الخبير يعبّئ', 'بياناته وموقعه وتخصصه ومؤهلاته، ويرفع الصور والملفات والفيديو.'], ['2. السوبر أدمن يوافق', 'يراجع الطلب والمرفقات للتأكد من الكفاءة — اعتماد أو رفض فقط.'], ['3. استقبال الطلبات', 'بعد الموافقة يُفعَّل حساب الخبير، وتُسند إليه الطلبات المطابقة لتخصصه.']].map(([a, b]) => `<div class="ex-step"><b>${a}</b><span class="muted" style="font-size:13px;line-height:1.7">${b}</span></div>`).join('')}</div></section>`;
+  const mine = EXJ.mine && EXJ.mine !== 'loading' ? EXJ.mine : null;
+  if (mine) return hero + `<section class="card" style="gap:10px;align-items:flex-start"><h2 class="h-sec">طلب انضمامك</h2><span class="ex-st ${mine.status === 'approved' ? 'closed' : mine.status === 'pending' ? 'submitted' : 'withdrawn'}">${{ pending: 'قيد المراجعة لدى الإدارة', approved: 'معتمد — أنت خبير في نايوش', rejected: 'لم يُعتمد', suspended: 'موقوف' }[mine.status]}</span>${mine.reviewNote ? `<span class="muted">${esc(mine.reviewNote)}</span>` : ''}<span class="faint" style="font-size:13px">التخصصات: ${esc((mine.specialties || []).join('، '))}</span>${mine.status === 'approved' ? `<button type="button" class="btn primary" data-go="expert">${ic('expert', 16)}مساحة الخبير</button>` : ''}</section>`;
+  if (EXJ.mine === 'loading') return hero + `<section class="card"><p class="muted" style="margin:0">جارٍ التحميل…</p></section>`;
+  const groups = exAxisGroups();
+  const drop = (k, t, h, acc, icn) => `<label class="ex-drop">${ic(icn, 24)}<b>${t}</b><span style="font-size:12px">اسحب هنا أو اضغط للاختيار · ${h}</span><input type="file" data-exj-up="${k}" accept="${acc}" multiple hidden>${EXJ.files[k].length ? `<span style="color:var(--yellow);font-size:12.5px">${EXJ.files[k].map(x => esc(x.name)).join('، ')}</span>` : ''}</label>`;
+  return hero + `<section class="card" style="gap:14px" id="exj-form"><h2 class="h-sec">نموذج التسجيل</h2><span class="muted" style="font-size:13px">أكمل الخيارات الضرورية. هذا النموذج يعبّئه الخبير نفسه.</span>
+    ${signed ? `<div class="banner">${ic('info', 15)}<span>ستُقدّم الطلب بحسابك الحالي: <b>${esc(ME.name)}</b></span></div>` : `<div class="grid g2">${I('name', 'الاسم الكامل *')}${I('phone', 'رقم الجوال *', '+962791234567', 'tel', 'dir="ltr"')}</div><div class="grid g2">${I('email', 'البريد الإلكتروني *', '', 'email', 'dir="ltr"')}${I('password', 'كلمة المرور (للدخول بعد الموافقة) *', '', 'password', 'autocomplete="new-password"')}</div>`}
+    <div class="stack" style="gap:10px;border:1px solid var(--line2);border-radius:14px;padding:14px"><b>${ic('map', 16)} حدّد موقعك</b><span class="faint" style="font-size:12.5px">اكتب الدولة أو حدّد موقعك تلقائيًا — الخريطة جاهزة عبر OpenStreetMap، أو اكتب العنوان يدويًا.</span>
+      <div class="grid g2"><label class="stack" style="gap:5px"><span class="lbl">الدولة *</span><select data-exj="country" style="${egSelStyle};min-height:46px"><option value="">— اختر الدولة —</option>${EX_COUNTRIES.map(c => `<option ${f.country === c ? 'selected' : ''}>${c}</option>`).join('')}</select>${E('country')}</label>${I('city', 'المدينة')}</div>
+      <button type="button" class="btn" style="background:var(--red);border-color:var(--red);color:#fff;align-self:stretch;justify-content:center" data-act="exj-locate">${ic('map', 16)}تحديد موقعي تلقائيًا</button>
+      ${exMiniMap(f)}${I('location', 'العنوان (اختياري)', 'يُملأ من الموقع أو يدويًا')}</div>
+    <div class="grid g2">${I('title', 'المسمى الوظيفي الحالي', 'مثال: مستشار سلاسل إمداد')}${I('years', 'سنوات الخبرة', 'مثال: 12', 'text', 'inputmode="numeric"')}</div>
+    <div class="stack" style="gap:8px"><span class="lbl">محاور التحليل التي تتقنها * <span class="faint">(من محاور التحليل في نايوش)</span></span>${groups.map(([g, items]) => `<details ${items.some(([, l]) => f.specialties.includes(l)) ? 'open' : ''} style="border:1px solid var(--line);border-radius:12px;padding:8px 12px"><summary style="cursor:pointer;font-weight:700;font-size:13.5px">${esc(g)} ${items.filter(([, l]) => f.specialties.includes(l)).length ? `<span class="soon-tag">${items.filter(([, l]) => f.specialties.includes(l)).length}</span>` : ''}</summary><div class="ex-chips" style="margin-top:8px">${items.map(([, l]) => `<button type="button" class="ex-chip" data-act="exj-chip" data-k="specialties|${esc(l)}" aria-pressed="${f.specialties.includes(l)}">${esc(l)}</button>`).join('')}</div></details>`).join('')}${E('specialties')}</div>
+    <div class="stack" style="gap:6px"><span class="lbl">القطاعات التي عملت فيها</span>${chips('sectors', EX_SECTORS.map(s => [s, s]))}</div>
+    <div class="stack" style="gap:6px"><span class="lbl">منهجيات التحليل التي تتقنها</span>${chips('methods', EX_METHODS.map(([v, l]) => [v, l]))}</div>
+    <div class="stack" style="gap:6px"><span class="lbl">اللغات</span>${chips('languages', EX_LANGS.map(s => [s, s]))}</div>
+    ${T('qualifications', 'المؤهلات العلمية *', 'الشهادات الجامعية والتخصص')}${T('certificates', 'الشهادات المهنية', 'PMP، CMA، ISO…', 2)}${T('projects', 'أبرز الخبرات والمشاريع', '', 3)}${T('bio', 'نبذة عنك', '', 3)}
+    <div class="grid g2">${I('linkedin', 'رابط LinkedIn (اختياري)', 'https://', 'url', 'dir="ltr"')}${I('availability', 'التوفر', 'مثال: 10 ساعات أسبوعيًا')}</div>
+    <div class="stack" style="gap:6px"><span class="lbl">طرق الجلسات التي تقدمها</span>${chips('sessionModes', [['video', 'مرئية'], ['phone', 'هاتفية'], ['onsite', 'حضورية']])}</div>
+    ${T('conflicts', 'تضارب مصالح محتمل (اختياري)', 'جهات لا يمكنك العمل معها', 2)}
+    <div class="stack" style="gap:10px"><b>المرفقات</b><span class="muted" style="font-size:13px">يمكنك إرفاق الصور والملفات والفيديوهات المتعلقة بطلب التسجيل — تساعد الإدارة على التأكد من كفاءتك.</span>
+      ${drop('images', 'رفع الصور', 'JPG / PNG / WEBP — صورتك الشخصية أو صور الشهادات', 'image/*', 'image')}${drop('files', 'رفع الملفات والمستندات', 'PDF / DOC / DOCX / XLS / XLSX / PPT / PPTX / TXT — السيرة الذاتية والشهادات', '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt', 'request')}${drop('videos', 'رفع الفيديو', 'فيديو تعريفي قصير عنك وعن خبرتك', 'video/*', 'video')}</div>
+    <label class="row nowrap" style="gap:10px;cursor:pointer;align-items:flex-start"><input type="checkbox" data-exj="accept" ${f.accept ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--action);margin-top:3px"><span style="line-height:1.8">أقرّ بصحة البيانات، وأوافق على الشروط وسياسة الخصوصية وميثاق سرية بيانات العملاء. *</span></label>${E('accept')}
+    ${Object.keys(EXJ.err).length ? `<div class="banner" style="border-color:var(--redline)">${ic('info', 15)}<span>تحقق من الحقول المعلّمة.</span></div>` : ''}
+    <button type="button" class="btn primary" style="align-self:center;min-width:220px;justify-content:center" data-act="exj-submit" ${EXJ.busy ? 'disabled' : ''}>${ic('fwd', 16)}${EXJ.busy ? 'جارٍ الإرسال…' : 'إرسال للموافقة'}</button></section>`;
+};
+document.addEventListener('input', (e) => { const el = e.target; if (!el.dataset || !el.dataset.exj || !EXJ.f) return; EXJ.f[el.dataset.exj] = el.type === 'checkbox' ? el.checked : el.value; delete EXJ.err[el.dataset.exj]; });
+document.addEventListener('change', (e) => { const el = e.target; if (el.dataset && el.dataset.exj && EXJ.f) { EXJ.f[el.dataset.exj] = el.type === 'checkbox' ? el.checked : el.value; } if (el.dataset && el.dataset.exjUp) { EXJ.files[el.dataset.exjUp].push(...el.files); el.value = ''; render(); } });
+// mini OpenStreetMap (3×3 tiles, click to place the pin)
+const exLon2X = (lon, z) => (lon + 180) / 360 * 256 * 2 ** z, exLat2Y = (lat, z) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 256 * 2 ** z; };
+const exX2Lon = (x, z) => x / (256 * 2 ** z) * 360 - 180, exY2Lat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / (256 * 2 ** z); return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); };
+function exMiniMap(f) {
+  const z = EXJ.map.z, lat = +f.lat || (EXJ.map.clat ?? 31.95), lng = +f.lng || (EXJ.map.clng ?? 35.93), cx = exLon2X(EXJ.map.clng ?? lng, z), cy = exLat2Y(EXJ.map.clat ?? lat, z), W = 720, H = 260;
+  const ox = cx - W / 2, oy = cy - H / 2, tiles = [];
+  for (let tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx++) for (let ty = Math.floor(oy / 256); ty <= Math.floor((oy + H) / 256); ty++) { const n = 2 ** z; if (ty < 0 || ty >= n) continue; tiles.push(`<img alt="" onerror="this.style.visibility='hidden'" src="https://tile.openstreetmap.org/${z}/${((tx % n) + n) % n}/${ty}.png" style="left:calc(50% + ${tx * 256 - cx}px);top:${ty * 256 - oy}px" loading="lazy">`); }
+  const pin = f.lat && f.lng ? `<svg class="pin" viewBox="0 0 24 24" style="left:calc(50% + ${exLon2X(+f.lng, z) - cx}px);top:${exLat2Y(+f.lat, z) - oy}px"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5a2.5 2.5 0 0 1 0 5z"/></svg>` : '';
+  return `<div class="ex-map" id="exj-map" data-cx="${cx}" data-cy="${cy}" data-z="${z}">${tiles.join('')}${pin}<div class="zm"><button type="button" data-act="exj-zoom" data-k="1">+</button><button type="button" data-act="exj-zoom" data-k="-1">−</button></div><span class="attr">© OpenStreetMap</span></div>
+    <span class="faint" style="font-size:12px">${f.lat && f.lng ? `الموقع المختار: <span dir="ltr">${(+f.lat).toFixed(4)}, ${(+f.lng).toFixed(4)}</span>` : 'اضغط على الخريطة لاختيار موقعك على الخريطة'}</span>`;
+}
+document.addEventListener('click', (e) => {
+  const m = e.target.closest && e.target.closest('#exj-map'); if (!m || e.target.closest('button')) return;
+  const b = m.getBoundingClientRect(), z = +m.dataset.z, x = +m.dataset.cx + (e.clientX - b.left - b.width / 2), y = +m.dataset.cy + (e.clientY - b.top - b.height / 2);
+  EXJ.f.lat = exY2Lat(y, z).toFixed(6); EXJ.f.lng = exX2Lon(x, z).toFixed(6); EXJ.map.clat = +EXJ.f.lat; EXJ.map.clng = +EXJ.f.lng; exjReverse(); render();
+});
+async function exjReverse() {
+  try { const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=ar&lat=${EXJ.f.lat}&lon=${EXJ.f.lng}`); const j = await r.json(), a = j.address || {};
+    if (a.country && !EXJ.f.country) EXJ.f.country = EX_COUNTRIES.find(c => a.country.includes(c.replace('ال', ''))) || EXJ.f.country;
+    if (!EXJ.f.city) EXJ.f.city = a.city || a.town || a.state || ''; if (!EXJ.f.location) EXJ.f.location = j.display_name || ''; render();
+  } catch (_) {}
+}
+async function exjSubmit() {
+  const f = EXJ.f, signed = !rdGuest() && rdServer(), err = {};
+  if (!signed) { if (String(f.name).trim().split(/\s+/).filter(w => w.length >= 2).length < 2) err.name = 'اكتب اسمك الكامل.'; if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email)) err.email = 'البريد غير صحيح.'; if (!/^\+?\d{8,15}$/.test(String(f.phone).replace(/[\s\-()]/g, ''))) err.phone = 'رقم الجوال غير صحيح — مع رمز الدولة.'; if (String(f.password).length < 10) err.password = 'كلمة المرور 10 أحرف على الأقل.'; }
+  if (!f.country) err.country = 'اختر الدولة.'; if (!f.specialties.length) err.specialties = 'اختر محور تحليل واحدًا على الأقل.'; if (!String(f.qualifications).trim()) err.qualifications = 'اكتب مؤهلاتك.'; if (!f.accept) err.accept = 'الموافقة مطلوبة.';
+  EXJ.err = err; if (Object.keys(err).length) { render(); const el = document.querySelector('#exj-form [data-exj]'); if (el) document.getElementById('exj-form').scrollIntoView({ behavior: 'smooth' }); return; }
+  EXJ.busy = true; render();
+  const all = [...EXJ.files.images, ...EXJ.files.files, ...EXJ.files.videos];
+  try {
+    if (!rdServer()) {
+      const L = EXL(); L.experts.push({ id: ++L.eseq, name: f.name || exMeName(), email: f.email, phone: f.phone, title: f.title, country: f.country, city: f.city, location: f.location, lat: f.lat, lng: f.lng, years: +f.years || 0, specialties: f.specialties, sectors: f.sectors, methods: f.methods, languages: f.languages, qualifications: f.qualifications, certificates: f.certificates, projects: f.projects, bio: f.bio, conflicts: f.conflicts, availability: f.availability, status: 'pending', attachments: all.map(x => ({ id: x.name, name: x.name, url: URL.createObjectURL(x) })) });
+      save(); EXJ.mine = L.experts[L.experts.length - 1]; EXJ.f = null; EXJ.files = { images: [], files: [], videos: [] }; EXA.experts = null; toast('أُرسل طلبك لموافقة الإدارة');
+    } else {
+      if (signed) await api('POST', '/api/experts/apply', f); else await api('POST', '/api/public/experts/apply', { ...f, years: +f.years || 0 });
+      const ids = []; for (const x of all) { try { ids.push((await uploadOne(x, /^video\//.test(x.type) ? 'video' : 'file', () => {})).id); } catch (e) { toast(e.message); } }
+      if (ids.length) await api('PATCH', '/api/experts/me', { attachments: ids });
+      toast('أُرسل طلبك لموافقة الإدارة'); EXJ.f = null; EXJ.files = { images: [], files: [], videos: [] };
+      if (!signed) { try { sessionStorage.setItem('naiosh-next', 'exjoin'); } catch (_) {} location.reload(); return; }
+      EXJ.mine = undefined;
+    }
+  } catch (e) { if (e.errors) EXJ.err = e.errors; toast(e.message); }
+  EXJ.busy = false; render();
+}
+
+// after the visitor's expert application the page reloads signed in → open «سجّل معنا كخبير» to show the status
+(function () { let n = null; try { n = sessionStorage.getItem('naiosh-next'); sessionStorage.removeItem('naiosh-next'); } catch (_) {} if (!n) return; let t = 0; const iv = setInterval(() => { if (++t > 40) return clearInterval(iv); if (typeof ME !== 'undefined' && ME && !rdGuest()) { clearInterval(iv); go(n); } }, 250); })();
+/* ---------- actions ---------- */
+const _exH = analyticsHandle;
+analyticsHandle = function (act, k, el) {
+  const r = EX.cur;
+  switch (act) {
+    case 'ex-new': if (rdGuest()) { rdRegister('expert'); return true; } exApi('create', k, {}).then(v => { EX.list = null; EX.cur = v; S.exId = v.id; EX.sec = k === 'session' ? 'problem' : k === 'guide' ? 'problem' : 'problem'; EX.saving = ''; go('exfile'); }).catch(e => toast(e.message)); return true;
+    case 'ex-open': exOpen(+k); return true;
+    case 'ex-back': EX.list = null; EX.cur = null; go(exStaff() && S.route === 'exfile' && r && r.role === 'staff' ? 'experts' : 'expert'); return true;
+    case 'ex-sec': exSaveNow(); EX.sec = k || null; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return true;
+    case 'ex-intake': exSaveNow().then(() => { EX.busy = 'intake'; render(); return exApi('intake', r.id); }).then(v => { if (v) { EX.cur = v; toast('حلّل النظام وصفك — راجع الأسئلة والمنهجيات المقترحة'); } }).catch(e => toast(e.message)).finally(() => { EX.busy = ''; render(); }); return true;
+    case 'ex-method': { const m = r.data.methods; r.data.methods = m.includes(k) ? m.filter(x => x !== k) : [...m, k]; exQueueSave(); render(); return true; }
+    case 'ex-deliv': { const m = r.data.deliverables; r.data.deliverables = m.includes(k) ? m.filter(x => x !== k) : [...m, k]; exQueueSave(); render(); return true; }
+    case 'ex-form': S.exForm = k; render(); return true;
+    case 'ex-add': { const blank = k === 'kpis' ? { name: '', value: '', unit: '', period: '', kind: 'actual', source: '' } : k === 'gaps' ? { info: '', impact: '', status: 'open' } : { d: '', ev: '', impact: '', prio: '', horizon: 'now', owner: '', action: '' }; const a = exGetPath(r.data, k) || []; a.push(blank); exSetPath(r.data, k, a); render(); return true; }
+    case 'ex-rm': { const ks = k.split('.'), i = +ks.pop(), a = exGetPath(r.data, ks.join('.')); a.splice(i, 1); exQueueSave(); render(); return true; }
+    case 'ex-qs': { const [i, s] = k.split('|'); r.data.questions[+i].state = s; if (['unknown', 'nodata', 'help'].includes(s)) { const q = r.data.questions[+i].q; if (!r.data.gaps.some(g => g.info === q)) r.data.gaps.push({ info: q, impact: '', status: s === 'help' ? 'requested' : 'open' }); } exQueueSave(); render(); return true; }
+    case 'ex-addq': { const v = (document.getElementById('ex-newq') || {}).value || ''; if (v.trim().length < 4) return true; r.data.questions.push({ id: 'U' + Date.now(), q: v.trim(), why: '', type: 'text', answer: '', state: '', src: 'bank' }); exQueueSave(); render(); return true; }
+    case 'ex-rmfile': exApi('delFile', r.id, k).then(f => { r.files = f; render(); }).catch(e => toast(e.message)); return true;
+    case 'ex-rec': exRecStart(); return true;
+    case 'ex-rec-stop': exRecStop(true); return true;
+    case 'ex-rec-cancel': exRecStop(false); return true;
+    case 'ex-submit': EX.busy = 'submit'; render(); exSaveNow().then(() => exApi('submit', r.id)).then(v => { EX.cur = v; EX.err = {}; EX.list = null; toast(v.status === 'expert_review' ? 'أُرسلت المعلومات للخبير' : 'أُرسل طلبك — سنعيّن الخبير المناسب'); }).catch(e => { EX.err = e.errors || {}; toast(e.message); }).finally(() => { EX.busy = ''; render(); }); return true;
+    case 'ex-del': if (!confirm(r.status === 'draft' ? 'حذف هذه المسودة نهائيًا؟' : 'سحب الطلب؟ سيتوقف العمل عليه.')) return true; exApi('del', r.id).then(() => { EX.cur = null; EX.list = null; go('expert'); toast(r.status === 'draft' ? 'حُذفت المسودة' : 'سُحب الطلب'); }).catch(e => toast(e.message)); return true;
+    case 'ex-msg': case 'ex-note': { const v = (document.getElementById('ex-msg') || {}).value || ''; if (!v.trim()) return true; exApi('message', r.id, v.trim(), act === 'ex-note').then(x => { EX.cur = x; render(); }).catch(e => toast(e.message)); return true; }
+    case 'ex-assign': exApi('assign', r.id, +k).then(x => { EX.cur = x; EX.list = null; toast('عُيّن الخبير'); render(); }).catch(e => toast(e.message)); return true;
+    case 'ex-x': { const note = (document.getElementById('ex-xnote') || {}).value || ''; if (['decline', 'ask'].includes(k) && !note.trim()) { toast(k === 'ask' ? 'اكتب المعلومات المطلوبة في خانة الملاحظة' : 'اكتب سبب الاعتذار'); return true; } exApi('expert', r.id, k, note.trim()).then(x => { EX.cur = x; EX.list = null; render(); }).catch(e => toast(e.message)); return true; }
+    case 'ex-rate': exApi('close', r.id, +k, false, '').then(x => { EX.cur = x; toast('شكرًا لتقييمك — أُغلق الطلب'); render(); }).catch(e => toast(e.message)); return true;
+    case 'ex-revision': { const v = (document.getElementById('ex-rev') || {}).value || ''; if (!v.trim()) { toast('اكتب التعديل المطلوب'); return true; } exApi('close', r.id, 0, true, v.trim()).then(x => { EX.cur = x; render(); }).catch(e => toast(e.message)); return true; }
+    case 'exa-tab': EXA.tab = k; render(); return true;
+    case 'exa-st': { const [id, st] = k.split('|'); if (rdServer()) api('PATCH', '/api/experts/' + id, { status: st }).then(() => { EXA.experts = null; toast('تم التحديث'); render(); }).catch(e => toast(e.message)); else { const e = EXL().experts.find(x => x.id === +id); e.status = st; save(); render(); } return true; }
+    case 'exj-chip': { const [f, v] = k.split('|'); const a = EXJ.f[f]; EXJ.f[f] = a.includes(v) ? a.filter(x => x !== v) : [...a, v]; delete EXJ.err[f]; render(); return true; }
+    case 'exj-zoom': EXJ.map.z = Math.max(2, Math.min(17, EXJ.map.z + +k)); if (!EXJ.map.clat && EXJ.f.lat) { EXJ.map.clat = +EXJ.f.lat; EXJ.map.clng = +EXJ.f.lng; } render(); return true;
+    case 'exj-locate': if (!navigator.geolocation) { toast('المتصفح لا يدعم تحديد الموقع'); return true; } navigator.geolocation.getCurrentPosition(p => { EXJ.f.lat = p.coords.latitude.toFixed(6); EXJ.f.lng = p.coords.longitude.toFixed(6); EXJ.map = { z: 12, clat: +EXJ.f.lat, clng: +EXJ.f.lng }; exjReverse(); render(); }, () => toast('تعذّر تحديد موقعك — اختره على الخريطة أو اكتبه يدويًا'), { timeout: 10000 }); return true;
+    case 'exj-submit': exjSubmit(); return true;
+    case 'hm-pick': S.hmPick = k; save(); go(k); return true;
+  }
+  return _exH(act, k, el);
+};
+</script>

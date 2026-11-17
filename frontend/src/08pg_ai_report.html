@@ -1,0 +1,96 @@
+<script data-app="">
+/* ================= AI in the analysis report (phases 2 + 3, server only) =================
+   3) Reading: when a request has no table the engines can read (a scanned PDF, a photo of a table, a Word file …),
+      the server sends those attachments to Claude, which returns the tables and facts in them. A table with enough
+      rows goes through NAIOSH's normal engines, and the report says the data was extracted by AI.
+   2) Writing: the engines' results (or, without data, the request itself) go to Claude, which writes the executive
+      summary, findings, interpretation, recommendations and limits. Every number stays from the engines.
+   When AI is off, paused or over its limits, everything falls back silently to the engine-only report. */
+const RD_AI_RE = /\.(pdf|png|jpe?g|webp|gif|docx|txt|md)$/i;
+const rdReq = (ref) => (S.requests || []).find(x => x.ref === ref);
+
+async function rdAiExtract(ref) {
+  const q = rdReq(ref), j = rdJob(ref); if (!q || !q.id) return null;
+  const d = await api('GET', '/api/requests/' + q.id), p = d.request.payload || {};
+  const files = (d.request.files || []).filter(f => f.kind === 'file' && RD_AI_RE.test(f.name)); if (!files.length) return null;
+  j.note = 'يقرأ الملفات المرفقة بالذكاء الاصطناعي'; rdJobRender();
+  const texts = [];
+  for (const f of files.filter(f => /\.(docx|txt|md)$/i.test(f.name)).slice(0, 5)) {
+    try { const res = await fetch('/api/files/' + f.id, { credentials: 'same-origin' }); if (!res.ok) continue; const buf = await res.arrayBuffer(); const t = /\.docx$/i.test(f.name) ? await qaDocxText(buf) : anDecodeText(buf); if (t && t.trim()) texts.push({ uploadId: f.id, text: t.slice(0, 60000) }); } catch (e) {}
+  }
+  let r; try { r = await api('POST', '/api/ai/extract', { requestId: q.id, texts }); } catch (e) { r = null; }
+  j.note = '';
+  if (!r || !r.ok) { j.aiOff = r ? r.reason : 'error'; return null; }
+  if (r.none) return null;
+  j.aiFacts = r.facts || []; j.aiRead = r.read || []; j.aiSummary = r.summary || '';
+  const best = (r.tables || []).filter(t => t.rows && t.rows.length >= 2).sort((a, b) => b.rows.length - a.rows.length)[0];
+  if (!best) return null;
+  const name = (best.title || 'جدول مستخرج') + ' — ' + ((r.read || [])[0] || 'المرفقات');
+  try { anLoad([best.columns, ...best.rows], name, 'request', { ref, types: p.types || q.types || ['desc', 'diag'], systems: p.systems || [], title: q.axisLabel || q.title || '', capex: p.capex, currency: p.currency }); }
+  catch (e) { return null; }   // no numeric column → the facts still go into the brief report
+  j.aiExtracted = { title: best.title || '', from: r.read || [], n: best.rows.length, tables: (r.tables || []).length };
+  return { name, n: best.rows.length };
+}
+const _rdLoadDataAi = rdLoadData;
+rdLoadData = async function (ref) {
+  const j = rdJob(ref); j.aiExtracted = null; j.aiFacts = null; j.aiRead = null; j.aiSummary = ''; j.ai = null;
+  let r = null, err = null;
+  try { r = await _rdLoadDataAi(ref); } catch (e) { err = e; }
+  if (r) return r;
+  if (rdServer()) { const x = await rdAiExtract(ref).catch(() => null); if (x) return x; }
+  if (err) throw err;
+  return null;
+};
+
+// The engines' report as plain text for the model (headings, KPIs and the first rows of each table).
+function rdRepText(rep) {
+  return rep.sections.map(s => '## ' + s.h + '\n' + (s.text || (s.kv || []).map(x => x.join(': ')).join('\n') || (s.bullets || []).join('\n') ||
+    (s.cols ? [s.cols.join(' | '), ...(s.rows || []).slice(0, 25).map(r => r.join(' | '))].join('\n') : ''))).join('\n\n').slice(0, 30000);
+}
+async function rdAiNarrate(ref, j) {
+  if (!rdServer()) return; const q = rdReq(ref); if (!q || !q.id) return;
+  if (['off', 'no_key', 'paused', 'cap', 'user_limit'].includes(j.aiOff)) return;
+  j.note = 'يكتب نص التقرير بالذكاء الاصطناعي'; rdJobRender();
+  let results = ''; if (!j.brief) { try { results = rdRepText(anReport('pdf')); } catch (e) {} }
+  try {
+    const r = await api('POST', '/api/ai/narrate', { requestId: q.id, mode: j.brief ? 'brief' : 'data', results, facts: j.aiFacts || [] });
+    if (r && r.ok) j.ai = { executive_summary: r.executive_summary, findings: r.findings || [], interpretation: r.interpretation, recommendations: r.recommendations || [], limits: r.limits || [], next_steps: r.next_steps || [] };
+    else j.aiOff = r ? r.reason : 'error';
+  } catch (e) { j.ai = null; }
+  j.note = '';
+}
+
+const AI_X_NOTE = 'استُخرجت البيانات من الملفات المرفقة بالذكاء الاصطناعي ويُنصح بمراجعتها قبل اتخاذ القرار.';
+function rdAiSections(rep, j, brief) {
+  if (!j) return rep;
+  const S2 = rep.sections, at = (h) => S2.findIndex(s => s.h === h);
+  const b = S2[at('أساس التحليل')];
+  if (j.aiExtracted) {
+    if (b) b.text = EXP_BASIS + ` قُرئت المرفقات (${j.aiExtracted.from.join('، ') || '—'}) بالذكاء الاصطناعي واستُخرج منها جدول «${j.aiExtracted.title || 'البيانات'}» (${rdNum(j.aiExtracted.n)} سجل)، ثم حُلّل بمحركات نايوش. ${AI_X_NOTE}`;
+    rep.basis = 'صدر هذا التحليل بناءً على بيانات استخرجها الذكاء الاصطناعي من الملفات المرفقة، ودقّته مرتبطة باكتمالها وصحتها — يُنصح بمراجعتها.';
+  } else if (brief && j.aiRead && j.aiRead.length && b) b.text += ` قُرئت المرفقات (${j.aiRead.join('، ')}) بالذكاء الاصطناعي، واستُخلص منها ما ورد في قسم «ما ورد في المرفقات».`;
+  if (brief && (j.aiSummary || (j.aiFacts || []).length)) {
+    const i = at('القراءة الأولية');
+    S2.splice(i < 0 ? S2.length : i, 0, { h: 'ما ورد في المرفقات', bullets: [...(j.aiSummary ? [j.aiSummary] : []), ...(j.aiFacts || []).map(f => f.text + (f.source ? ' (' + f.source + ')' : ''))] });
+  }
+  const a = j.ai; if (!a) return rep;
+  const head = [];
+  if (a.executive_summary) head.push({ h: 'الملخص التنفيذي', text: a.executive_summary });
+  if (a.findings.length) head.push({ h: 'أبرز النتائج', bullets: a.findings });
+  S2.splice(Math.max(at('أساس التحليل'), 0) + 1, 0, ...head);
+  const tail = [];
+  if (a.interpretation) tail.push({ h: 'قراءة النتائج', text: a.interpretation });
+  if (a.recommendations.length) tail.push({ h: 'التوصيات', bullets: a.recommendations });
+  if (a.limits.length) tail.push({ h: 'حدود التحليل', bullets: a.limits });
+  if (!brief && a.next_steps.length) tail.push({ h: 'الخطوات التالية', bullets: a.next_steps });
+  tail.push({ h: 'عن نص التقرير', text: brief ? 'كُتبت الأقسام النصية (الملخص التنفيذي، أبرز النتائج، قراءة النتائج، التوصيات، حدود التحليل) بمساعدة الذكاء الاصطناعي اعتمادًا على ما ورد في الطلب ومرفقاته فقط، ولا تتضمن أرقامًا محسوبة.' : 'جميع الأرقام والجداول في هذا التقرير محسوبة بمحركات نايوش. الأقسام النصية (الملخص التنفيذي، أبرز النتائج، قراءة النتائج، التوصيات، حدود التحليل) كُتبت بمساعدة الذكاء الاصطناعي اعتمادًا على هذه الأرقام.' });
+  let k = brief ? at('الخطوات التالية لاستكمال التحليل') : at('ملاحظات منهجية'); if (k < 0) k = brief ? at('المرفقات المستلمة') : -1;
+  S2.splice(k < 0 ? S2.length : k, 0, ...tail);
+  // the engines' report says no language model is used — correct that line when the text was written with AI
+  S2.forEach(s => (s.kv || []).forEach(x => { if (x[0] === 'طريقة الشرح') x[1] = 'الأرقام محسوبة بقواعد ثابتة؛ والأقسام النصية كُتبت بالذكاء الاصطناعي من هذه الأرقام'; }));
+  return rep;
+}
+const _rdSealedAi = rdSealedReport, _rdBriefAi = rdBriefReport;
+rdSealedReport = function (ref, code, fmt) { return rdAiSections(_rdSealedAi(ref, code, fmt), (S.jobs || {})[ref], false); };
+rdBriefReport = function (ref, code, fmt) { return rdAiSections(_rdBriefAi(ref, code, fmt), (S.jobs || {})[ref], true); };
+</script>

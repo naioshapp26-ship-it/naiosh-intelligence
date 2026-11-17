@@ -84,7 +84,7 @@ function dt(iso) { const d = new Date(iso); return isNaN(d) ? '—' : d.toLocale
 const fmtSize = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
 
 async function refreshRequests() {
-  try { const d = await api('GET', '/api/requests'); SV.inbox = d.requests; SV.inboxStatuses = d.statuses; SV.canManage = d.canManage; S.requests = d.requests.filter(q => q.mine).map(mapReq); }
+  try { const d = await api('GET', '/api/requests'); SV.inbox = d.requests; SV.inboxStatuses = d.statuses; SV.canManage = d.canManage; SV.aiReports = !!d.aiReports; S.requests = d.requests.filter(q => q.mine).map(mapReq); }
   catch (e) { /* keep local list */ }
 }
 async function refreshAudit() {

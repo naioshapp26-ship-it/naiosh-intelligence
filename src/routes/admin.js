@@ -29,6 +29,7 @@ module.exports = (r) => {
   r.add('PATCH', '/api/admin/ai', async (req, res) => {
     const me = requirePerm(req, 'config.edit'), b = await readJson(req, 4096);
     if (typeof b.paused === 'boolean') { ai.setSetting('ai_paused', b.paused ? '1' : '0', me.id); audit.write({ user: me, action: b.paused ? 'ai.pause' : 'ai.resume', detail: b.paused ? 'أوقف الذكاء الاصطناعي مؤقتًا' : 'أعاد تشغيل الذكاء الاصطناعي', ip: clientIp(req) }); }
+    if (typeof b.reports === 'boolean') { ai.setSetting('ai_reports', b.reports ? '1' : '0', me.id); audit.write({ user: me, action: b.reports ? 'ai.reports.on' : 'ai.reports.off', detail: b.reports ? 'فعّل الذكاء الاصطناعي في التقارير' : 'أوقف الذكاء الاصطناعي في التقارير', ip: clientIp(req) }); }
     send(res, 200, { ai: ai.status() });
   });
   r.add('POST', '/api/admin/ai/test', async (req, res) => {

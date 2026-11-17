@@ -26,6 +26,9 @@ const config = {
     baseUrl: (env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com').replace(/\/+$/, ''),
     monthlyUsd: parseFloat(env.AI_MONTHLY_USD || '50'),
     userDaily: parseInt(env.AI_USER_DAILY || '30', 10),
+    // AI in reports (reading attachments + writing the report text): on by default whenever AI_MODE is not off; AI_REPORTS=off disables it.
+    reportsDefault: (env.AI_MODE || 'off').toLowerCase() !== 'off' && (env.AI_REPORTS || 'on').toLowerCase() !== 'off',
+    reportDaily: parseInt(env.AI_REPORT_DAILY || '20', 10),
     models: { fast: env.AI_MODEL_FAST || 'claude-haiku-5-5', main: env.AI_MODEL_MAIN || 'claude-sonnet-5-5', deep: env.AI_MODEL_DEEP || 'claude-opus-5-5' }
   },
   publicDir: path.join(ROOT, 'public'),

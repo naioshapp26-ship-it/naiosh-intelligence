@@ -1,0 +1,100 @@
+<script data-app="">
+/* ================= Report first page as a decision dashboard (Dr. Adnan's design, Nov 2026) =================
+   «الشغل كله 100% بس شكل التقرير مقلّل من قوة النظام» — the first page of every CNS-001 report is now a dashboard
+   built from the SAME information: 4 status cards, «المطلوب منك» decision box with approval boxes + signature,
+   summary, alert, scenario forecast + likely causes as bar charts, and the solutions table with the recommended one
+   highlighted. The detailed sections follow from page 2 (the summary is not repeated). Excel is unchanged. */
+function expDash(code) {
+  SOLS = SOLS_FN(); RISKS = RISKS_FN();
+  const s = solSel(), rec = SOLS.find(x => x.rec) || SOLS[0] || s, st = cnsStage(), h = healthNow(), card = Object.fromEntries(decisionCard());
+  const causes = Object.values(CAUSES()).sort((a, b) => b.p - a.p), qs = QS(), open = qs.filter(q => !S.ans[q.id]).length;
+  const crit = RISKS.filter(r => r.lv === 'c')[0] || RISKS.slice().sort((a, b) => b.p * b.i - a.p * a.i)[0];
+  const used = String(card['البيانات المستخدمة'] || '').split('+')[0].trim();
+  const dec = S.decided ? choiceLabel() : 'بانتظار القرار', ok = approved();
+  const kpis = [
+    { l: 'الحالة', v: dec, s: 'صاحب الصلاحية: ' + CFG.identity.user, tone: ok ? 'green' : S.decided ? 'gray' : 'amber' },
+    { l: 'مستوى الثقة', v: card['درجة الثقة'] || (s.conf + '%'), s: 'المرحلة الحالية: ' + st.name, tone: 'gray' },
+    { l: 'الخطورة', v: crit ? LV[crit.lv][0] : '—', s: crit ? crit.name.replace(/\s*\(.*?\)\s*/g, '') : '', tone: crit && ['c', 'h'].includes(crit.lv) ? 'red' : 'amber' },
+    { l: 'صحة البيانات', v: card['جودة البيانات'] || '—', s: used, tone: 'green' }
+  ];
+  const choice = S.decided ? ({ approve: 0, modify: 1 }[S.choice] ?? 2) : -1;
+  const decision = { title: 'اعتماد: ' + rec.name, meta: 'مستوى القرار D3 — تكتيكي · المهلة: ' + (S.deadline || '[التاريخ]'), text: rec.note || '', choice, signed: S.decided ? CFG.identity.user : '', date: S.decided ? (S.decidedAt || expToday()) : '' };
+  const summary = `رُصد انخفاض غير طبيعي بنسبة 17% في مؤشر أداء الفرع الشمالي خلال 6 أسابيع، وفُتحت الاستشارة الاستباقية CNS-001. السبب الأرجح ${causes[0].name} (احتمال ${causes[0].p}%)${causes[1] ? ` يليه ${causes[1].name} (${causes[1].p}%)` : ''}. يوصي نايوش ب${rec.name}${crit ? `، لأن الخطر ال${LV[crit.lv][0]} هو ${crit.name.replace(/\s*\(.*?\)\s*/g, '')}` : ''}. مؤشر صحة المنظمة ${h.avg} من 100: ${h.st[0]}.${S.measured ? ` بعد التنفيذ بلغ المؤشر ${s.act} (${impactOf().ratio}% من المتوقع).` : ''}`;
+  const NUM = ['', 'الوحيد', 'الاثنان', 'الثلاثة', 'الأربعة', 'الخمسة', 'الستة', 'السبعة', 'الثمانية'];
+  const alert = open ? `أسئلة الاستبيان ${NUM[open] || '(' + open + ')'} تظهر «لم يُجب بعد» في هذا التقرير، والمرحلة الحالية هي ${st.name}.` : S.decided ? '' : 'القرار بانتظار صاحب الصلاحية — وقّع في مربع «المطلوب منك».';
+  const toneOf = { opt: '#1F7A6C', base: '#4A4F5C', dis: '#A33A2E' };
+  const charts = [
+    { title: 'توقع مؤشر أداء الفرع بحسب السيناريو', sub: 'مقياس من 0 إلى 100 · الأفق الزمني: 6 أشهر', kind: 'scale', items: SCENARIOS.map(x => ({ l: x[1], v: +x[5], c: toneOf[x[0]] || '#4A4F5C' })) },
+    { title: 'الأسباب الأرجح (الاحتمال)', kind: 'pct', items: causes.slice(0, 4).map((c, i) => ({ l: c.name, v: c.p, c: i ? '#2B2B33' : '#C8102E' })), note: causes.length > 4 ? `و${causes.length - 4} أسباب أخرى بأدلتها في قسم «الأسباب المحتملة والأدلة»` : '' }
+  ];
+  // a short reading of the alternatives: a higher score with lower confidence is worth saying
+  const alt = SOLS.filter(x => !x.rec), pair = alt.find(a => alt.some(b => a.score > b.score && a.conf < b.conf));
+  const other = pair && alt.find(b => pair.score > b.score && pair.conf < b.conf);
+  const solNote = pair ? `الحل ${pair.n} أعلى درجة من الحل ${other.n} لكن ثقته أقل${/حالات سابقة/.test(pair.note || '') ? '، إذ لا توجد حالات سابقة' : ''}.` : '';
+  const solutions = { cols: ['#', 'الحل', 'الدرجة', 'الثقة', 'المدة', 'الأثر المتوقع'], rows: SOLS.map(x => ({ cells: [x.n, x.name, x.score, x.conf + '%', x.time || '—', x.exp], rec: !!x.rec, chosen: S.decided && x.n === s.n })), note: solNote };
+  return { kpis, decision, summary, alert, charts, solutions };
+}
+const _buildReportDash = buildReport;
+buildReport = function (code) { const rep = _buildReportDash(code); try { rep.dash = expDash(code); rep.dashSkip = ['الملخص التنفيذي']; } catch (e) { console.warn('dash', e); } return rep; };
+
+// drawn by buildPdf on page 1 (ctx is already scaled to points, RTL)
+function pdfDash(ctx, y0, D, o) {
+  const { L, R, CW, red, font, wrap } = o; let y = y0;
+  const TONE = { amber: ['#FFF6E2', '#E9BE5C', '#A86A00'], gray: ['#F1F1F4', '#C8C8D0', '#22222A'], red: ['#FDECEF', '#EAA1B0', '#C8102E'], green: ['#E6F5EE', '#93D1B4', '#1F8A5B'] };
+  const rr = (x, yy, w, h, r, fill, stroke, lw = 1) => { ctx.beginPath(); ctx.moveTo(x + r, yy); ctx.arcTo(x + w, yy, x + w, yy + h, r); ctx.arcTo(x + w, yy + h, x, yy + h, r); ctx.arcTo(x, yy + h, x, yy, r); ctx.arcTo(x, yy, x + w, yy, r); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); } };
+  const txt = (t, x, yy, sz, w, c, align = 'right', maxW) => { ctx.textAlign = align; ctx.direction = 'rtl'; let s = sz; font(s, w); const T = EXP_TXT(t); if (maxW) while (s > 6 && ctx.measureText(T).width > maxW) { s -= 0.25; font(s, w); } ctx.fillStyle = c; ctx.fillText(T, x, yy); ctx.textAlign = 'right'; };
+  const head = (t) => { ctx.fillStyle = red; ctx.fillRect(R - 3, y - 11, 3, 15); txt(t, R - 10, y + 1, 12.5, 700, '#0B0B0D'); y += 14; };
+  // 1) four status cards
+  const gap = 10, cw = (CW - gap * 3) / 4, ch = 58;
+  D.kpis.forEach((k, i) => { const x = R - (i + 1) * cw - i * gap, [bg, bd, fg] = TONE[k.tone] || TONE.gray; rr(x, y, cw, ch, 8, bg, bd, 0.9);
+    txt(k.l, x + cw - 10, y + 15, 8.5, 400, '#55555F'); txt(k.v, x + cw - 10, y + 36, 15.5, 700, fg, 'right', cw - 20); txt(k.s, x + cw - 10, y + 50, 7.6, 400, '#55555F', 'right', cw - 20); });
+  y += ch + 14;
+  // 2) «المطلوب منك»
+  const d = D.decision, bw = CW, side = 168; font(9.5, 400); const dl = wrap(EXP_TXT(d.text), bw - side - 36).slice(0, 3), bh = Math.max(98, 86 + dl.length * 15);
+  rr(L, y, bw, bh, 10, '#fff', red, 1.4);
+  const tag = d.signed ? 'القرار المسجّل' : 'المطلوب منك'; font(8.5, 700); const tw = ctx.measureText(tag).width + 16; rr(R - 14 - tw, y + 12, tw, 17, 4, d.signed ? '#1F8A5B' : '#B0122E'); txt(tag, R - 22, y + 24, 8.5, 700, '#fff');
+  txt(d.title, R - 14, y + 46, 13.5, 700, '#111', 'right', bw - side - 36); txt(d.meta, R - 14, y + 62, 8.5, 400, '#6A6A76');
+  dl.forEach((ln, j) => txt(ln, R - 14, y + 78 + j * 15, 9.5, 400, '#24242B'));
+  const sx = L + side; ctx.fillStyle = '#E2E2E8'; ctx.fillRect(sx, y + 12, 0.8, bh - 24);
+  ['موافقة', 'موافقة مع تعديل', 'رفض أو طلب بدائل'].forEach((c, i) => { const cy = y + 16 + i * 20; rr(sx - 26, cy, 12, 12, 2, '#fff', '#22222A', 1); if (d.choice === i) { ctx.strokeStyle = red; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(sx - 23.5, cy + 6.5); ctx.lineTo(sx - 20.5, cy + 9.5); ctx.lineTo(sx - 16, cy + 3); ctx.stroke(); } txt(c, sx - 32, cy + 10, 9.5, d.choice === i ? 700 : 400, '#16161A'); });
+  const ly = y + bh - 14; txt('التوقيع', sx - 14, ly, 8, 400, '#6A6A76'); txt('التاريخ', sx - 104, ly, 8, 400, '#6A6A76');
+  ctx.fillStyle = '#9A9AA6'; ctx.fillRect(sx - 100, ly + 1, 50, 0.6); ctx.fillRect(L + 8, ly + 1, sx - 144 - L - 8, 0.6);
+  if (d.signed) { txt(d.signed, sx - 52, ly - 3, 8, 700, '#1B1B21', 'right', 48); txt(d.date, sx - 142, ly - 3, 8, 400, '#1B1B21', 'right', sx - 150 - L); }
+  y += bh + 18;
+  // 3) summary + alert
+  head('الملخص'); font(10.2, 400); wrap(EXP_TXT(D.summary), CW).forEach(ln => { txt(ln, R, y + 10, 10.2, 400, '#24242B'); y += 17; }); y += 5;
+  if (D.alert) { font(9, 400); const al = wrap('تنبيه: ' + EXP_TXT(D.alert), CW - 24), ah = 10 + al.length * 14; rr(L, y, CW, ah, 6, '#FFF4D9', '#EBC56B', 0.9);
+    al.forEach((ln, j) => { if (j === 0 && ln.startsWith('تنبيه:')) { font(9, 700); const w0 = ctx.measureText('تنبيه:').width; txt('تنبيه:', R - 12, y + 16 + j * 14, 9, 700, '#7A4D00'); txt(ln.slice(6), R - 12 - w0, y + 16 + j * 14, 9, 400, '#5A3B00'); } else txt(ln, R - 12, y + 16 + j * 14, 9, 400, '#5A3B00'); });
+    y += ah + 14; } else y += 6;
+  // 4) two charts side by side
+  const cgap = 12, bwc = (CW - cgap) / 2, bhc = 150;
+  D.charts.forEach((c, i) => {
+    const x = R - (i + 1) * bwc - i * cgap; rr(x, y, bwc, bhc, 9, '#fff', '#D6D6DE', 0.9);
+    txt(c.title, x + bwc - 14, y + 22, 10.5, 700, '#111', 'right', bwc - 28); if (c.sub) txt(c.sub, x + bwc - 14, y + 36, 7.6, 400, '#6A6A76');
+    if (c.kind === 'scale') {
+      const lx = x + bwc - 14, tx1 = x + bwc - 64, tx0 = x + 14, tw2 = tx1 - tx0, bh2 = 17;
+      c.items.forEach((it, j) => { const by = y + 48 + j * 25; txt(it.l, lx, by + 12.5, 9.5, 700, '#16161A'); rr(tx0, by, tw2, bh2, 3, '#E2E3E8'); const fw = tw2 * Math.max(0, Math.min(100, it.v)) / 100; rr(tx1 - fw, by, fw, bh2, 3, it.c); txt(String(it.v), tx1 - fw + 6 + 14, by + 12.5, 9.5, 700, '#fff', 'right'); });
+      const ay = y + 48 + c.items.length * 25 + 10; [['0', tx1], ['50', tx0 + tw2 / 2], ['100', tx0]].forEach(([t, ax]) => txt(t, ax, ay, 8, 400, '#55555F', 'center'));
+    } else {
+      const lx = x + bwc - 14, tx0 = x + 14, tw2 = bwc - 28;
+      c.items.forEach((it, j) => { const by = y + 42 + j * 23; txt(it.l, lx, by + 9, 9.5, 700, '#16161A', 'right', bwc - 70); txt(it.v + '%', tx0, by + 9, 9, 700, '#16161A', 'left'); rr(tx0, by + 14, tw2, 4, 2, '#E2E3E8'); rr(tx0 + tw2 - tw2 * it.v / 100, by + 14, tw2 * it.v / 100, 4, 2, it.c); });
+      if (c.note) txt(c.note, lx, y + bhc - 10, 7.6, 400, '#6A6A76', 'right', bwc - 28);
+    }
+  });
+  y += bhc + 18;
+  // 5) solutions table — the recommended one highlighted
+  head('الحل الموصى به والبدائل');
+  const S2 = D.solutions, ws = [0.06, 0.40, 0.12, 0.11, 0.15, 0.16].map(f => f * CW), xs = []; { let x = R; ws.forEach(w => { xs.push(x); x -= w; }); }
+  rr(L, y, CW, 22, 0, '#16161A'); S2.cols.forEach((c, i) => txt(c, xs[i] - (i < 2 ? 8 : ws[i] / 2), y + 15, 9, 700, '#fff', i < 2 ? 'right' : 'center')); y += 22;
+  S2.rows.forEach((r, ri) => {
+    const h = r.rec ? 38 : 26; ctx.fillStyle = r.rec ? '#FFF1CF' : ri % 2 ? '#FFFFFF' : '#FAFAFB'; ctx.fillRect(L, y, CW, h);
+    ctx.fillStyle = '#E2E2E8'; ctx.fillRect(L, y + h - 0.6, CW, 0.6);
+    r.cells.forEach((v, i) => txt(String(v), xs[i] - (i < 2 ? 8 : ws[i] / 2), y + (r.rec && i === 1 ? 14 : h / 2 + 4), i === 1 ? 9.5 : 9.5, r.rec || i === 1 ? 700 : 400, '#16161A', i < 2 ? 'right' : 'center', i === 1 ? ws[1] - 14 : 0));
+    if (r.rec) { font(7.5, 700); const pw = ctx.measureText('موصى به').width + 12; rr(xs[1] - 8 - pw, y + 20, pw, 13, 3, '#B0122E'); txt('موصى به', xs[1] - 14, y + 29.5, 7.5, 700, '#fff'); }
+    if (r.chosen && !r.rec) txt('· المختار', xs[1] - 8, y + h - 5, 7, 700, red);
+    y += h;
+  });
+  if (S2.note) { y += 12; txt(S2.note, R, y, 8, 400, '#55555F'); }
+  return y;
+}
+</script>

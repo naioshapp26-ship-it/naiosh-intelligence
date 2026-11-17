@@ -8,6 +8,8 @@ const ROLES = {
   consultant: { label: 'مستشار',         perms: ['requests.viewAll', 'requests.manage'] },
   governance: { label: 'حوكمة البيانات', perms: ['requests.viewAll', 'audit.view', 'audit.verify'] },
   auditor:    { label: 'مدقق',           perms: ['requests.viewAll', 'audit.view', 'audit.verify', 'decisions.viewAll'] },
+  expert:     { label: 'خبير نايوش',     perms: ['experts.work'] },
+  expert_pending: { label: 'خبير — بانتظار الاعتماد', perms: [] },
   client:     { label: 'عميل',           perms: [] }
 };
 
