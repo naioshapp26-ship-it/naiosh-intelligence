@@ -2275,7 +2275,7 @@ async function buildPdf(rep) {
   function para(t, sz = 10.5, color = '#24242B') {
     font(sz, 400); const lines = wrap(EXP_TXT(t), CW), lh = sz * 1.75;
     for (const ln of lines) { room(lh); ctx.fillStyle = color; font(sz, 400); ctx.fillText(ln, R, y + sz); y += lh; }
-    y += 4;
+    y += 12;   // room before the next heading (a heading right after a paragraph was touching it)
   }
   function kv(pairs) {
     const lw = 150, pad = 7;
@@ -2491,47 +2491,54 @@ function pdfDash(ctx, y0, D, o) {
     txt(k.l, x + cw - 10, y + 15, 8.5, 400, '#55555F'); txt(k.v, x + cw - 10, y + 36, 15.5, 700, fg, 'right', cw - 20); txt(k.s, x + cw - 10, y + 50, 7.6, 400, '#55555F', 'right', cw - 20); });
   y += ch + 14;
   // 2) «المطلوب منك»
+  if (D.decision) {
   const d = D.decision, bw = CW, side = 168; font(9.5, 400); const dl = wrap(EXP_TXT(d.text), bw - side - 36).slice(0, 3), bh = Math.max(98, 86 + dl.length * 15);
   rr(L, y, bw, bh, 10, '#fff', red, 1.4);
-  const tag = d.signed ? 'القرار المسجّل' : 'المطلوب منك'; font(8.5, 700); const tw = ctx.measureText(tag).width + 16; rr(R - 14 - tw, y + 12, tw, 17, 4, d.signed ? '#1F8A5B' : '#B0122E'); txt(tag, R - 22, y + 24, 8.5, 700, '#fff');
+  const tag = d.signed ? 'القرار المسجّل' : (d.tag || 'المطلوب منك'); font(8.5, 700); const tw = ctx.measureText(tag).width + 16; rr(R - 14 - tw, y + 12, tw, 17, 4, d.signed ? '#1F8A5B' : '#B0122E'); txt(tag, R - 22, y + 24, 8.5, 700, '#fff');
   txt(d.title, R - 14, y + 46, 13.5, 700, '#111', 'right', bw - side - 36); txt(d.meta, R - 14, y + 62, 8.5, 400, '#6A6A76');
   dl.forEach((ln, j) => txt(ln, R - 14, y + 78 + j * 15, 9.5, 400, '#24242B'));
   const sx = L + side; ctx.fillStyle = '#E2E2E8'; ctx.fillRect(sx, y + 12, 0.8, bh - 24);
-  ['موافقة', 'موافقة مع تعديل', 'رفض أو طلب بدائل'].forEach((c, i) => { const cy = y + 16 + i * 20; rr(sx - 26, cy, 12, 12, 2, '#fff', '#22222A', 1); if (d.choice === i) { ctx.strokeStyle = red; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(sx - 23.5, cy + 6.5); ctx.lineTo(sx - 20.5, cy + 9.5); ctx.lineTo(sx - 16, cy + 3); ctx.stroke(); } txt(c, sx - 32, cy + 10, 9.5, d.choice === i ? 700 : 400, '#16161A'); });
+  (d.opts || ['موافقة', 'موافقة مع تعديل', 'رفض أو طلب بدائل']).forEach((c, i) => { const cy = y + 16 + i * 20; rr(sx - 26, cy, 12, 12, 2, '#fff', '#22222A', 1); if (d.choice === i) { ctx.strokeStyle = red; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(sx - 23.5, cy + 6.5); ctx.lineTo(sx - 20.5, cy + 9.5); ctx.lineTo(sx - 16, cy + 3); ctx.stroke(); } txt(c, sx - 32, cy + 10, 9.5, d.choice === i ? 700 : 400, '#16161A'); });
   const ly = y + bh - 14; txt('التوقيع', sx - 14, ly, 8, 400, '#6A6A76'); txt('التاريخ', sx - 104, ly, 8, 400, '#6A6A76');
   ctx.fillStyle = '#9A9AA6'; ctx.fillRect(sx - 100, ly + 1, 50, 0.6); ctx.fillRect(L + 8, ly + 1, sx - 144 - L - 8, 0.6);
   if (d.signed) { txt(d.signed, sx - 52, ly - 3, 8, 700, '#1B1B21', 'right', 48); txt(d.date, sx - 142, ly - 3, 8, 400, '#1B1B21', 'right', sx - 150 - L); }
   y += bh + 18;
+  }
   // 3) summary + alert
-  head('الملخص'); font(10.2, 400); wrap(EXP_TXT(D.summary), CW).forEach(ln => { txt(ln, R, y + 10, 10.2, 400, '#24242B'); y += 17; }); y += 5;
+  head(D.sumTitle || 'الملخص'); font(10.2, 400); wrap(EXP_TXT(D.summary), CW).forEach(ln => { txt(ln, R, y + 10, 10.2, 400, '#24242B'); y += 17; }); y += 5;
   if (D.alert) { font(9, 400); const al = wrap('تنبيه: ' + EXP_TXT(D.alert), CW - 24), ah = 10 + al.length * 14; rr(L, y, CW, ah, 6, '#FFF4D9', '#EBC56B', 0.9);
     al.forEach((ln, j) => { if (j === 0 && ln.startsWith('تنبيه:')) { font(9, 700); const w0 = ctx.measureText('تنبيه:').width; txt('تنبيه:', R - 12, y + 16 + j * 14, 9, 700, '#7A4D00'); txt(ln.slice(6), R - 12 - w0, y + 16 + j * 14, 9, 400, '#5A3B00'); } else txt(ln, R - 12, y + 16 + j * 14, 9, 400, '#5A3B00'); });
     y += ah + 14; } else y += 6;
   // 4) two charts side by side
-  const cgap = 12, bwc = (CW - cgap) / 2, bhc = 150;
-  D.charts.forEach((c, i) => {
+  const cgap = 12, bwc = (CW - cgap) / 2, charts = (D.charts || []).filter(c => c && c.items && c.items.length), bhc = charts.some(c => c.kind === 'scale' && c.items.length > 3) ? 168 : 150;
+  charts.forEach((c, i) => {
     const x = R - (i + 1) * bwc - i * cgap; rr(x, y, bwc, bhc, 9, '#fff', '#D6D6DE', 0.9);
     txt(c.title, x + bwc - 14, y + 22, 10.5, 700, '#111', 'right', bwc - 28); if (c.sub) txt(c.sub, x + bwc - 14, y + 36, 7.6, 400, '#6A6A76');
     if (c.kind === 'scale') {
-      const lx = x + bwc - 14, tx1 = x + bwc - 64, tx0 = x + 14, tw2 = tx1 - tx0, bh2 = 17;
-      c.items.forEach((it, j) => { const by = y + 48 + j * 25; txt(it.l, lx, by + 12.5, 9.5, 700, '#16161A'); rr(tx0, by, tw2, bh2, 3, '#E2E3E8'); const fw = tw2 * Math.max(0, Math.min(100, it.v)) / 100; rr(tx1 - fw, by, fw, bh2, 3, it.c); txt(String(it.v), tx1 - fw + 6 + 14, by + 12.5, 9.5, 700, '#fff', 'right'); });
-      const ay = y + 48 + c.items.length * 25 + 10; [['0', tx1], ['50', tx0 + tw2 / 2], ['100', tx0]].forEach(([t, ax]) => txt(t, ax, ay, 8, 400, '#55555F', 'center'));
+      const lx = x + bwc - 14, tx1 = x + bwc - 64, tx0 = x + 14, tw2 = tx1 - tx0, bh2 = c.items.length > 3 ? 15 : 17, stp = c.items.length > 3 ? 22 : 25;
+      const lo = c.lo ?? 0, hi = c.hi ?? 100, fmtA = c.fmt || ((v) => String(Math.round(v * 10) / 10));
+      c.items.slice(0, 4).forEach((it, j) => { const by = y + 48 + j * stp; txt(it.l, lx, by + bh2 - 4, 9.5, 700, '#16161A', 'right', 46); rr(tx0, by, tw2, bh2, 3, '#E2E3E8'); const fw = Math.max(2, tw2 * Math.max(0, Math.min(1, (it.v - lo) / ((hi - lo) || 1))));
+        rr(tx1 - fw, by, fw, bh2, 3, it.c); const lab = it.t != null ? String(it.t) : String(it.v); font(9.5, 700); const lw = ctx.measureText(lab).width;
+        if (fw > lw + 12) txt(lab, tx1 - fw + 6 + lw, by + bh2 - 4, 9.5, 700, '#fff', 'right'); else txt(lab, tx1 - fw - 4, by + bh2 - 4, 9.5, 700, '#16161A', 'right'); });
+      const ay = y + 48 + Math.min(4, c.items.length) * stp + 8; [[fmtA(lo), tx1], [fmtA((lo + hi) / 2), tx0 + tw2 / 2], [fmtA(hi), tx0]].forEach(([t, ax]) => txt(t, ax, ay, 8, 400, '#55555F', 'center'));
+      if (c.note) txt(c.note, lx, y + bhc - 8, 7.4, 400, '#6A6A76', 'right', bwc - 28);
     } else {
       const lx = x + bwc - 14, tx0 = x + 14, tw2 = bwc - 28;
-      c.items.forEach((it, j) => { const by = y + 42 + j * 23; txt(it.l, lx, by + 9, 9.5, 700, '#16161A', 'right', bwc - 70); txt(it.v + '%', tx0, by + 9, 9, 700, '#16161A', 'left'); rr(tx0, by + 14, tw2, 4, 2, '#E2E3E8'); rr(tx0 + tw2 - tw2 * it.v / 100, by + 14, tw2 * it.v / 100, 4, 2, it.c); });
+      c.items.slice(0, 4).forEach((it, j) => { const by = y + 42 + j * 23, v = Math.max(0, Math.min(100, it.v)); txt(it.l, lx, by + 9, 9.5, 700, '#16161A', 'right', bwc - 80); txt(it.t != null ? String(it.t) : it.v + '%', tx0, by + 9, 9, 700, '#16161A', 'left'); rr(tx0, by + 14, tw2, 4, 2, '#E2E3E8'); rr(tx0 + tw2 - tw2 * v / 100, by + 14, Math.max(1, tw2 * v / 100), 4, 2, it.c); });
       if (c.note) txt(c.note, lx, y + bhc - 10, 7.6, 400, '#6A6A76', 'right', bwc - 28);
     }
   });
-  y += bhc + 18;
+  if (charts.length) y += bhc + 18;
   // 5) solutions table — the recommended one highlighted
-  head('الحل الموصى به والبدائل');
-  const S2 = D.solutions, ws = [0.06, 0.40, 0.12, 0.11, 0.15, 0.16].map(f => f * CW), xs = []; { let x = R; ws.forEach(w => { xs.push(x); x -= w; }); }
+  if (!D.solutions || !D.solutions.rows.length) return y;
+  head(D.solTitle || 'الحل الموصى به والبدائل');
+  const S2 = D.solutions, ws = (S2.ws || [0.06, 0.40, 0.12, 0.11, 0.15, 0.16]).map(f => f * CW), xs = []; { let x = R; ws.forEach(w => { xs.push(x); x -= w; }); }
   rr(L, y, CW, 22, 0, '#16161A'); S2.cols.forEach((c, i) => txt(c, xs[i] - (i < 2 ? 8 : ws[i] / 2), y + 15, 9, 700, '#fff', i < 2 ? 'right' : 'center')); y += 22;
   S2.rows.forEach((r, ri) => {
     const h = r.rec ? 38 : 26; ctx.fillStyle = r.rec ? '#FFF1CF' : ri % 2 ? '#FFFFFF' : '#FAFAFB'; ctx.fillRect(L, y, CW, h);
     ctx.fillStyle = '#E2E2E8'; ctx.fillRect(L, y + h - 0.6, CW, 0.6);
     r.cells.forEach((v, i) => txt(String(v), xs[i] - (i < 2 ? 8 : ws[i] / 2), y + (r.rec && i === 1 ? 14 : h / 2 + 4), i === 1 ? 9.5 : 9.5, r.rec || i === 1 ? 700 : 400, '#16161A', i < 2 ? 'right' : 'center', i === 1 ? ws[1] - 14 : 0));
-    if (r.rec) { font(7.5, 700); const pw = ctx.measureText('موصى به').width + 12; rr(xs[1] - 8 - pw, y + 20, pw, 13, 3, '#B0122E'); txt('موصى به', xs[1] - 14, y + 29.5, 7.5, 700, '#fff'); }
+    if (r.rec) { const rl = S2.recLabel || 'موصى به'; font(7.5, 700); const pw = ctx.measureText(rl).width + 12; rr(xs[1] - 8 - pw, y + 20, pw, 13, 3, '#B0122E'); txt(rl, xs[1] - 14, y + 29.5, 7.5, 700, '#fff'); }
     if (r.chosen && !r.rec) txt('· المختار', xs[1] - 8, y + h - 5, 7, 700, red);
     y += h;
   });
@@ -8108,7 +8115,7 @@ async function rdRunJob(ref) {
     let loaded = null, why = '';
     try { loaded = await rdLoadData(ref); } catch (e) { why = (e && e.message) || ''; }
     j.brief = !loaded; j.why = why;
-    if (loaded) { j.stage = 2; j.rows = loaded.n; rdJobRender(); await rdWait(900); }
+    if (loaded) { j.stage = 2; j.rows = loaded.n; rdJobRender(); try { await rdBriefPrep(ref); } catch (e) {} await rdWait(900); }   // the request details feed «السياق» in the final report
     else { j.stage = 2; j.rows = 0; rdJobRender(); await rdBriefPrep(ref); await rdWait(700); }
     j.stage = 3; rdJobRender();
     if (typeof rdAiNarrate === 'function') await rdAiNarrate(ref, j);
@@ -10095,6 +10102,169 @@ analyticsHandle = function (act, k, el) {
     case 'hm-pick': S.hmPick = k; save(); go(k); return true;
   }
   return _exH(act, k, el);
+};
+</script>
+<script data-app="">
+/* ================= The client's final report — one unified structure (Dr. Adnan's report documents, Nov 2026) =================
+   Merges the 11 documents into one fixed template that every axis uses; only the analytic content changes with the data:
+     page 1  executive summary as a decision dashboard (status cards, «القرار المطلوب منك», summary, alert, 2 charts, actions)
+     cover   report record: report/request ids, axis, scope, period, cut-off date, version, approval status
+     1 scope & data quality (incl. what the system understood of the file) · 2 context · 3 KPI board (current, previous, change,
+     trend, target, gap) · 4 what is happening? · 5 why? (evidence strength: strong / medium / not supported) · 6 what will happen?
+     7 findings & evidence register (F-01… each with impact, proposed action, decision required, verification) · 8 risks & opportunities
+     9 alternatives & recommendation (+ feasibility when the investment cost is given) · 10 decisions & 30/60/90 plan
+     11 impact measurement plan · 12 limits & data gaps · appendices (methodology, data dictionary, detailed tables)
+   Every number comes from the NAIOSH engines run on the client's file. Internal sections (governance, audit) stay out. */
+const FR_SENSITIVE = /نفسي|عياد|سيرة ذاتية|السيرة|توظيف|صح[ةي]|طب|مرض|مرضى/;
+const frN = (v, d = 2) => { const n = Number(v); if (!isFinite(n)) return String(v ?? '—'); const a = Math.abs(n); return fmtN(n, a >= 1000 ? 0 : a >= 100 ? 1 : d); };
+const frPct = (v, d = 1) => { const n = Number(v); return isFinite(n) ? (n > 0 ? '+' : '') + fmtN(n, d) + '%' : '—'; };
+const frAdd = (iso, days) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };
+function frEvidence(dr) { const a = Math.abs(dr.r); return dr.p < 0.01 && a >= 0.7 ? 'دليل قوي' : dr.p < 0.05 && a >= 0.4 ? 'دليل متوسط' : 'غير مدعوم'; }
+function frSeverity(ch) { const a = Math.abs(ch); return a >= 10 ? 'حرجة' : a >= 3 ? 'مرتفعة' : a >= 1 ? 'متوسطة' : 'منخفضة'; }
+
+// all engines run for the report (the screen keeps the types the client chose); feasibility only with a real investment cost
+function frRun() {
+  const all = AN_TYPES.map(t => t[0]).filter(t => t !== 'feas' || (S.res.cfg.types.includes('feas') && S.res.capex));
+  try { return anRun(AN.T, { ...S.res.cfg, types: all }); } catch (e) { console.warn('final report run', e); return AN.R; }
+}
+
+function frBuild(ref, code, fmt) {
+  const q = (S.requests || []).find(x => x.ref === ref) || {}, p = q.payload || {}, me = rdAcct(), date = new Date().toISOString().slice(0, 10), j = (S.jobs || {})[ref] || {};
+  const r = S.res, R = frRun(), O = R.out, c = R.ctx, nm = (x) => String(x || '').replace(/_/g, ' '), tgt = nm(c.tgt || r.cfg.target), topic = q.axisLabel || p.axisLabel || q.title || p.title || ref;
+  const tb = (o, i) => (o && o.tables && o.tables[i]) || null, kv = (o, name) => ((o && o.kpis) || []).find(k => k[0] === name);
+  const val = (v) => { if (fmt === 'xlsx' && /^-?[\d,]*\.?\d+$/.test(String(v))) { const n = Number(String(v).replace(/,/g, '')); if (isFinite(n)) return n; } return v == null ? '' : String(v); };
+  const T = (t) => t ? { cols: t.cols, rows: t.rows.map(row => row.map(val)) } : null;
+  const period = c.lab && c.lab.length ? `${c.lab[0]} → ${c.lab[c.lab.length - 1]}` : '—', cut = c.lab && c.lab.length ? c.lab[c.lab.length - 1] : date;
+  const recent = c.recent && c.recent.length ? c.recent.reduce((a, b) => a + b, 0) / c.recent.length : null, prev = c.prev && c.prev.length ? c.prev.reduce((a, b) => a + b, 0) / c.prev.length : null;
+  const chg = recent != null && prev ? (recent - prev) / Math.abs(prev) * 100 : 0, w = c.w || 6;
+  const drivers = (c.drivers || []).map(d => ({ ...d, name: nm(d.name) })).sort((a, b) => b.strength - a.strength), groups = (c.groupStats || []).slice().sort((a, b) => a.ch - b.ch);
+  const worst = groups.length > 1 ? groups[0] : null, best = groups.length > 1 ? groups.slice().sort((a, b) => b.mean - a.mean)[0] : null;
+  const descK = (n) => (kv(O.desc, n) || [])[1], missing = descK('قيم ناقصة') || '0%', dups = descK('صفوف مكررة') ?? 0, outl = descK('قيم شاذة') ?? 0;
+  const missN = parseFloat(String(missing)) || 0, quality = Math.max(0, Math.round(100 - missN - Math.min(10, (+dups || 0) / Math.max(1, r.src.n) * 100) - Math.min(8, (+outl || 0) / Math.max(1, r.src.n) * 100 * 2)));
+  const gate = c.gate || ['good', ''], conf = c.conf || 0;
+  const predV = (kv(O.pred, 'التوقع بعد 6 فترات') || [])[1], mape = (kv(O.pred, 'خطأ الاختبار MAPE') || [])[1];
+  const lastV = c.y && c.y.length ? c.y[c.y.length - 1] : recent;
+  const predCh = predV != null && lastV ? (parseFloat(String(predV).replace(/,/g, '')) - lastV) / Math.abs(lastV) * 100 : null;
+  const actT = tb(O.presc, 0), actions = actT ? actT.rows : [], oppT = tb(O.opp, 0), opps = oppT ? oppT.rows : [];
+  const riskT = tb(O.risk, 0), risks = riskT ? riskT.rows : [];
+  const presTarget = (kv(O.presc, 'الهدف') || [])[1] || (prev != null ? frN(prev) : '—');
+  const ai = j.ai || null, dir = chg <= -1 ? 'متراجع' : chg >= 1 ? 'متحسن' : 'مستقر';
+
+  // ---------- findings register (F-01 …): the same card in every NAIOSH system ----------
+  const F = [];
+  F.push({ t: `${chg < 0 ? 'انخفض' : chg > 0 ? 'ارتفع' : 'استقر'} «${tgt}» بنسبة ${fmtN(Math.abs(chg), 1)}% في آخر ${w} فترات مقارنة بالـ${w} السابقة (${frN(prev)} ← ${frN(recent)}).`, sev: frSeverity(chg), ev: `«${r.src.name}» · عمود «${tgt}» · ${c.n || '—'} فترة`, conf: conf + '%',
+    imp: chg < 0 ? 'استمرار التراجع يبعد الأداء عن مستواه السابق ويضغط على النتائج المرتبطة به.' : 'تحسن يحتاج إلى تثبيت ومعرفة ما سببه لتكراره.', act: actions[0] ? `${actions[0][0]} (من ${actions[0][2]} إلى ${actions[0][3]})` : 'تحديد العوامل المؤثرة والتحقق منها ميدانيًا.', dec: actions[0] ? `اعتماد تجربة «${actions[0][0]}» لمدة 30 يومًا وتحديد مسؤولها.` : 'اعتماد خطة تحقق من الأسباب.', ver: `إعادة قياس «${tgt}» بعد 30 يومًا ومقارنته بخط الأساس ${frN(lastV)}.` });
+  if (worst && worst.ch < -3) F.push({ t: `«${worst.g}» ${worst.ch < 0 ? 'تراجع ' + fmtN(Math.abs(worst.ch), 1) + '%' : 'تغيّر ' + frPct(worst.ch)} (${frN(worst.first)} ← ${frN(worst.last)})${best && best.g !== worst.g ? `، بينما الأفضل «${best.g}» بمتوسط ${frN(best.mean)}` : ''}.`, sev: frSeverity(worst.ch), ev: `اتجاه «${worst.g}» عبر ${c.n || '—'} فترة${worst.p < 0.05 ? ` — ذو دلالة إحصائية (p=${worst.p < 0.001 ? '<0.001' : worst.p.toFixed(3)})` : ''}`, conf: worst.p < 0.05 ? 'مرتفعة' : 'متوسطة',
+    imp: `يسحب «${worst.g}» المتوسط العام للأسفل.`, act: opps[0] ? `${opps[0][0]} — ${opps[0][3]}` : `مراجعة ممارسات «${worst.g}» مقارنة بالأفضل.`, dec: `اعتماد مسؤول متابعة لـ«${worst.g}» ومهلة للمعالجة.`, ver: `مقارنة «${worst.g}» بالوحدات الأخرى في دورة القياس القادمة.` });
+  drivers.slice(0, 3).forEach(d => { const a = actions.find(x => x[1] === d.name); F.push({ t: `«${d.name}» تغيّر ${frPct(d.ch)} بين الفترتين، ويتحرك ${d.r < 0 ? 'عكس' : 'مع'} «${tgt}» (r=${d.r.toFixed(2)}).`, sev: frEvidence(d) === 'دليل قوي' ? 'مرتفعة' : 'متوسطة', ev: `ارتباط عبر ${c.n || '—'} فترة · p${d.p < 0.001 ? '<0.001' : '=' + d.p.toFixed(3)} · ${frEvidence(d)}`, conf: frEvidence(d) === 'دليل قوي' ? 'مرتفعة' : frEvidence(d) === 'دليل متوسط' ? 'متوسطة' : 'منخفضة',
+    imp: `عامل مرتبط بالتغير — يحتاج تحققًا ميدانيًا قبل اعتماده سببًا جذريًا.`, act: a ? `${a[0]} (من ${a[2]} إلى ${a[3]})` : `فحص أسباب تغيّر «${d.name}».`, dec: a ? `الموافقة على تجربة «${a[0]}».` : 'تكليف جهة بالتحقق.', ver: `متابعة «${d.name}» و«${tgt}» معًا شهريًا.` }); });
+  if (predV != null) F.push({ t: `يُتوقع أن يصل «${tgt}» إلى ${predV} بعد ${w} فترات${predCh != null ? ` (${frPct(predCh)} عن آخر قيمة)` : ''} إذا استمر النمط الحالي.`, sev: predCh != null && predCh < -3 ? 'مرتفعة' : 'متوسطة', ev: `نموذج Holt · خطأ الاختبار ${mape || '—'}`, conf: (kv(O.pred, 'دقة النموذج') || [, '—'])[1],
+    imp: 'يحدد مقدار ما يلزم من تدخل لتغيير المسار.', act: 'تنفيذ الإجراءات الموصى بها ثم إعادة التوقع.', dec: 'اعتماد المستهدف للفترة القادمة.', ver: 'مقارنة القيم الفعلية بنطاق الثقة 95% كل فترة.' });
+  F.forEach((f, i) => f.id = 'F-' + String(i + 1).padStart(2, '0'));
+  const notAssessable = [['المقارنة بالمستهدف الداخلي', 'لم يُزوَّد مستهدف رسمي للمؤشر — استُخدم المستوى السابق كمرجع مؤقت.'], ['المقارنة بمعايير القطاع', 'لا تتوفر بيانات مرجعية قطاعية في الملف.'],
+    ...(!S.res.capex ? [['دراسة الجدوى المالية للبدائل', 'تحتاج تكلفة الاستثمار الفعلية وتكاليف كل بديل.']] : []), ...(!r.cfg.date ? [['الاتجاه الزمني والتوقع', 'لا يوجد عمود تاريخ في الملف.']] : []), ...(!r.cfg.group ? [['المقارنة بين الفروع أو الوحدات', 'لا يوجد عمود تصنيف في الملف.']] : [])];
+
+  // ---------- page 1: decision dashboard ----------
+  const shortSum = `${dir === 'متراجع' ? 'تراجع' : dir === 'متحسن' ? 'تحسّن' : 'استقر'} «${tgt}» ${fmtN(Math.abs(chg), 1)}% في آخر ${w} فترات (${frN(prev)} ← ${frN(recent)})${worst && worst.ch < -3 ? `، وأكبر تراجع في «${worst.g}» (${fmtN(Math.abs(worst.ch), 1)}%)` : ''}. ${drivers[0] ? `أقوى العوامل المرتبطة: «${drivers[0].name}»${drivers[1] ? ` و«${drivers[1].name}»` : ''}. ` : ''}${predV != null ? `إن استمر النمط يُتوقع ${predV} بعد ${w} فترات. ` : ''}${actions[0] ? `الإجراء الأسهل أثرًا: ${actions[0][0]}.` : ''}`;
+  const aiSum = ai && ai.executive_summary && ai.executive_summary.length <= 520 ? ai.executive_summary : '';
+  const sev = Math.abs(chg) >= 10 ? 'red' : Math.abs(chg) >= 3 ? 'amber' : 'green';
+  const dash = {
+    sumTitle: 'الملخص التنفيذي',
+    kpis: [
+      { l: 'حالة الأداء', v: dir, s: `«${tgt}»: ${frPct(chg)} في آخر ${w} فترات`, tone: chg >= 1 ? 'green' : chg <= -10 ? 'red' : chg <= -1 ? 'amber' : 'gray' },
+      { l: 'جودة البيانات', v: quality + '%', s: `${fmtN(r.src.n, 0)} سجل · ناقص ${missing} · شاذ ${outl}`, tone: gate[0] === 'good' && quality >= 85 ? 'green' : quality >= 70 ? 'amber' : 'red' },
+      { l: 'مستوى الثقة', v: conf + '%', s: mape ? `خطأ اختبار التوقع: ${mape}` : 'حسب كمية البيانات وجودتها', tone: 'gray' },
+      { l: 'التوقع', v: predV != null ? String(predV) : '—', s: predV != null ? `بعد ${w} فترات${predCh != null ? ' (' + frPct(predCh) + ')' : ''}` : 'يلزم عمود تاريخ', tone: predCh != null && predCh < -1 ? 'red' : 'gray' }
+    ],
+    decision: actions[0] ? { tag: 'القرار المطلوب منك', title: `اعتماد تجربة: ${actions[0][0]}`, meta: `المسؤول: [يحدده العميل] · المدة: 30 يومًا · المهلة: [التاريخ]`, text: (kv(O.presc, 'الفجوة') ? `لاستعادة «${tgt}» إلى ${presTarget}: تحريك «${actions[0][1]}» من ${actions[0][2]} إلى نحو ${actions[0][3]}. ` : '') + 'تجربة محدودة تُقاس قبل التعميم، مع خطة الإجراءات في القسم 10.', choice: -1, opts: ['موافقة على التجربة', 'موافقة مع تعديل', 'رفض أو طلب بدائل'] } : null,
+    summary: aiSum || shortSum,
+    alert: j.aiExtracted ? AI_X_NOTE : gate[0] !== 'good' ? gate[1] : 'العوامل المرتبطة فرضيات مرتبة بالأدلة — الارتباط لا يثبت السببية، وتحتاج تحققًا ميدانيًا قبل اعتمادها.',
+    charts: [
+      groups.length > 1 ? (() => { const g = groups.slice().sort((a, b) => b.mean - a.mean).slice(0, 4), mx = Math.max(...g.map(x => x.mean)), mn = Math.min(...g.map(x => x.mean)), lo = Math.max(0, Math.floor(mn - (mx - mn) * 1.5)), hi = Math.ceil(mx + (mx - mn) * 0.2) || mx + 1;
+        return { title: `«${tgt}» حسب «${nm(r.cfg.group)}»`, sub: `المتوسط عبر الفترة · المحور يبدأ من ${frN(lo)}`, kind: 'scale', lo, hi, fmt: (v) => frN(v, 1), items: g.map((x, i) => ({ l: x.g.replace(/^(ال)?فرع\s*/, ''), v: x.mean, t: frN(x.mean, 1), c: x.g === (worst || {}).g ? '#A33A2E' : i === 0 ? '#1F7A6C' : '#4A4F5C' })), note: worst ? `الأكبر تراجعًا: «${worst.g}» ${frPct(worst.ch)}` : '' }; })()
+        : (tb(O.fore, 0) ? { title: 'السيناريوهات بعد ' + w + ' فترات', kind: 'scale', lo: 0, hi: Math.ceil(Math.max(...tb(O.fore, 0).rows.map(x => parseFloat(String(x[1]).replace(/,/g, '')) || 0)) * 1.1), items: tb(O.fore, 0).rows.slice(0, 4).map((x, i) => ({ l: x[0], v: parseFloat(String(x[1]).replace(/,/g, '')) || 0, t: x[1], c: ['#1F7A6C', '#4A4F5C', '#A33A2E', '#7A2A20'][i] })) } : null),
+      drivers.length ? { title: 'أقوى العوامل المرتبطة بالتغير', kind: 'pct', items: drivers.slice(0, 4).sort((a, b) => Math.abs(b.r) - Math.abs(a.r)).map((d, i) => ({ l: d.name.replace(/_/g, ' '), v: Math.round(Math.abs(d.r) * 100), t: 'r=' + d.r.toFixed(2), c: i ? '#2B2B33' : '#C8102E' })), note: 'الطول = قوة الارتباط |r| · الارتباط لا يثبت السببية' } : null
+    ],
+    solTitle: 'الإجراءات المقترحة (من بياناتكم)',
+    solutions: actions.length ? { cols: ['#', 'الإجراء', 'الحالي', 'المطلوب', 'حجم التغيير', 'الواقعية'], ws: [0.06, 0.38, 0.12, 0.12, 0.18, 0.14], rows: actions.slice(0, 3).map((a, i) => ({ cells: [i + 1, a[0], a[2], a[3], a[4], a[5]], rec: i === 0 })), recLabel: 'الأسهل أثرًا', note: actions.length > 1 ? 'الأفضل غالبًا الجمع بين إجراءين بتغيير أصغر في كل منهما — التفاصيل في القسمين 9 و10.' : '' } : null
+  };
+
+  // ---------- sections ----------
+  const sec = [], add = (s) => { if (s) sec.push(s); };
+  const rev = (q.report && q.report.revision) || (j.rerun ? 'تحديث' : 0);
+  add({ h: 'توثيق التقرير وسجل الإصدار', kv: [['رقم التقرير', code], ['رقم الطلب', ref], ['محور التحليل', topic], ['مقدّم الطلب', me.name || p.name || '—'], ['نطاق التقييم', c.focusName || 'كل الوحدات'], ['الفترة محل التحليل', period], ['تاريخ قطع البيانات', cut], ['تاريخ الإصدار', date], ['الإصدار', rev ? 'إصدار محدّث' + (typeof rev === 'number' ? ' رقم ' + rev : '') : 'الإصدار الأول'], ['رمز التحقق', code], ['حالة الاعتماد', fmt === 'xlsx' ? 'نسخة عمل — غير موثّقة' : 'صادر آليًا وموثّق برمز التحقق — يُعتمد من صاحب الصلاحية']] });
+  add({ h: 'أساس التحليل', text: j.aiExtracted ? `${EXP_BASIS} قُرئت المرفقات (${j.aiExtracted.from.join('، ') || '—'}) بالذكاء الاصطناعي واستُخرج منها جدول «${j.aiExtracted.title || 'البيانات'}» (${rdNum(j.aiExtracted.n)} سجل)، ثم حُلّل بمحركات نايوش. ${AI_X_NOTE}` : `${EXP_BASIS} حُلّل الملف المرفق «${r.src.name}»، وأي نقص أو خطأ في البيانات ينعكس على النتائج.` });
+  if (ai && ai.executive_summary && !aiSum) add({ h: 'الملخص التنفيذي — النص الكامل', text: ai.executive_summary });
+  if (FR_SENSITIVE.test(topic)) add({ h: 'الخصوصية وإخفاء الهوية', text: 'هذا المحور حساس. لا يعرض التقرير أي بيانات تعريفية للأفراد، والنتائج مجمّعة على مستوى الفئات فقط. يُشارك التقرير مع المخوّلين بالاطلاع عليه فقط.' });
+  // 1
+  add({ h: '1. نطاق التحليل وجودة البيانات', kv: [['مصدر البيانات', r.src.name], ['عدد السجلات', fmtN(r.src.n, 0)], ['الفترة', period + (c.n ? ` (${c.n} فترة)` : '')], ['الوحدات', r.cfg.group ? `${(c.groups || []).length} في «${r.cfg.group}»` : '—'], ['اكتمال البيانات', `${fmtN(100 - missN, 1)}% (الناقص ${missing})`], ['الصفوف المكررة', String(dups)], ['القيم الشاذة', String(outl) + ' — أُبقيت ورُصدت ولم تُحذف'], ['درجة جودة البيانات', quality + '%'], ['بوابة الجودة', gate[1] || '—'], ['أثر ذلك على الموثوقية', quality >= 85 ? 'محدود — النتائج موثوقة بحدود الثقة المذكورة.' : 'متوسط — تُقرأ النتائج كمؤشرات أولية.']] });
+  add({ h: '1.1 ما فهمه النظام من بنية الملف', cols: ['العمود', 'الدور في التحليل'], rows: [[tgt, 'المؤشر المستهدف'], ...(r.cfg.date ? [[r.cfg.date, 'عمود الزمن']] : []), ...(r.cfg.group ? [[r.cfg.group, 'عمود التصنيف (الوحدات)']] : []), ...(c.drivers || []).map(d => [d.name, 'عامل رقمي مرشّح للتأثير'])] });
+  // 2
+  const ctxRows = [['متى بدأت المشكلة أو الحاجة', p.since], ['أين تحدث', p.where], ['من المتأثر', p.who], ['ما الذي جُرّب سابقًا', p.tried], ['القرار الذي سيدعمه التحليل', p.decision], ['المؤشر المرتبط', p.kpi], ['السؤال المطلوب إجابته', p.question]].filter(([, v]) => String(v || '').trim());
+  add({ h: '2. السياق', ...(ctxRows.length ? { kv: [['الجهة', [p.org, p.branch].filter(Boolean).join(' — ') || '—'], ['المجال', typeof RQ_DOMAINS !== 'undefined' ? (RQ_DOMAINS.find(x => x[0] === (p.domain || q.domain)) || [, p.domain || '—'])[1] : '—'], ...ctxRows] } : { text: 'لم يذكر مقدّم الطلب تفاصيل سياق إضافية (القطاع، الظروف، القرار المرتبط). إضافتها في الطلب القادم تجعل تفسير الأرقام أدق.' }) });
+  // 3
+  add({ h: '3. لوحة المؤشرات', note: `المقارنة بين متوسط آخر ${w} فترات والـ${w} السابقة. المستهدف الرسمي لم يُزوَّد — يُحدد مع العميل.`, cols: ['المؤشر', 'الحالية', 'السابقة', 'التغير', 'الاتجاه', 'المستهدف', 'الفجوة', 'الفترة'],
+    rows: [[tgt, frN(recent), frN(prev), frPct(chg), chg < 0 ? 'انخفاض' : chg > 0 ? 'ارتفاع' : 'ثابت', presTarget, presTarget !== '—' && recent != null ? frN(parseFloat(String(presTarget).replace(/,/g, '')) - recent) : '—', period], ...drivers.slice(0, 8).map(d => [d.name, frN(d.xr), frN(d.xp), frPct((d.xr - d.xp) / Math.abs(d.xp || 1) * 100), d.xr > d.xp ? 'ارتفاع' : d.xr < d.xp ? 'انخفاض' : 'ثابت', '—', '—', period])].map(x => x.map(val)) });
+  // 4
+  add({ h: '4. ما الذي يحدث؟ الأنماط والاتجاهات', text: [O.desc && O.desc.summary, O.cmp && O.cmp.summary].filter(Boolean).join(' ') || 'لم تتوفر بيانات كافية للتحليل الوصفي.' });
+  if (tb(O.cmp, 0)) add({ h: '4.1 ترتيب الوحدات', ...T(tb(O.cmp, 0)) });
+  // 5
+  add({ h: '5. لماذا يحدث؟ الأسباب وقوة الدليل', text: (O.diag ? O.diag.summary + ' ' : '') + 'يُصنَّف كل عامل حسب قوة الدليل: «دليل قوي» (ارتباط عالٍ ذو دلالة)، «دليل متوسط»، أو «غير مدعوم». هذه فرضيات أسباب مرتبة بالأدلة وليست أسبابًا جذرية مثبتة.' });
+  if (drivers.length) add({ h: '5.1 العوامل المرتبطة مرتبة حسب قوة الأثر', cols: ['العامل', 'تغيّره بين الفترتين', 'الارتباط r', 'الدلالة p', 'قوة الدليل', 'التصنيف'], rows: drivers.map(d => [d.name, frPct(d.ch), d.r.toFixed(2), d.p < 0.001 ? '<0.001' : d.p.toFixed(3), frEvidence(d), frEvidence(d) === 'غير مدعوم' ? 'لا يُعتمد' : 'سبب محتمل — يحتاج تحققًا ميدانيًا'].map(val)) });
+  if (tb(O.diag, 1)) add({ h: '5.2 مساهمة الوحدات في التغير', ...T(tb(O.diag, 1)) });
+  // 6
+  add({ h: '6. ماذا سيحدث؟ التنبؤ والسيناريوهات', text: [O.pred && O.pred.summary, O.fore && O.fore.summary].filter(Boolean).join(' ') || 'يلزم عمود تاريخ وفترات كافية للتنبؤ.' });
+  if (tb(O.pred, 0)) add({ h: '6.1 التوقعات مع نطاق الثقة 95%', ...T(tb(O.pred, 0)) });
+  if (tb(O.fore, 0)) add({ h: '6.2 السيناريوهات', ...T(tb(O.fore, 0)) });
+  // 7
+  add({ h: '7. سجل النتائج والأدلة', note: 'لكل نتيجة رقم ثابت يربطها بالإجراء ودليل الإغلاق وإعادة القياس في التقارير القادمة.', cols: ['الرقم', 'النتيجة', 'الشدة', 'الدليل', 'الثقة'], rows: F.map(f => [f.id, f.t, f.sev, f.ev, f.conf]) });
+  add({ h: '7.1 معالجة كل نتيجة', cols: ['الرقم', 'الأثر المحتمل', 'الإجراء المقترح', 'القرار المطلوب', 'التحقق من التنفيذ'], rows: F.map(f => [f.id, f.imp, f.act, f.dec, f.ver]) });
+  add({ h: '7.2 بنود تعذّر تقييمها', cols: ['البند', 'السبب'], rows: notAssessable });
+  if (ai && ai.interpretation) add({ h: '7.3 قراءة النتائج', text: ai.interpretation });
+  // 8
+  add({ h: '8. المخاطر والفرص', text: [O.risk && O.risk.summary, O.opp && O.opp.summary].filter(Boolean).join(' ') || '—' });
+  if (risks.length) add({ h: '8.1 مصفوفة المخاطر (الاحتمال × الأثر)', ...T(riskT) });
+  if (opps.length) add({ h: '8.2 الفرص مرتبة حسب الأثر', ...T(oppT) });
+  // 9
+  add({ h: '9. البدائل والحل الموصى به', text: (O.presc ? O.presc.summary + ' ' : '') + (actions[0] ? `البديل المرجّح: «${actions[0][0]}» لأنه الأقل تغييرًا مطلوبًا والأعلى واقعية. ${actions[1] ? `البديل الاحتياطي: «${actions[1][0]}».` : ''} شرط النجاح: تجربة محدودة تُقاس قبل التعميم.` : '') });
+  if (actT) add({ h: '9.1 البدائل مرتبة حسب سهولة التنفيذ', ...T(actT) });
+  if (ai && ai.recommendations && ai.recommendations.length) add({ h: '9.2 التوصيات', bullets: ai.recommendations });
+  if (O.feas) { add({ h: '9.3 دراسة الجدوى الاقتصادية', text: O.feas.summary }); (O.feas.tables || []).forEach(t => add({ h: '9.3 ' + t.h, ...T(t) })); }
+  // 10
+  const a1 = actions[0] ? actions[0][0] : 'الإجراء الموصى به', a2 = actions[1] ? actions[1][0] : 'الإجراء الثاني', wk = worst ? `«${worst.g}»` : 'الوحدة الأضعف';
+  add({ h: '10. القرارات المطلوبة وخطة التنفيذ (30 / 60 / 90 يومًا)', cols: ['المرحلة', 'الإجراء', 'المسؤول', 'الموعد', 'مؤشر النجاح', 'دليل الإغلاق'], rows: [
+    ['قرار', `اعتماد تجربة «${a1}» وتعيين مسؤولها`, 'صاحب الصلاحية', frAdd(date, 7), 'قرار موقّع', 'محضر القرار'],
+    ['30 يومًا', `تنفيذ «${a1}» تجريبيًا في ${wk}، واستكمال البيانات الناقصة`, '[يحدده العميل]', frAdd(date, 30), `«${tgt}» يتوقف عن التراجع`, 'سجل التنفيذ + بيانات الشهر'],
+    ['60 يومًا', `تقييم التجربة، وإضافة «${a2}» إن لزم`, '[يحدده العميل]', frAdd(date, 60), `«${tgt}» يقترب من ${presTarget}`, 'تقرير تقييم مختصر'],
+    ['90 يومًا', 'تعميم ما ثبت أثره وإعادة القياس الكامل', '[يحدده العميل]', frAdd(date, 90), `«${tgt}» ≥ ${presTarget}`, 'تقرير نايوش المحدّث']] });
+  // 11
+  add({ h: '11. خطة قياس الأثر', cols: ['المؤشر', 'خط الأساس', 'المستهدف', 'موعد إعادة القياس', 'طريقة القياس'], rows: [[tgt, frN(lastV), presTarget, frAdd(date, 30) + ' ثم ' + frAdd(date, 90), 'إرفاق بيانات الفترة الجديدة على نفس الطلب ← يصدر تقرير محدّث يقارن بخط الأساس'], ...drivers.slice(0, 2).map(d => [d.name, frN(d.last), (actions.find(a => a[1] === d.name) || [])[3] || '—', frAdd(date, 30), 'متابعة شهرية مع المؤشر'])].map(x => x.map(val)) });
+  if (O.imp && O.imp.summary) add({ h: '11.1 أثر سابق مرصود في البيانات', text: O.imp.summary });
+  // 12
+  add({ h: '12. حدود التحليل والفجوات', bullets: [...(ai && ai.limits && ai.limits.length ? ai.limits : []), 'الارتباط لا يثبت السببية — الأسباب المذكورة فرضيات مرتبة بالأدلة.', 'التوقع يفترض استمرار النمط الحالي؛ أي تدخل أو ظرف خارجي يغيّره.', ...notAssessable.map(([a, b]) => `${a}: ${b}`), `لتحسين التحليل القادم: بيانات أطول من ${c.n || 'الحالية'} فترة، ومستهدف رسمي للمؤشر، وتكاليف الإجراءات المقترحة.`] });
+  // appendices
+  add({ h: 'ملحق أ — المنهجية', bullets: ['التحليل الوصفي: متوسطات ووسيط وانحراف معياري ورصد القيم الشاذة (|z| ≥ 2).', 'التحليل التشخيصي: مقارنة آخر فترات بالسابقة، ومعامل ارتباط بيرسون ودلالته الإحصائية.', 'التنبؤ: نموذج الاتجاه Holt مع اختبار على آخر الفترات الفعلية (MAPE) ونطاق ثقة 95%.', 'السيناريوهات: انحدار متعدد على أقوى العوامل، وتحريكها بانحراف معياري واحد.', 'المقارنة: تحليل التباين بين الوحدات (η²).', 'الإجراءات: حساب التغيير المطلوب في كل عامل لسد الفجوة، وترتيبه حسب واقعيته.', ...Object.values(O).flatMap(o => o.notes || [])] });
+  if (tb(O.desc, 0)) add({ h: 'ملحق ب — قاموس البيانات والإحصاءات', ...T(tb(O.desc, 0)) });
+  if (tb(O.desc, 1)) add({ h: 'ملحق ج — ' + tb(O.desc, 1).h, ...T(tb(O.desc, 1)) });
+  if (tb(O.risk, 1)) add({ h: 'ملحق د — ' + tb(O.risk, 1).h, ...T(tb(O.risk, 1)) });
+  if (ai) add({ h: 'عن نص التقرير', text: 'جميع الأرقام والجداول محسوبة بمحركات نايوش. بعض الأقسام النصية (الملخص، قراءة النتائج، التوصيات، حدود التحليل) كُتبت بمساعدة الذكاء الاصطناعي اعتمادًا على هذه الأرقام.' });
+
+  // column names arrive as «مؤشر_الأداء»: show them with spaces everywhere, but never touch the client's file name
+  const file = r.src.name, fix = (v) => typeof v !== 'string' || v === file ? v : v.split(file).map(part => part.replace(/_/g, ' ')).join(file);
+  // Excel has no dashboard page: the executive summary goes in as its own block right after the report record
+  if (fmt === 'xlsx') sec.splice(1, 0, { h: 'الملخص التنفيذي', kv: [...dash.kpis.map(k => [k.l, k.v + ' — ' + k.s]), ['الملخص', dash.summary], ...(dash.decision ? [['القرار المطلوب', dash.decision.title + ' — ' + dash.decision.meta]] : []), ['تنبيه', dash.alert]] });
+  sec.forEach(x => { x.h = fix(x.h); if (x.text) x.text = fix(x.text); if (x.note) x.note = fix(x.note); if (x.bullets) x.bullets = x.bullets.map(fix); if (x.kv) x.kv = x.kv.map(([k, v]) => [k, fix(v)]); if (x.cols) x.cols = x.cols.map(fix); if (x.rows) x.rows = x.rows.map(row => row.map(fix)); });
+  dash.summary = fix(dash.summary); dash.alert = fix(dash.alert); dash.kpis.forEach(k => { k.s = fix(k.s); }); if (dash.decision) { dash.decision.title = fix(dash.decision.title); dash.decision.text = fix(dash.decision.text); }
+  if (dash.solutions) dash.solutions.rows.forEach(rw => { rw.cells = rw.cells.map(fix); });
+  const rep = { code: 'REPORT', title: 'تقرير التحليل — ' + topic, ref, audience: me.name || p.name || '', by: 'محرك التحليل الآلي — منظومة نايوش', sections: sec, dash, dashSkip: [] };
+  if (j.aiExtracted) rep.basis = 'صدر هذا التحليل بناءً على بيانات استخرجها الذكاء الاصطناعي من الملفات المرفقة، ودقّته مرتبطة باكتمالها وصحتها — يُنصح بمراجعتها.';
+  if (fmt !== 'xlsx') rep.seal = { code, ref, client: me.name || p.name || '', date };
+  return rep;
+}
+// replaces the engine-section report (and the AI wrapper of 08pg, whose content is placed inside the structure above)
+rdSealedReport = function (ref, code, fmt) {
+  try { if (AN && AN.R && S.res) return frBuild(ref, code, fmt); } catch (e) { console.error('final report', e); }
+  return _rdSealedAi(ref, code, fmt);
 };
 </script>
 <script data-app="">

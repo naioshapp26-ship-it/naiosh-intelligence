@@ -491,7 +491,7 @@ async function rdRunJob(ref) {
     let loaded = null, why = '';
     try { loaded = await rdLoadData(ref); } catch (e) { why = (e && e.message) || ''; }
     j.brief = !loaded; j.why = why;
-    if (loaded) { j.stage = 2; j.rows = loaded.n; rdJobRender(); await rdWait(900); }
+    if (loaded) { j.stage = 2; j.rows = loaded.n; rdJobRender(); try { await rdBriefPrep(ref); } catch (e) {} await rdWait(900); }   // the request details feed «السياق» in the final report
     else { j.stage = 2; j.rows = 0; rdJobRender(); await rdBriefPrep(ref); await rdWait(700); }
     j.stage = 3; rdJobRender();
     if (typeof rdAiNarrate === 'function') await rdAiNarrate(ref, j);

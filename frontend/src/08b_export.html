@@ -209,7 +209,7 @@ async function buildPdf(rep) {
   function para(t, sz = 10.5, color = '#24242B') {
     font(sz, 400); const lines = wrap(EXP_TXT(t), CW), lh = sz * 1.75;
     for (const ln of lines) { room(lh); ctx.fillStyle = color; font(sz, 400); ctx.fillText(ln, R, y + sz); y += lh; }
-    y += 4;
+    y += 12;   // room before the next heading (a heading right after a paragraph was touching it)
   }
   function kv(pairs) {
     const lw = 150, pad = 7;

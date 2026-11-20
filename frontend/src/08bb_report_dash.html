@@ -50,47 +50,54 @@ function pdfDash(ctx, y0, D, o) {
     txt(k.l, x + cw - 10, y + 15, 8.5, 400, '#55555F'); txt(k.v, x + cw - 10, y + 36, 15.5, 700, fg, 'right', cw - 20); txt(k.s, x + cw - 10, y + 50, 7.6, 400, '#55555F', 'right', cw - 20); });
   y += ch + 14;
   // 2) «المطلوب منك»
+  if (D.decision) {
   const d = D.decision, bw = CW, side = 168; font(9.5, 400); const dl = wrap(EXP_TXT(d.text), bw - side - 36).slice(0, 3), bh = Math.max(98, 86 + dl.length * 15);
   rr(L, y, bw, bh, 10, '#fff', red, 1.4);
-  const tag = d.signed ? 'القرار المسجّل' : 'المطلوب منك'; font(8.5, 700); const tw = ctx.measureText(tag).width + 16; rr(R - 14 - tw, y + 12, tw, 17, 4, d.signed ? '#1F8A5B' : '#B0122E'); txt(tag, R - 22, y + 24, 8.5, 700, '#fff');
+  const tag = d.signed ? 'القرار المسجّل' : (d.tag || 'المطلوب منك'); font(8.5, 700); const tw = ctx.measureText(tag).width + 16; rr(R - 14 - tw, y + 12, tw, 17, 4, d.signed ? '#1F8A5B' : '#B0122E'); txt(tag, R - 22, y + 24, 8.5, 700, '#fff');
   txt(d.title, R - 14, y + 46, 13.5, 700, '#111', 'right', bw - side - 36); txt(d.meta, R - 14, y + 62, 8.5, 400, '#6A6A76');
   dl.forEach((ln, j) => txt(ln, R - 14, y + 78 + j * 15, 9.5, 400, '#24242B'));
   const sx = L + side; ctx.fillStyle = '#E2E2E8'; ctx.fillRect(sx, y + 12, 0.8, bh - 24);
-  ['موافقة', 'موافقة مع تعديل', 'رفض أو طلب بدائل'].forEach((c, i) => { const cy = y + 16 + i * 20; rr(sx - 26, cy, 12, 12, 2, '#fff', '#22222A', 1); if (d.choice === i) { ctx.strokeStyle = red; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(sx - 23.5, cy + 6.5); ctx.lineTo(sx - 20.5, cy + 9.5); ctx.lineTo(sx - 16, cy + 3); ctx.stroke(); } txt(c, sx - 32, cy + 10, 9.5, d.choice === i ? 700 : 400, '#16161A'); });
+  (d.opts || ['موافقة', 'موافقة مع تعديل', 'رفض أو طلب بدائل']).forEach((c, i) => { const cy = y + 16 + i * 20; rr(sx - 26, cy, 12, 12, 2, '#fff', '#22222A', 1); if (d.choice === i) { ctx.strokeStyle = red; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(sx - 23.5, cy + 6.5); ctx.lineTo(sx - 20.5, cy + 9.5); ctx.lineTo(sx - 16, cy + 3); ctx.stroke(); } txt(c, sx - 32, cy + 10, 9.5, d.choice === i ? 700 : 400, '#16161A'); });
   const ly = y + bh - 14; txt('التوقيع', sx - 14, ly, 8, 400, '#6A6A76'); txt('التاريخ', sx - 104, ly, 8, 400, '#6A6A76');
   ctx.fillStyle = '#9A9AA6'; ctx.fillRect(sx - 100, ly + 1, 50, 0.6); ctx.fillRect(L + 8, ly + 1, sx - 144 - L - 8, 0.6);
   if (d.signed) { txt(d.signed, sx - 52, ly - 3, 8, 700, '#1B1B21', 'right', 48); txt(d.date, sx - 142, ly - 3, 8, 400, '#1B1B21', 'right', sx - 150 - L); }
   y += bh + 18;
+  }
   // 3) summary + alert
-  head('الملخص'); font(10.2, 400); wrap(EXP_TXT(D.summary), CW).forEach(ln => { txt(ln, R, y + 10, 10.2, 400, '#24242B'); y += 17; }); y += 5;
+  head(D.sumTitle || 'الملخص'); font(10.2, 400); wrap(EXP_TXT(D.summary), CW).forEach(ln => { txt(ln, R, y + 10, 10.2, 400, '#24242B'); y += 17; }); y += 5;
   if (D.alert) { font(9, 400); const al = wrap('تنبيه: ' + EXP_TXT(D.alert), CW - 24), ah = 10 + al.length * 14; rr(L, y, CW, ah, 6, '#FFF4D9', '#EBC56B', 0.9);
     al.forEach((ln, j) => { if (j === 0 && ln.startsWith('تنبيه:')) { font(9, 700); const w0 = ctx.measureText('تنبيه:').width; txt('تنبيه:', R - 12, y + 16 + j * 14, 9, 700, '#7A4D00'); txt(ln.slice(6), R - 12 - w0, y + 16 + j * 14, 9, 400, '#5A3B00'); } else txt(ln, R - 12, y + 16 + j * 14, 9, 400, '#5A3B00'); });
     y += ah + 14; } else y += 6;
   // 4) two charts side by side
-  const cgap = 12, bwc = (CW - cgap) / 2, bhc = 150;
-  D.charts.forEach((c, i) => {
+  const cgap = 12, bwc = (CW - cgap) / 2, charts = (D.charts || []).filter(c => c && c.items && c.items.length), bhc = charts.some(c => c.kind === 'scale' && c.items.length > 3) ? 168 : 150;
+  charts.forEach((c, i) => {
     const x = R - (i + 1) * bwc - i * cgap; rr(x, y, bwc, bhc, 9, '#fff', '#D6D6DE', 0.9);
     txt(c.title, x + bwc - 14, y + 22, 10.5, 700, '#111', 'right', bwc - 28); if (c.sub) txt(c.sub, x + bwc - 14, y + 36, 7.6, 400, '#6A6A76');
     if (c.kind === 'scale') {
-      const lx = x + bwc - 14, tx1 = x + bwc - 64, tx0 = x + 14, tw2 = tx1 - tx0, bh2 = 17;
-      c.items.forEach((it, j) => { const by = y + 48 + j * 25; txt(it.l, lx, by + 12.5, 9.5, 700, '#16161A'); rr(tx0, by, tw2, bh2, 3, '#E2E3E8'); const fw = tw2 * Math.max(0, Math.min(100, it.v)) / 100; rr(tx1 - fw, by, fw, bh2, 3, it.c); txt(String(it.v), tx1 - fw + 6 + 14, by + 12.5, 9.5, 700, '#fff', 'right'); });
-      const ay = y + 48 + c.items.length * 25 + 10; [['0', tx1], ['50', tx0 + tw2 / 2], ['100', tx0]].forEach(([t, ax]) => txt(t, ax, ay, 8, 400, '#55555F', 'center'));
+      const lx = x + bwc - 14, tx1 = x + bwc - 64, tx0 = x + 14, tw2 = tx1 - tx0, bh2 = c.items.length > 3 ? 15 : 17, stp = c.items.length > 3 ? 22 : 25;
+      const lo = c.lo ?? 0, hi = c.hi ?? 100, fmtA = c.fmt || ((v) => String(Math.round(v * 10) / 10));
+      c.items.slice(0, 4).forEach((it, j) => { const by = y + 48 + j * stp; txt(it.l, lx, by + bh2 - 4, 9.5, 700, '#16161A', 'right', 46); rr(tx0, by, tw2, bh2, 3, '#E2E3E8'); const fw = Math.max(2, tw2 * Math.max(0, Math.min(1, (it.v - lo) / ((hi - lo) || 1))));
+        rr(tx1 - fw, by, fw, bh2, 3, it.c); const lab = it.t != null ? String(it.t) : String(it.v); font(9.5, 700); const lw = ctx.measureText(lab).width;
+        if (fw > lw + 12) txt(lab, tx1 - fw + 6 + lw, by + bh2 - 4, 9.5, 700, '#fff', 'right'); else txt(lab, tx1 - fw - 4, by + bh2 - 4, 9.5, 700, '#16161A', 'right'); });
+      const ay = y + 48 + Math.min(4, c.items.length) * stp + 8; [[fmtA(lo), tx1], [fmtA((lo + hi) / 2), tx0 + tw2 / 2], [fmtA(hi), tx0]].forEach(([t, ax]) => txt(t, ax, ay, 8, 400, '#55555F', 'center'));
+      if (c.note) txt(c.note, lx, y + bhc - 8, 7.4, 400, '#6A6A76', 'right', bwc - 28);
     } else {
       const lx = x + bwc - 14, tx0 = x + 14, tw2 = bwc - 28;
-      c.items.forEach((it, j) => { const by = y + 42 + j * 23; txt(it.l, lx, by + 9, 9.5, 700, '#16161A', 'right', bwc - 70); txt(it.v + '%', tx0, by + 9, 9, 700, '#16161A', 'left'); rr(tx0, by + 14, tw2, 4, 2, '#E2E3E8'); rr(tx0 + tw2 - tw2 * it.v / 100, by + 14, tw2 * it.v / 100, 4, 2, it.c); });
+      c.items.slice(0, 4).forEach((it, j) => { const by = y + 42 + j * 23, v = Math.max(0, Math.min(100, it.v)); txt(it.l, lx, by + 9, 9.5, 700, '#16161A', 'right', bwc - 80); txt(it.t != null ? String(it.t) : it.v + '%', tx0, by + 9, 9, 700, '#16161A', 'left'); rr(tx0, by + 14, tw2, 4, 2, '#E2E3E8'); rr(tx0 + tw2 - tw2 * v / 100, by + 14, Math.max(1, tw2 * v / 100), 4, 2, it.c); });
       if (c.note) txt(c.note, lx, y + bhc - 10, 7.6, 400, '#6A6A76', 'right', bwc - 28);
     }
   });
-  y += bhc + 18;
+  if (charts.length) y += bhc + 18;
   // 5) solutions table — the recommended one highlighted
-  head('الحل الموصى به والبدائل');
-  const S2 = D.solutions, ws = [0.06, 0.40, 0.12, 0.11, 0.15, 0.16].map(f => f * CW), xs = []; { let x = R; ws.forEach(w => { xs.push(x); x -= w; }); }
+  if (!D.solutions || !D.solutions.rows.length) return y;
+  head(D.solTitle || 'الحل الموصى به والبدائل');
+  const S2 = D.solutions, ws = (S2.ws || [0.06, 0.40, 0.12, 0.11, 0.15, 0.16]).map(f => f * CW), xs = []; { let x = R; ws.forEach(w => { xs.push(x); x -= w; }); }
   rr(L, y, CW, 22, 0, '#16161A'); S2.cols.forEach((c, i) => txt(c, xs[i] - (i < 2 ? 8 : ws[i] / 2), y + 15, 9, 700, '#fff', i < 2 ? 'right' : 'center')); y += 22;
   S2.rows.forEach((r, ri) => {
     const h = r.rec ? 38 : 26; ctx.fillStyle = r.rec ? '#FFF1CF' : ri % 2 ? '#FFFFFF' : '#FAFAFB'; ctx.fillRect(L, y, CW, h);
     ctx.fillStyle = '#E2E2E8'; ctx.fillRect(L, y + h - 0.6, CW, 0.6);
     r.cells.forEach((v, i) => txt(String(v), xs[i] - (i < 2 ? 8 : ws[i] / 2), y + (r.rec && i === 1 ? 14 : h / 2 + 4), i === 1 ? 9.5 : 9.5, r.rec || i === 1 ? 700 : 400, '#16161A', i < 2 ? 'right' : 'center', i === 1 ? ws[1] - 14 : 0));
-    if (r.rec) { font(7.5, 700); const pw = ctx.measureText('موصى به').width + 12; rr(xs[1] - 8 - pw, y + 20, pw, 13, 3, '#B0122E'); txt('موصى به', xs[1] - 14, y + 29.5, 7.5, 700, '#fff'); }
+    if (r.rec) { const rl = S2.recLabel || 'موصى به'; font(7.5, 700); const pw = ctx.measureText(rl).width + 12; rr(xs[1] - 8 - pw, y + 20, pw, 13, 3, '#B0122E'); txt(rl, xs[1] - 14, y + 29.5, 7.5, 700, '#fff'); }
     if (r.chosen && !r.rec) txt('· المختار', xs[1] - 8, y + h - 5, 7, 700, red);
     y += h;
   });
