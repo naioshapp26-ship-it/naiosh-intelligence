@@ -10267,6 +10267,111 @@ rdSealedReport = function (ref, code, fmt) {
   return _rdSealedAi(ref, code, fmt);
 };
 </script>
+<style>
+.rv-ov{position:fixed;inset:0;z-index:9000;background:#000c;display:flex;flex-direction:column}
+.rv-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:var(--raised);border-bottom:1px solid var(--line2)}
+.rv-bar b{font-size:15px;flex:1;min-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-body{flex:1;overflow:auto;padding:18px 16px 40px;display:flex;flex-direction:column;align-items:center;gap:16px;background:#2a2a30}
+.rv-page{width:min(820px,100%);background:#fff;border-radius:4px;box-shadow:0 6px 30px #0008;display:block}
+.rv-pg{color:#bbb;font-size:12px;margin-top:-10px}
+.rv-frame{width:min(900px,100%);flex:1;min-height:70vh;border:0;border-radius:6px;background:#fff}
+.rv-wait{color:#ddd;font-size:15px;margin-top:20vh;display:flex;flex-direction:column;align-items:center;gap:12px}
+@media (max-width:640px){.rv-bar{padding:8px 10px}.rv-bar .btn{flex:1;justify-content:center}.rv-bar b{flex-basis:100%}.rv-body{padding:10px 6px 30px}}
+</style>
+<script data-app="">
+/* ================= «عرض التقرير» — review a report before exporting it (Dr. Adnan, Nov 2026) =================
+   A «عرض التقرير» button sits before every report export (engine reports, consultation reports, analysis results, legal final
+   report, the client's sealed report in «طلباتي وتقاريري»). It runs the SAME export in preview mode: the PDF is built exactly as
+   it would be saved, but nothing is saved, archived or logged — its pages are shown on screen, with «تصدير PDF» / «Excel»
+   inside the preview. */
+Object.assign(P, { eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6z' });
+// the export buttons that get a preview, and their Excel twin
+const RV_TARGETS = [
+  ['[data-act="eng-pdf"]', 'eng-pdf', 'eng-xlsx'],
+  ['[data-act="rep-pdf"]', 'rep-pdf', 'rep-xlsx'],
+  ['[data-act="an-pdf"]', 'an-pdf', 'an-xlsx'],
+  ['[data-act="lg-final"][data-k="pdf"]', 'lg-final', 'lg-final'],
+  ['[data-act="rd-export"]', 'rd-export', 'rd-export']
+];
+const RV = { capture: false, pages: null, blob: null, done: null, url: null, open: null };
+const _rvPdf = pdfFromCanvases;
+pdfFromCanvases = function (canvases, title) { if (RV.capture) RV.pages = canvases.map(c => c.toDataURL('image/jpeg', 0.86)); return _rvPdf(canvases, title); };
+const _rvBuild = buildPdf;
+buildPdf = function (rep) { if (RV.capture && rep && rep.title) RV.title = rep.title; return _rvBuild(RV.capture ? { ...rep, noArchive: true } : rep); };   // a preview is never archived in «تقاريري»
+const _rvSave = saveFile;
+saveFile = function (name, blob) { if (RV.capture) { RV.blob = blob; RV.done && RV.done(); return Promise.resolve(); } return _rvSave(name, blob); };
+const _rvSaveAs = rdSaveAs;
+rdSaveAs = function (name, blob, fmt) { if (RV.capture) { RV.blob = blob; RV.done && RV.done(); return Promise.resolve(); } return _rvSaveAs(name, blob, fmt); };
+if (typeof log === 'function') { const _rvLog = log; log = function () { if (RV.capture) return; return _rvLog.apply(this, arguments); }; }   // no «صدّر …» entry for a preview
+
+// the same handler chain the buttons use (10_views_c_boot)
+const rvDispatch = (act, k) => analyticsHandle(act, k, null) || engine3Handle(act, k, null) || engine2Handle(act, k, null) || engineHandle(act, k, null) || exportHandle(act, k) || diaHandle(act, k) || requestHandle(act, k, null);
+function rvInject() {
+  for (const [sel, act] of RV_TARGETS) document.querySelectorAll(sel).forEach(b => {
+    if (b.previousElementSibling && b.previousElementSibling.dataset && b.previousElementSibling.dataset.act === 'rv-open') return;
+    const small = /\bsm\b/.test(b.className), v = document.createElement('button');
+    v.type = 'button'; v.className = 'btn' + (small ? ' sm' : ''); v.dataset.act = 'rv-open'; v.dataset.k = act + '|' + (b.dataset.k || ''); v.title = 'عرض التقرير قبل تصديره';
+    v.innerHTML = ic('eye', small ? 14 : 16) + 'عرض التقرير'; b.parentNode.insertBefore(v, b);
+  });
+}
+// `render` is (re)defined by later files, so watch the page instead: after any redraw, add the missing preview buttons
+let RV_Q = 0;
+new MutationObserver(() => { if (RV_Q) return; RV_Q = requestAnimationFrame(() => { RV_Q = 0; try { rvInject(); } catch (e) {} }); }).observe(document.documentElement, { childList: true, subtree: true });
+
+function rvShow(html) {
+  let ov = document.getElementById('rv-ov');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'rv-ov'; ov.className = 'rv-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'عرض التقرير'); document.body.appendChild(ov); document.body.style.overflow = 'hidden'; }
+  ov.innerHTML = html;
+}
+function rvClose() { const ov = document.getElementById('rv-ov'); if (ov) ov.remove(); document.body.style.overflow = ''; if (RV.url) { URL.revokeObjectURL(RV.url); RV.url = null; } (RV.urls || []).forEach(x => URL.revokeObjectURL(x)); RV.urls = null; RV.open = null; }
+const rvBar = (title, ready) => `<div class="rv-bar"><b>${ic('eye', 16)} عرض التقرير — ${esc(title)}</b>${ready ? `<button type="button" class="btn primary" data-act="rv-export" data-k="pdf">${ic('reports', 16)}تصدير PDF</button><button type="button" class="btn" data-act="rv-export" data-k="xlsx">${ic('chart', 16)}Excel</button>` : ''}<button type="button" class="btn" data-act="rv-close">إغلاق ✕</button></div>`;
+
+// a NAIOSH PDF holds one JPEG per page (pdfFromCanvases): read them back so a stored report (the client's sealed
+// report from the server) previews as pages on every device — phones do not show PDFs inside a page reliably
+async function rvPdfPages(blob) {
+  try {
+    const u = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 65536) s += String.fromCharCode.apply(null, u.subarray(i, i + 65536));
+    const rx = /\/Filter \/DCTDecode \/Length (\d+) >>\nstream\n/g, out = []; let m;
+    while ((m = rx.exec(s))) { const a = m.index + m[0].length, n = +m[1]; if (u[a] !== 0xFF || u[a + 1] !== 0xD8) continue; out.push(URL.createObjectURL(new Blob([u.slice(a, a + n)], { type: 'image/jpeg' }))); rx.lastIndex = a + n; }
+    return out.length ? out : null;
+  } catch (e) { return null; }
+}
+async function rvOpen(act, k, title) {
+  RV.open = { act, k, title }; rvShow(rvBar(title, false) + `<div class="rv-body"><div class="rv-wait"><span class="spin" aria-hidden="true"></span>جارٍ إعداد التقرير للعرض…</div></div>`);
+  RV.capture = true; RV.pages = null; RV.blob = null; RV.title = ''; RV.urls = null;
+  const saved = new Promise(res => { RV.done = res; }), fmt0 = S.mrFmt;
+  if (act === 'rd-export') S.mrFmt = 'pdf';
+  // issuing the legal report bumps its version and logs it — a preview must leave the case exactly as it was
+  let lgSnap = null; if (act === 'lg-final' && typeof lgModel === 'function') { try { const c = lgModel().c; lgSnap = { c, ver: c.ver, tx: c.tx.length }; } catch (e) {} }
+  try {
+    rvDispatch(act, act === 'lg-final' ? 'pdf' : k);
+    await Promise.race([saved, new Promise(res => setTimeout(res, 60000))]);
+  } catch (e) { toast(e.message); }
+  RV.capture = false; RV.done = null; if (act === 'rd-export') S.mrFmt = fmt0;
+  if (lgSnap) { lgSnap.c.ver = lgSnap.ver; lgSnap.c.tx.length = lgSnap.tx; save(); render(); }
+  if (!RV.open) return;   // closed while it was being prepared
+  if (!RV.pages && !RV.blob) { rvShow(rvBar(title, false) + `<div class="rv-body"><div class="rv-wait">تعذّر إعداد العرض — جرّب «تصدير PDF» مباشرة.</div></div>`); return; }
+  if (!RV.pages && RV.blob) { RV.pages = await rvPdfPages(RV.blob); if (RV.pages) RV.urls = RV.pages.slice(); }
+  let body;
+  if (RV.pages) body = RV.pages.map((src, i) => `<img class="rv-page" src="${src}" alt="صفحة ${i + 1} من ${RV.pages.length}"><span class="rv-pg">${i + 1} / ${RV.pages.length}</span>`).join('');
+  else { RV.url = URL.createObjectURL(RV.blob); body = `<iframe class="rv-frame" src="${RV.url}" title="التقرير"></iframe><a class="btn sm" href="${RV.url}" target="_blank" rel="noopener">فتح التقرير في نافذة جديدة</a>`; }
+  if (RV.title) RV.open.title = RV.title; rvShow(rvBar(RV.open.title, true) + `<div class="rv-body">${body}</div>`);
+}
+const RV_TITLES = { 'eng-pdf': 'تقرير المحرك', 'rep-pdf': 'تقرير الاستشارة', 'an-pdf': 'نتائج التحليل', 'lg-final': 'التقرير القانوني النهائي', 'rd-export': 'التقرير الموثّق' };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('rv-ov')) rvClose(); });
+const _rvH = analyticsHandle;
+analyticsHandle = function (act, k, el) {
+  if (act === 'rv-open') { const i = String(k).indexOf('|'), a = k.slice(0, i), kk = k.slice(i + 1); const t = (typeof REPORT_TYPES !== 'undefined' && a === 'rep-pdf' && (REPORT_TYPES.find(x => x.code === kk) || {}).name) || RV_TITLES[a] || 'التقرير'; rvOpen(a, kk, t); return true; }
+  if (act === 'rv-close') { rvClose(); return true; }
+  if (act === 'rv-export' && RV.open) {
+    const { act: a, k: kk } = RV.open, tw = RV_TARGETS.find(x => x[1] === a);
+    rvClose();   // the real export runs as usual (log, archive in «تقاريري», legal version)
+    if (a === 'rd-export') { const f = S.mrFmt; S.mrFmt = k; rvDispatch(a, kk); S.mrFmt = f; return true; }
+    rvDispatch(k === 'xlsx' ? tw[2] : a, a === 'lg-final' ? k : kk); return true;
+  }
+  return _rvH(act, k, el);
+};
+</script>
 <script data-app="">
 /* ================= Server mode (active only when served by the NAIOSH backend) =================
    Sign-in, shared settings, per-user progress, real uploads, decision ledger and audit trail. */
