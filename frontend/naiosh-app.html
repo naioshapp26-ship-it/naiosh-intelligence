@@ -10725,8 +10725,8 @@ function installServerOverrides() {
   // navigation entries for server features
   const last = NAV[NAV.length - 1];
   if (svCan('requests.viewAll')) last.items.splice(0, 0, ['inbox', 'صندوق طلبات التحليل', '']);
-  if (svCan('users.manage')) last.items.splice(svCan('requests.viewAll') ? 1 : 0, 0, ['users', 'المستخدمون والصلاحيات', '']);
-  Object.assign(TITLES, { inbox: ['DAR · كل الطلبات ومرفقاتها', 'صندوق طلبات التحليل'], users: ['الأدوار · الصلاحيات · الحسابات', 'المستخدمون والصلاحيات'], account: ['الحساب والأمان', 'حسابي'] });
+  if (svCan('users.manage')) last.items.splice(svCan('requests.viewAll') ? 1 : 0, 0, ['users', 'الأعضاء والصلاحيات', '']);
+  Object.assign(TITLES, { inbox: ['DAR · كل الطلبات ومرفقاتها', 'صندوق طلبات التحليل'], users: ['الأعضاء · الأدوار · الصلاحيات', 'الأعضاء والصلاحيات'], account: ['الحساب والأمان', 'حسابي'] });
   Object.assign(P, { inbox: 'M3 13l3-8h12l3 8v6H3z M3 13h5l1.5 2.5h5L16 13h5', users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1 M16 3.5a4 4 0 0 1 0 7.5 M22 21v-1a6 6 0 0 0-4-5.6', account: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9z M4 21a8 8 0 0 1 16 0' });
   VIEWS.inbox = svInboxView; VIEWS.users = svUsersView; VIEWS.account = svAccountView;
 
@@ -10826,6 +10826,386 @@ a.list-btn{text-decoration:none;color:inherit}
 .sv-who:hover{background:rgba(255,255,255,.04)}
 @media (max-width:900px){#sv-inbox-grid,#sv-users-grid{grid-template-columns:minmax(0,1fr)!important}}
 </style>
+<style>
+.mb-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mb-bar input,.mb-bar select{min-height:42px;background:var(--bg);border:1px solid var(--line2);border-radius:10px;color:var(--fg);padding:0 12px;font:inherit;font-size:13.5px}
+.mb-bar input{flex:1;min-width:200px}
+.mb-av{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;background:var(--yellowbg);color:var(--yellow);font-weight:800;font-size:14px;flex:0 0 auto}
+.mb-who{display:flex;gap:10px;align-items:center;min-width:180px}
+.mb-who .stack{gap:1px;min-width:0}
+.mb-who b{font-size:13.5px}
+.mb-role{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--raised);border:1px solid var(--line2);white-space:nowrap}
+.mb-role.adm{background:var(--yellowbg);border-color:var(--yellow);color:var(--yellow)}
+.mb-acts{display:flex;gap:6px;flex-wrap:nowrap}
+.mb-acts .btn.del{color:var(--redsoft)}
+.mb-ov{position:fixed;inset:0;z-index:8000;background:#000b;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:5vh 12px 30px}
+.mb-dlg{width:min(640px,100%);background:var(--bg);border:1px solid var(--line2);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px #000a}
+.mb-dlg .lbl{font-size:12.5px}
+.mb-dlg input,.mb-dlg select,.mb-dlg textarea{min-height:44px;background:var(--raised);border:1px solid var(--line2);border-radius:10px;color:var(--fg);padding:0 12px;font:inherit;font-size:14px;width:100%}
+.mb-dlg textarea{min-height:70px;padding:10px 12px;resize:vertical}
+.mb-g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mb-err{color:#FF6B81;font-size:12.5px;min-height:16px}
+.mb-ev{display:flex;gap:10px;font-size:12.5px;padding:7px 0;border-bottom:1px solid var(--line)}
+.mb-ev:last-child{border-bottom:0}
+.mb-ev time{color:var(--faint);white-space:nowrap;font-size:11.5px;min-width:96px}
+.mb-roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.mb-rc{text-align:right;border:1px solid var(--line2);background:var(--raised);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;color:var(--fg);font:inherit}
+.mb-rc[aria-pressed="true"]{border-color:var(--yellow);background:var(--yellowbg)}
+.mb-rc b{font-size:14px}
+.mb-rc span{font-size:11.5px;color:var(--soft)}
+.mb-pg{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.mb-pg>b{font-size:12px;color:var(--soft)}
+.mb-ck{display:flex;gap:10px;align-items:center;font-size:13.5px;min-height:36px;cursor:pointer}
+.mb-ck input{width:18px;height:18px;accent-color:var(--yellow);flex:0 0 auto}
+.mb-ck.dis{opacity:.6;cursor:default}
+.mb-mx th,.mb-mx td{text-align:center;font-size:12px;white-space:nowrap}
+.mb-mx td:first-child,.mb-mx th:first-child{text-align:right;white-space:normal;min-width:180px}
+.mb-yes{color:var(--greenfg);font-weight:800}
+.mb-no{color:var(--faint)}
+@media (max-width:640px){.mb-g2{grid-template-columns:1fr}.mb-dlg{padding:16px}.mb-bar .btn{flex:1;justify-content:center}}
+</style>
+<script data-app="">
+/* ================= الأعضاء والصلاحيات — members registry + roles & permissions (Nov 2026) =================
+   One admin page with two tabs:
+   • سجل الأعضاء — every account: search / filter by role and status, add, edit (name, email, organisation, role, notes),
+     suspend / reactivate, issue a temporary password, delete (a member with history is archived so their requests and the
+     audit chain stay intact), export to Excel / PDF, and each member's file with what they did.
+   • الأدوار والصلاحيات — what each role may do, as checkboxes; the super admin edits a role's permissions, adds custom roles,
+     resets a built-in role to its defaults, and sees the whole permission matrix. «مدير النظام» always has everything.
+   On the live site everything goes through /api/users and /api/roles (audited). In the demo it is kept in this browser. */
+Object.assign(P, {
+  users: P.users || 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1 M16 3.5a4 4 0 0 1 0 7.5 M22 21v-1a6 6 0 0 0-4-5.6',
+  shield: P.shield || 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4',
+  pen: P.pen || 'M4 20h4L19 9l-4-4L4 16z M14 6l4 4'
+});
+TITLES.users = ['الأعضاء · الأدوار · الصلاحيات', 'الأعضاء والصلاحيات'];
+if (typeof FD_NOT_AXIS !== 'undefined' && !FD_NOT_AXIS.includes('users')) FD_NOT_AXIS.push('users');
+// the demo has no server menu entry: add one next to «حالة النظام» (the live site adds its own for users.manage)
+if (!window.NAIOSH_SERVER) (function () { const g = NAV.find(x => x.items.some(([id]) => id === 'system')) || NAV[NAV.length - 1]; if (!g.items.some(([id]) => id === 'users')) g.items.splice(g.items.findIndex(([id]) => id === 'system') + 1, 0, ['users', 'الأعضاء والصلاحيات', 'USR']); })();
+// and a top-menu entry for whoever manages members
+if (typeof RD_TOP !== 'undefined' && !RD_TOP.some(([id]) => id === 'users')) RD_TOP.splice(RD_TOP.findIndex(([id]) => id === 'feed') + 1, 0, ['users', 'الأعضاء والصلاحيات', null, null, 'users']);
+const mbCanManage = () => !rdGuest() && (window.NAIOSH_SERVER ? (typeof svCan === 'function' && svCan('users.manage')) : (typeof rdIsAdmin !== 'function' || rdIsAdmin()));
+if (typeof renderTop === 'function') { const _mbTop = renderTop; renderTop = function () { _mbTop.apply(this, arguments); if (!mbCanManage()) document.querySelectorAll('#top [data-go="users"]').forEach(b => b.remove()); }; }
+
+const MB_PERMS = [
+  ['requests.viewAll', 'عرض كل طلبات التحليل', 'الطلبات'], ['requests.manage', 'إدارة الطلبات وتحديث حالتها', 'الطلبات'],
+  ['decisions.create', 'اعتماد القرارات', 'القرارات'], ['decisions.viewAll', 'عرض كل القرارات', 'القرارات'],
+  ['audit.view', 'عرض سجل التدقيق', 'الحوكمة'], ['audit.verify', 'التحقق من سلامة السجل', 'الحوكمة'],
+  ['experts.work', 'العمل كخبير على الطلبات المسندة', 'الخبراء'],
+  ['users.manage', 'إدارة الأعضاء: إضافة وتعديل وإيقاف', 'الإدارة'], ['config.edit', 'إعدادات النظام والتغذية والذكاء الاصطناعي', 'الإدارة']
+];
+const MB_DEFAULTS = {
+  admin: ['مدير النظام', ['*']], executive: ['صاحب قرار', ['requests.viewAll', 'audit.view', 'decisions.create', 'decisions.viewAll']],
+  manager: ['مدير قطاع', ['requests.viewAll', 'decisions.create', 'decisions.viewAll']], analyst: ['محلل بيانات', ['requests.viewAll', 'requests.manage']],
+  consultant: ['مستشار', ['requests.viewAll', 'requests.manage']], governance: ['حوكمة البيانات', ['requests.viewAll', 'audit.view', 'audit.verify']],
+  auditor: ['مدقق', ['requests.viewAll', 'audit.view', 'audit.verify', 'decisions.viewAll']], expert: ['خبير نايوش', ['experts.work']],
+  expert_pending: ['خبير — بانتظار الاعتماد', []], client: ['عميل', []]
+};
+const MB_ROLE_DESC = { admin: 'كل الصلاحيات — السوبر أدمن', executive: 'يعتمد القرارات ويطّلع على التدقيق', manager: 'يتابع طلبات قطاعه ويعتمد قراراته', analyst: 'يعالج طلبات التحليل', consultant: 'يعالج طلبات الاستشارة', governance: 'يراقب جودة وسلامة البيانات', auditor: 'يراجع ويتحقق من السجل', expert: 'يعمل على طلبات «استعن بخبير» المسندة إليه', expert_pending: 'تقدّم كخبير وينتظر الاعتماد', client: 'يقدّم الطلبات ويستلم تقاريره' };
+
+/* ---------- demo store (this browser only) ---------- */
+const MB_KEY = 'naiosh-members-v1';
+const mbIso = (d) => new Date(Date.now() - d * 864e5).toISOString();
+function mbSeed() {
+  const U = (id, name, email, role, o = {}) => ({ id, name, email, role, active: true, mustChange: false, createdAt: mbIso(o.c ?? 60), lastLogin: o.l === null ? null : mbIso(o.l ?? 1), org: o.org || '', notes: '', phone: '', requests: o.r || 0, ...o.x });
+  return { next: 20, roles: {}, events: [], users: [
+    U(1, 'د. عدنان', 'adnan@naiosh.com', 'admin', { c: 400, l: 0, org: 'نايوش للتحليل', r: 4 }),
+    U(2, 'لمى', 'lama@naiosh.com', 'admin', { c: 300, l: 0, org: 'نايوش للتحليل' }),
+    U(3, 'سارة الخطيب', 'sara@example.com', 'analyst', { c: 120, l: 2, org: 'نايوش للتحليل', r: 1 }),
+    U(4, 'محمد العلي', 'mohammad@example.com', 'consultant', { c: 90, l: 5, org: 'نايوش للتحليل' }),
+    U(5, 'هند يوسف', 'hind@example.com', 'executive', { c: 200, l: 3, org: 'مجموعة الأفق' }),
+    U(6, 'خالد منصور', 'khaled@example.com', 'expert', { c: 45, l: 6, org: 'خبير مستقل' }),
+    U(7, 'شركة الريان التجارية', 'info@alrayan.example', 'client', { c: 30, l: 1, org: 'الريان التجارية', r: 3 }),
+    U(8, 'ريم سعيد', 'reem@example.com', 'client', { c: 12, l: null, x: { mustChange: true } }),
+    U(9, 'عمر حداد', 'omar@example.com', 'client', { c: 70, l: 40, x: { active: false } }),
+    U(10, 'نور الدين', 'nour@example.com', 'auditor', { c: 150, l: 9, org: 'التدقيق الداخلي' })
+  ] };
+}
+let MB_DB = null;
+function mbDb() { if (MB_DB) return MB_DB; try { MB_DB = JSON.parse(localStorage.getItem(MB_KEY)); } catch (e) {} if (!MB_DB || !Array.isArray(MB_DB.users)) MB_DB = mbSeed(); return MB_DB; }
+function mbStore() { try { localStorage.setItem(MB_KEY, JSON.stringify(MB_DB)); } catch (e) {} }
+function mbLocalRoles() {
+  const ov = mbDb().roles || {}, out = {};
+  for (const [k, [label, perms]] of Object.entries(MB_DEFAULTS)) { const o = k === 'admin' ? null : ov[k]; out[k] = { label: (o && o.label) || label, perms: (o && o.perms) || perms.slice(), desc: o && o.desc != null ? o.desc : '', builtin: true }; }
+  for (const [k, o] of Object.entries(ov)) if (!MB_DEFAULTS[k] && o && o.label) out[k] = { label: o.label, perms: o.perms || [], desc: o.desc || '', builtin: false };
+  return out;
+}
+function mbEv(uid, action, detail) { const d = mbDb(); d.events.unshift({ uid, at: new Date().toISOString(), action, detail, by: 'د. عدنان' }); d.events.length = Math.min(d.events.length, 400); if (typeof log === 'function') log('د. عدنان', detail); }
+const mbErr = (m, errors) => { const e = new Error(m); if (errors) e.errors = errors; return e; };
+const MB_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const mbLocal = {
+  users() { const R = mbLocalRoles(); return { users: mbDb().users.map(u => ({ ...u, roleLabel: (R[u.role] || {}).label || u.role })), roles: Object.fromEntries(Object.entries(R).map(([k, v]) => [k, v.label])), canRoles: true }; },
+  create(b) {
+    const d = mbDb(), R = mbLocalRoles(), e = {}, email = String(b.email || '').trim().toLowerCase();
+    if (!String(b.name || '').trim()) e.name = 'أدخل الاسم.'; if (!MB_EMAIL.test(email)) e.email = 'البريد الإلكتروني غير صحيح.';
+    if (!R[b.role]) e.role = 'اختر الدور.'; if (!/^(?=.*[A-Za-z؀-ۿ])(?=.*\d).{10,}$/.test(b.password || '')) e.password = 'كلمة المرور 10 أحرف على الأقل وتجمع حروفًا وأرقامًا.';
+    if (!e.email && d.users.some(u => u.email === email)) e.email = 'هذا البريد مسجّل مسبقًا.';
+    if (Object.keys(e).length) throw mbErr('تحقق من الحقول.', e);
+    const u = { id: d.next++, name: b.name.trim(), email, role: b.role, active: true, mustChange: true, createdAt: new Date().toISOString(), lastLogin: null, org: (b.org || '').trim(), notes: (b.notes || '').trim(), phone: '', requests: 0 };
+    d.users.push(u); mbEv(u.id, 'user.create', `أضاف العضو ${u.name} (${R[u.role].label})`); mbStore(); return { user: u };
+  },
+  patch(id, b) {
+    const d = mbDb(), R = mbLocalRoles(), u = d.users.find(x => x.id === id); if (!u) throw mbErr('العضو غير موجود.');
+    const admins = (ex) => d.users.filter(x => x.role === 'admin' && x.active && x.id !== ex).length, ch = [];
+    if (b.name !== undefined) { if (!String(b.name).trim()) throw mbErr('الاسم مطلوب.'); if (b.name.trim() !== u.name) { u.name = b.name.trim(); ch.push('الاسم'); } }
+    if (b.email !== undefined) { const e = String(b.email).trim().toLowerCase(); if (!MB_EMAIL.test(e)) throw mbErr('البريد الإلكتروني غير صحيح.'); if (e !== u.email) { if (d.users.some(x => x.email === e && x.id !== id)) throw mbErr('هذا البريد مسجّل مسبقًا.'); u.email = e; ch.push('البريد'); } }
+    if (b.org !== undefined && b.org.trim() !== u.org) { u.org = b.org.trim(); ch.push('الجهة'); }
+    if (b.notes !== undefined && b.notes.trim() !== u.notes) { u.notes = b.notes.trim(); ch.push('الملاحظات'); }
+    if (b.role !== undefined && b.role !== u.role) { if (!R[b.role]) throw mbErr('دور غير معروف.'); if (u.role === 'admin' && !admins(id)) throw mbErr('لا يمكن إزالة صلاحية آخر مدير نظام.'); u.role = b.role; ch.push('الدور → ' + R[b.role].label); }
+    if (b.active !== undefined && !!b.active !== u.active) { if (!b.active && id === 1) throw mbErr('لا يمكنك إيقاف حسابك.'); if (!b.active && u.role === 'admin' && !admins(id)) throw mbErr('لا يمكن إيقاف آخر مدير نظام.'); u.active = !!b.active; ch.push(u.active ? 'تفعيل' : 'إيقاف'); }
+    if (b.password !== undefined) { if (!/^(?=.*[A-Za-z؀-ۿ])(?=.*\d).{10,}$/.test(b.password)) throw mbErr('كلمة المرور 10 أحرف على الأقل وتجمع حروفًا وأرقامًا.'); u.mustChange = true; ch.push('إعادة تعيين كلمة المرور'); }
+    if (ch.length) mbEv(id, 'user.update', `${u.name}: ${ch.join('، ')}`); mbStore(); return { user: u };
+  },
+  del(id) {
+    const d = mbDb(), u = d.users.find(x => x.id === id); if (!u) throw mbErr('العضو غير موجود.');
+    if (id === 1) throw mbErr('لا يمكنك حذف حسابك.'); if (u.role === 'admin' && !d.users.some(x => x.role === 'admin' && x.active && x.id !== id)) throw mbErr('لا يمكن حذف آخر مدير نظام.');
+    d.users = d.users.filter(x => x.id !== id); mbEv(id, 'user.delete', `حذف العضو ${u.name}`); mbStore(); return { ok: true, mode: u.requests ? 'archived' : 'removed' };
+  },
+  activity(id) {
+    const d = mbDb(), u = d.users.find(x => x.id === id); if (!u) throw mbErr('العضو غير موجود.');
+    const own = d.events.filter(e => e.uid === id).map(e => ({ at: e.at, action: e.action, detail: e.detail + ' — بواسطة ' + e.by, kind: 'user' }));
+    if (u.lastLogin) own.push({ at: u.lastLogin, action: 'login', detail: 'تسجيل دخول', kind: 'security' });
+    own.push({ at: u.createdAt, action: 'user.create', detail: 'أُنشئ الحساب', kind: 'user' });
+    return { user: u, counts: { requests: u.requests || 0, logins: u.lastLogin ? Math.max(1, Math.round((Date.now() - Date.parse(u.createdAt)) / 864e5 / 4)) : 0, events: own.length, sessions: u.active && u.lastLogin ? 1 : 0 }, events: own.sort((a, b) => b.at.localeCompare(a.at)) };
+  },
+  roles() {
+    const R = mbLocalRoles(), n = {}; mbDb().users.forEach(u => { n[u.role] = (n[u.role] || 0) + 1; });
+    return { canEdit: true, perms: MB_PERMS.map(([key, label, group]) => ({ key, label, group })), roles: Object.entries(R).map(([key, v]) => ({ key, ...v, locked: key === 'admin', members: n[key] || 0, changed: v.builtin && key !== 'admin' && (v.label !== MB_DEFAULTS[key][0] || v.perms.slice().sort().join() !== MB_DEFAULTS[key][1].slice().sort().join()) })) };
+  },
+  roleSave(key, b) {
+    const d = mbDb(), R = mbLocalRoles(); if (key === 'admin') throw mbErr('دور مدير النظام يملك كل الصلاحيات ولا يُعدّل.');
+    if (b.label !== undefined && !String(b.label).trim()) throw mbErr('اسم الدور مطلوب.');
+    if (b.label && Object.entries(R).some(([k, x]) => k !== key && x.label === b.label.trim())) throw mbErr('يوجد دور بهذا الاسم.');
+    const o = d.roles[key] || (R[key].builtin ? {} : { label: R[key].label }); o.perms = b.perms; if (b.label) o.label = b.label.trim(); if (b.desc !== undefined) o.desc = b.desc; d.roles[key] = o;
+    mbEv(0, 'role.update', `عدّل الدور «${o.label || R[key].label}»`); mbStore(); return mbLocal.roles();
+  },
+  roleCreate(b) {
+    const d = mbDb(), R = mbLocalRoles(), label = String(b.label || '').trim(); if (!label) throw mbErr('أدخل اسم الدور.'); if (Object.values(R).some(x => x.label === label)) throw mbErr('يوجد دور بهذا الاسم.');
+    const key = 'c_' + Math.random().toString(36).slice(2, 8); d.roles[key] = { label, perms: b.perms || [], desc: b.desc || '' }; mbEv(0, 'role.create', `أنشأ الدور «${label}»`); mbStore(); return { key, ...mbLocal.roles() };
+  },
+  roleReset(key) { const d = mbDb(); delete d.roles[key]; mbEv(0, 'role.reset', `أعاد الدور «${MB_DEFAULTS[key][0]}» إلى صلاحياته الافتراضية`); mbStore(); return mbLocal.roles(); },
+  roleDel(key) {
+    const d = mbDb(), R = mbLocalRoles(); if (!R[key]) throw mbErr('الدور غير موجود.'); if (R[key].builtin) throw mbErr('الأدوار الأساسية لا تُحذف — يمكنك تعديل صلاحياتها.');
+    const n = d.users.filter(u => u.role === key).length; if (n) throw mbErr(`انقل الأعضاء (${n}) إلى دور آخر قبل حذف هذا الدور.`);
+    delete d.roles[key]; mbEv(0, 'role.delete', `حذف الدور «${R[key].label}»`); mbStore(); return mbLocal.roles();
+  }
+};
+async function mbApi(fn, a, b) {
+  if (!window.NAIOSH_SERVER) return mbLocal[fn](a, b);
+  switch (fn) {
+    case 'users': return api('GET', '/api/users');
+    case 'create': return api('POST', '/api/users', a);
+    case 'patch': return api('PATCH', '/api/users/' + a, b);
+    case 'del': return api('DELETE', '/api/users/' + a);
+    case 'activity': return api('GET', `/api/users/${a}/activity`);
+    case 'roles': return api('GET', '/api/roles');
+    case 'roleSave': return api('PUT', '/api/roles/' + encodeURIComponent(a), b);
+    case 'roleCreate': return api('POST', '/api/roles', a);
+    case 'roleReset': return api('POST', `/api/roles/${encodeURIComponent(a)}/reset`);
+    case 'roleDel': return api('DELETE', '/api/roles/' + encodeURIComponent(a));
+  }
+}
+
+/* ---------- state + loading ---------- */
+const MB = { tab: 'members', q: '', fRole: '', fStatus: '', users: null, labels: {}, canRoles: false, R: null, sel: null, draft: null, dlg: null, act: null, busy: false, err: '' };
+async function mbLoad(which) {
+  try {
+    if (which !== 'roles') { const d = await mbApi('users'); MB.users = d.users; MB.labels = d.roles || {}; MB.canRoles = !!d.canRoles; if (window.NAIOSH_SERVER && typeof SV !== 'undefined') { SV.users = d.users; ROLE_LABELS = d.roles; } }
+    if (which !== 'users') { MB.R = await mbApi('roles'); if (!MB.sel || !MB.R.roles.some(r => r.key === MB.sel)) { MB.sel = (MB.R.roles.find(r => r.key !== 'admin') || MB.R.roles[0]).key; MB.draft = null; } }
+    MB.err = '';
+  } catch (e) { MB.err = e.message; }
+  if (S.route === 'users') render();
+}
+const mbDate = (iso) => { if (!iso) return '—'; const d = new Date(iso); return isNaN(d) ? '—' : d.toLocaleDateString('ar', { year: 'numeric', month: 'short', day: 'numeric' }); };
+const mbDT = (iso) => { const d = new Date(iso); return isNaN(d) ? '—' : d.toLocaleString('ar', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+const mbInit = (n) => (String(n || '').replace(/^د\.\s*/, '').trim()[0] || '؟');
+const mbStatus = (u) => !u.active ? ['موقوف', 't-n'] : u.mustChange ? ['بانتظار أول دخول', 't-i'] : ['فعّال', 't-s'];
+function mbTempPass() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz', d = '23456789'; let s = ''; const r = new Uint32Array(12); crypto.getRandomValues(r); for (let i = 0; i < 12; i++) s += (i % 4 === 3 ? d : a)[r[i] % (i % 4 === 3 ? d.length : a.length)]; return s; }
+function mbFiltered() {
+  const q = MB.q.trim().toLowerCase();
+  return (MB.users || []).filter(u => (!MB.fRole || u.role === MB.fRole) && (!MB.fStatus || mbStatus(u)[0] === MB.fStatus) && (!q || [u.name, u.email, u.org, u.roleLabel].some(x => String(x || '').toLowerCase().includes(q))));
+}
+const mbMeId = () => window.NAIOSH_SERVER && typeof ME !== 'undefined' && ME ? ME.id : 1;
+const mbCanTouch = (u) => MB.canRoles || u.role !== 'admin';
+
+/* ---------- views ---------- */
+function mbRows() {
+  const L = mbFiltered();
+  if (!L.length) return `<tr><td colspan="8" class="faint" style="text-align:center;padding:22px;font-size:13px">لا يوجد أعضاء مطابقون للبحث.</td></tr>`;
+  return L.map(u => { const [st, tg] = mbStatus(u), me = u.id === mbMeId(), ok = mbCanTouch(u); return `<tr>
+    <td><div class="mb-who"><span class="mb-av" aria-hidden="true">${esc(mbInit(u.name))}</span><div class="stack"><b>${esc(u.name)}${me ? ' <span class="chip" style="font-size:10.5px">أنت</span>' : ''}</b>${u.org ? `<span class="faint" style="font-size:11.5px">${esc(u.org)}</span>` : ''}</div></div></td>
+    <td class="mono soft" style="font-size:12px" dir="ltr">${esc(u.email)}</td>
+    <td><span class="mb-role ${u.role === 'admin' ? 'adm' : ''}">${esc(u.roleLabel || MB.labels[u.role] || u.role)}</span></td>
+    <td><span class="tag ${tg}">${st}</span></td>
+    <td class="faint" style="font-size:12px">${mbDate(u.createdAt)}</td>
+    <td class="faint" style="font-size:12px">${u.lastLogin ? mbDate(u.lastLogin) : '—'}</td>
+    <td class="mono" style="font-size:12.5px;text-align:center">${u.requests || 0}</td>
+    <td><div class="mb-acts"><button type="button" class="btn sm" data-act="mb-open" data-k="${u.id}" title="ملف العضو وتعديله">${ic('pen', 14)}تعديل</button>${ok && !me ? `<button type="button" class="btn sm" data-act="mb-toggle" data-k="${u.id}">${u.active ? 'إيقاف' : 'تفعيل'}</button><button type="button" class="btn sm del" data-act="mb-del" data-k="${u.id}" aria-label="حذف ${esc(u.name)}">${ic('trash', 14)}حذف</button>` : ''}</div></td></tr>`; }).join('');
+}
+function mbMembersTab() {
+  const U = MB.users || [], c = (f) => U.filter(f).length, rl = Object.entries(MB.labels);
+  const statuses = ['فعّال', 'بانتظار أول دخول', 'موقوف'];
+  return `${anKpis([['إجمالي الأعضاء', String(U.length)], ['فعّال', String(c(u => u.active && !u.mustChange)), 'good'], ['بانتظار أول دخول', String(c(u => u.active && u.mustChange))], ['موقوف', String(c(u => !u.active)), c(u => !u.active) ? 'bad' : ''], ['الإدارة والفريق', String(c(u => !['client', 'expert', 'expert_pending'].includes(u.role)))], ['العملاء', String(c(u => u.role === 'client'))], ['الخبراء', String(c(u => u.role === 'expert'))]])}
+  <section class="card" style="gap:12px">
+    <div class="mb-bar">
+      <input type="search" id="mb-q" placeholder="ابحث بالاسم أو البريد أو الجهة…" value="${esc(MB.q)}" aria-label="بحث في الأعضاء">
+      <select id="mb-frole" aria-label="تصفية حسب الدور"><option value="">كل الأدوار</option>${rl.map(([k, l]) => `<option value="${k}" ${MB.fRole === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+      <select id="mb-fstatus" aria-label="تصفية حسب الحالة"><option value="">كل الحالات</option>${statuses.map(s => `<option ${MB.fStatus === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      <button type="button" class="btn primary" data-act="mb-new">${ic('plus', 16)}إضافة عضو</button>
+      <button type="button" class="btn" data-act="mb-export" data-k="xlsx">${ic('chart', 16)}Excel</button>
+      <button type="button" class="btn" data-act="mb-export" data-k="pdf">${ic('reports', 16)}PDF</button>
+    </div>
+    <div class="tbl-wrap"><table><thead><tr><th>العضو</th><th>البريد</th><th>الدور</th><th>الحالة</th><th>الانضمام</th><th>آخر دخول</th><th>الطلبات</th><th></th></tr></thead><tbody id="mb-tbody">${mbRows()}</tbody></table></div>
+    <span class="faint" id="mb-count" style="font-size:12px">${mbFiltered().length} من ${U.length} عضو</span>
+  </section>`;
+}
+function mbRolesTab() {
+  const D = MB.R; if (!D) return `<section class="card"><p class="muted">جارٍ التحميل…</p></section>`;
+  const r = D.roles.find(x => x.key === MB.sel) || D.roles[0], edit = D.canEdit && !r.locked;
+  if (!MB.draft || MB.draft.key !== r.key) MB.draft = { key: r.key, label: r.label, desc: r.desc || '', perms: r.perms.slice() };
+  const dr = MB.draft, groups = [...new Set(D.perms.map(p => p.group))], dirty = dr.label !== r.label || (dr.desc || '') !== (r.desc || '') || dr.perms.slice().sort().join() !== r.perms.slice().sort().join();
+  const pc = (x) => x.perms.includes('*') ? 'كل الصلاحيات' : x.perms.length + ' صلاحية';
+  const cards = D.roles.map(x => `<button type="button" class="mb-rc" data-act="mb-role" data-k="${x.key}" aria-pressed="${x.key === r.key}"><b>${x.locked ? ic('lock', 13) + ' ' : ''}${esc(x.label)}</b><span>${x.members} عضو · ${pc(x)}${x.builtin ? '' : ' · دور مخصّص'}${x.changed ? ' · مُعدّل' : ''}</span></button>`).join('');
+  const editor = `<section class="card" style="gap:12px">
+    <div class="row between" style="gap:10px;flex-wrap:wrap"><h3 class="h-sec">${ic('shield', 18)} صلاحيات «${esc(r.label)}»</h3><span class="faint" style="font-size:12px">${r.members} عضو بهذا الدور${MB_ROLE_DESC[r.key] ? ' · ' + MB_ROLE_DESC[r.key] : ''}</span></div>
+    ${r.locked ? `<div class="banner y" style="font-size:13px">${ic('lock', 16)}<span>مدير النظام (السوبر أدمن) يملك كل الصلاحيات دائمًا، ولا يمكن تقليلها — حتى لا يُغلق النظام على نفسه.</span></div>` : ''}
+    ${!D.canEdit ? `<div class="banner y" style="font-size:13px">${ic('info', 16)}<span>تعديل الأدوار والصلاحيات لمدير النظام فقط — يمكنك الاطلاع عليها.</span></div>` : ''}
+    ${edit ? `<div class="mb-g2"><label class="stack" style="gap:6px"><span class="lbl">اسم الدور</span><input type="text" id="mb-r-label" value="${esc(dr.label)}" maxlength="40" style="min-height:42px;background:var(--bg);border:1px solid var(--line2);border-radius:10px;color:var(--fg);padding:0 12px"></label><label class="stack" style="gap:6px"><span class="lbl">وصف مختصر (اختياري)</span><input type="text" id="mb-r-desc" value="${esc(dr.desc)}" maxlength="200" style="min-height:42px;background:var(--bg);border:1px solid var(--line2);border-radius:10px;color:var(--fg);padding:0 12px"></label></div>` : ''}
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px">${groups.map(g => `<div class="mb-pg"><b>${esc(g)}</b>${D.perms.filter(p => p.group === g).map(p => { const on = r.locked || dr.perms.includes(p.key); return `<label class="mb-ck ${edit ? '' : 'dis'}"><input type="checkbox" data-mb-perm="${p.key}" ${on ? 'checked' : ''} ${edit ? '' : 'disabled'}><span>${esc(p.label)}</span></label>`; }).join('')}</div>`).join('')}</div>
+    ${edit && dr.perms.includes('config.edit') ? `<div class="banner y" style="font-size:12.5px">${ic('warn', 16)}<span>«إعدادات النظام» صلاحية واسعة: صاحبها يغيّر الإعدادات والتغذية والذكاء الاصطناعي لكل المستخدمين.</span></div>` : ''}
+    ${edit ? `<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" data-act="mb-role-save" ${dirty ? '' : 'aria-disabled="true"'}>${ic('check', 16)}حفظ الصلاحيات</button>${dirty ? `<button type="button" class="btn" data-act="mb-role-undo">تراجع</button>` : ''}${r.builtin && r.changed ? `<button type="button" class="btn" data-act="mb-role-reset">إعادة الصلاحيات الافتراضية</button>` : ''}${!r.builtin ? `<button type="button" class="btn del" style="color:var(--redsoft)" data-act="mb-role-del">${ic('trash', 16)}حذف الدور</button>` : ''}</div>
+      <span class="faint" style="font-size:11.5px">التغيير يسري فورًا على كل أعضاء الدور، ويُسجَّل في سجل التدقيق.</span>` : ''}
+  </section>`;
+  const mx = `<section class="card" style="gap:10px"><h3 class="h-sec">مصفوفة الصلاحيات</h3><span class="faint" style="font-size:12px">نظرة واحدة على ما يستطيعه كل دور.</span>
+    <div class="tbl-wrap"><table class="mb-mx"><thead><tr><th>الصلاحية</th>${D.roles.map(x => `<th>${esc(x.label)}</th>`).join('')}</tr></thead><tbody>${D.perms.map(p => `<tr><td>${esc(p.label)}</td>${D.roles.map(x => x.perms.includes('*') || x.perms.includes(p.key) ? '<td class="mb-yes" aria-label="نعم">✓</td>' : '<td class="mb-no" aria-label="لا">—</td>').join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="row" style="gap:8px"><button type="button" class="btn sm" data-act="mb-mx-export" data-k="xlsx">${ic('chart', 14)}Excel</button><button type="button" class="btn sm" data-act="mb-mx-export" data-k="pdf">${ic('reports', 14)}PDF</button></div></section>`;
+  return `<section class="card" style="gap:12px"><div class="row between" style="gap:10px;flex-wrap:wrap"><div class="stack" style="gap:2px"><h3 class="h-sec">الأدوار</h3><span class="faint" style="font-size:12px">اختر دورًا لعرض صلاحياته${D.canEdit ? ' وتعديلها' : ''}.</span></div>${D.canEdit ? `<button type="button" class="btn primary" data-act="mb-role-new">${ic('plus', 16)}دور جديد</button>` : ''}</div><div class="mb-roles">${cards}</div></section>${editor}${mx}`;
+}
+function mbDialog() {
+  const d = MB.dlg; if (!d) return '';
+  const roleOpts = (cur) => Object.entries(MB.labels).filter(([k]) => MB.canRoles || k !== 'admin' || cur === 'admin').map(([k, l]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  let body = '';
+  if (d.type === 'new' || d.type === 'edit') {
+    const u = d.type === 'edit' ? (MB.users || []).find(x => x.id === d.id) : { name: '', email: '', role: 'client', org: '', notes: '' };
+    if (!u) return '';
+    const lock = d.type === 'edit' && !mbCanTouch(u), A = MB.act && MB.act.user && MB.act.user.id === u.id ? MB.act : null;
+    body = `<div class="row between" style="gap:10px"><h2 class="h-sec">${d.type === 'new' ? ic('plus', 18) + ' إضافة عضو' : ic('users', 18) + ' ملف العضو'}</h2><button type="button" class="btn sm" data-act="mb-close" aria-label="إغلاق">✕</button></div>
+      ${d.type === 'edit' ? (() => { const [st, tg] = mbStatus(u); return `<div class="row nowrap" style="gap:10px;align-items:center"><span class="mb-av" style="width:44px;height:44px;font-size:18px">${esc(mbInit(u.name))}</span><div class="stack" style="gap:2px"><b style="font-size:16px">${esc(u.name)}</b><span class="faint" style="font-size:12px">انضم ${mbDate(u.createdAt)} · آخر دخول ${u.lastLogin ? mbDate(u.lastLogin) : '—'} · <span class="tag ${tg}" style="font-size:11px">${st}</span></span></div></div>`; })() : ''}
+      ${lock ? `<div class="banner y" style="font-size:12.5px">${ic('lock', 16)}<span>حسابات مدير النظام يعدّلها مدير النظام فقط.</span></div>` : ''}
+      <div class="mb-g2">
+        <label class="stack" style="gap:6px"><span class="lbl">الاسم الكامل</span><input type="text" id="mb-f-name" value="${esc(u.name)}" ${lock ? 'disabled' : ''} maxlength="120"></label>
+        <label class="stack" style="gap:6px"><span class="lbl">البريد الإلكتروني</span><input type="email" id="mb-f-email" value="${esc(u.email)}" dir="ltr" ${lock ? 'disabled' : ''} maxlength="200"></label>
+        <label class="stack" style="gap:6px"><span class="lbl">الجهة / المؤسسة (اختياري)</span><input type="text" id="mb-f-org" value="${esc(u.org || '')}" ${lock ? 'disabled' : ''} maxlength="160"></label>
+        <label class="stack" style="gap:6px"><span class="lbl">الدور</span><select id="mb-f-role" ${lock || (d.type === 'edit' && u.id === mbMeId()) ? 'disabled' : ''}>${roleOpts(u.role)}</select></label>
+      </div>
+      <label class="stack" style="gap:6px"><span class="lbl">ملاحظات داخلية (اختياري — لا يراها العضو)</span><textarea id="mb-f-notes" maxlength="1000" ${lock ? 'disabled' : ''}>${esc(u.notes || '')}</textarea></label>
+      ${d.type === 'new' ? `<label class="stack" style="gap:6px"><span class="lbl">كلمة مرور مؤقتة (10 أحرف على الأقل، حروف وأرقام)</span><div class="row nowrap" style="gap:6px"><input type="text" id="mb-f-pass" dir="ltr" autocomplete="off" value="${esc(d.pass || '')}"><button type="button" class="btn sm" data-act="mb-gen" title="توليد كلمة مرور">↻</button></div></label>
+        <span class="faint" style="font-size:11.5px;line-height:1.7">أرسل للعضو البريد وكلمة المرور المؤقتة بطريقة آمنة (ليس في مجموعة عامة). سيُطلب منه تغييرها عند أول دخول.</span>` : ''}
+      <p class="mb-err" role="alert">${esc(MB.err || '')}</p>
+      ${lock ? '' : `<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" data-act="mb-save" ${MB.busy ? 'aria-disabled="true"' : ''}>${ic('check', 16)}${d.type === 'new' ? 'إضافة العضو' : 'حفظ التعديلات'}</button>${d.type === 'edit' && u.id !== mbMeId() ? `<button type="button" class="btn" data-act="mb-reset" data-k="${u.id}">كلمة مرور مؤقتة جديدة</button><button type="button" class="btn" data-act="mb-toggle" data-k="${u.id}">${u.active ? 'إيقاف الحساب' : 'تفعيل الحساب'}</button><button type="button" class="btn del" style="color:var(--redsoft)" data-act="mb-del" data-k="${u.id}">${ic('trash', 16)}حذف</button>` : ''}</div>`}
+      ${d.type === 'edit' ? `<div class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:12px"><h3 class="h-sec" style="font-size:15px">سجل العضو</h3>
+        ${!A ? '<span class="faint" style="font-size:12.5px">جارٍ التحميل…</span>' : `${anKpis([['طلبات التحليل', String(A.counts.requests)], ['مرات الدخول', String(A.counts.logins)], ['الأحداث المسجّلة', String(A.counts.events)], ['جلسات مفتوحة', String(A.counts.sessions)]])}
+          <div>${A.events.length ? A.events.slice(0, 25).map(e => `<div class="mb-ev"><time>${mbDT(e.at)}</time><span>${esc(e.detail || e.action)}</span></div>`).join('') : '<span class="faint" style="font-size:12.5px">لا يوجد نشاط مسجّل بعد.</span>'}</div>`}</div>` : ''}`;
+  } else if (d.type === 'del') {
+    const u = (MB.users || []).find(x => x.id === d.id); if (!u) return '';
+    body = `<h2 class="h-sec" style="color:var(--redsoft)">${ic('trash', 18)} حذف العضو «${esc(u.name)}»؟</h2>
+      <p class="muted" style="font-size:13.5px;line-height:1.8">سيُحذف من سجل الأعضاء فورًا، وتنتهي جلساته ولن يستطيع الدخول، ويتحرر بريده لحساب جديد. <b>طلباته وتقاريره وسجل التدقيق تبقى محفوظة</b> للحوكمة.</p>
+      ${u.active ? `<p class="faint" style="font-size:12.5px">إن كنت تريد منعه مؤقتًا فقط، استخدم «إيقاف» بدل الحذف — يمكن إعادة تفعيله لاحقًا.</p>` : ''}
+      <p class="mb-err" role="alert">${esc(MB.err || '')}</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" style="background:var(--red);border-color:var(--red);color:#fff" data-act="mb-del-ok" data-k="${u.id}">${ic('trash', 16)}نعم، احذف العضو</button>${u.active ? `<button type="button" class="btn" data-act="mb-toggle" data-k="${u.id}">إيقاف فقط</button>` : ''}<button type="button" class="btn" data-act="mb-close">إلغاء</button></div>`;
+  } else if (d.type === 'role') {
+    body = `<div class="row between" style="gap:10px"><h2 class="h-sec">${ic('shield', 18)} دور جديد</h2><button type="button" class="btn sm" data-act="mb-close" aria-label="إغلاق">✕</button></div>
+      <label class="stack" style="gap:6px"><span class="lbl">اسم الدور</span><input type="text" id="mb-nr-label" maxlength="40" placeholder="مثال: منسق مشاريع"></label>
+      <label class="stack" style="gap:6px"><span class="lbl">ابدأ من صلاحيات دور موجود (اختياري)</span><select id="mb-nr-base"><option value="">بدون صلاحيات — أحددها بعد الإنشاء</option>${MB.R.roles.filter(x => !x.locked).map(x => `<option value="${x.key}">${esc(x.label)}</option>`).join('')}</select></label>
+      <p class="mb-err" role="alert">${esc(MB.err || '')}</p>
+      <div class="row" style="gap:8px"><button type="button" class="btn primary" data-act="mb-role-create">${ic('plus', 16)}إنشاء الدور</button><button type="button" class="btn" data-act="mb-close">إلغاء</button></div>`;
+  }
+  return `<div class="mb-ov" id="mb-ov" data-mb-ov role="dialog" aria-modal="true" aria-label="الأعضاء"><div class="mb-dlg">${body}</div></div>`;
+}
+function mbView() {
+  if (!mbCanManage()) return `<section class="card"><h2 class="h-sec">لا تملك صلاحية هذه الصفحة</h2><p class="muted" style="font-size:13.5px">إدارة الأعضاء لمدير النظام ومن يمنحه صلاحية «إدارة الأعضاء».</p></section>`;
+  if (!MB.users && !MB.loading) { MB.loading = true; mbLoad().finally(() => { MB.loading = false; }); }
+  const head = `<section class="stack" style="gap:6px"><h2 class="pg-title">الأعضاء والصلاحيات</h2><p class="lead" style="margin:0">سجل كل الأعضاء، وإنشاء الحسابات وتعديلها وإيقافها وحذفها، وتحديد ما يستطيعه كل دور. كل تغيير يُسجَّل في سجل التدقيق.</p></section>
+    ${!window.NAIOSH_SERVER ? `<div class="banner y" style="font-size:12.5px">${ic('info', 16)}<span>نسخة العرض: الأعضاء هنا تجريبيون والتغييرات تُحفظ في هذا المتصفح فقط. على الموقع الحقيقي تُحفظ في قاعدة البيانات وتسري فورًا.</span></div>` : ''}`;
+  if (MB.err && !MB.users) return head + `<section class="card"><div class="banner y">${esc(MB.err)}</div><button type="button" class="btn" data-act="mb-reload">إعادة المحاولة</button></section>`;
+  if (!MB.users) return head + `<section class="card"><p class="muted">جارٍ التحميل…</p></section>`;
+  const nR = MB.R ? MB.R.roles.length : Object.keys(MB.labels).length;
+  const tabs = `<div class="fd-tabs" role="tablist"><button type="button" role="tab" data-act="mb-tab" data-k="members" aria-selected="${MB.tab === 'members'}">${ic('users', 16)}سجل الأعضاء <span class="soon-tag">${MB.users.length}</span></button><button type="button" role="tab" data-act="mb-tab" data-k="roles" aria-selected="${MB.tab === 'roles'}">${ic('shield', 16)}الأدوار والصلاحيات <span class="soon-tag">${nR}</span></button></div>`;
+  if (MB.tab === 'roles' && !MB.R && !MB.loadingR) { MB.loadingR = true; mbLoad('roles').finally(() => { MB.loadingR = false; }); }
+  return head + tabs + (MB.tab === 'roles' ? mbRolesTab() : mbMembersTab()) + mbDialog();
+}
+VIEWS.users = mbView;
+function svUsersView() { return mbView(); }   // the live site's «المستخدمون والصلاحيات» route uses this page too
+
+/* ---------- live filtering without losing focus ---------- */
+function mbRefreshRows() { const tb = document.getElementById('mb-tbody'); if (tb) tb.innerHTML = mbRows(); const c = document.getElementById('mb-count'); if (c) c.textContent = `${mbFiltered().length} من ${(MB.users || []).length} عضو`; }
+document.addEventListener('input', (e) => { const t = e.target; if (t.id === 'mb-q') { MB.q = t.value; mbRefreshRows(); } if (t.id === 'mb-r-label' && MB.draft) { MB.draft.label = t.value; } if (t.id === 'mb-r-desc' && MB.draft) MB.draft.desc = t.value; });
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.id === 'mb-frole') { MB.fRole = t.value; mbRefreshRows(); }
+  if (t.id === 'mb-fstatus') { MB.fStatus = t.value; mbRefreshRows(); }
+  if (t.dataset && t.dataset.mbPerm && MB.draft) { const k = t.dataset.mbPerm, p = MB.draft.perms; if (t.checked) { if (!p.includes(k)) p.push(k); } else MB.draft.perms = p.filter(x => x !== k); const ae = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.mbPerm : null; render(); if (ae) { const el = document.querySelector(`[data-mb-perm="${ae}"]`); if (el) el.focus(); } }
+  if ((t.id === 'mb-r-label' || t.id === 'mb-r-desc') && MB.draft) render();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && MB.dlg && S.route === 'users') { MB.dlg = null; MB.err = ''; render(); } });
+document.addEventListener('click', (e) => { if (e.target && e.target.matches && e.target.matches('[data-mb-ov]')) { MB.dlg = null; MB.err = ''; render(); } });
+
+/* ---------- actions ---------- */
+const mbVal = (id) => { const el = document.getElementById(id); return el ? el.value : undefined; };
+async function mbDo(fn, okMsg, after) {
+  if (MB.busy) return; MB.busy = true; MB.err = '';
+  try { const r = await fn(); if (okMsg) toast(okMsg); if (after) await after(r); }
+  catch (e) { MB.err = e.errors ? Object.values(e.errors).join(' ') : e.message; if (!MB.dlg) toast(MB.err); }
+  MB.busy = false; render();
+}
+async function mbOpenActivity(id) { MB.act = null; try { MB.act = await mbApi('activity', id); } catch (e) { MB.act = { user: { id }, counts: { requests: 0, logins: 0, events: 0, sessions: 0 }, events: [] }; } if (MB.dlg && MB.dlg.id === id) render(); }
+function mbSetR(R) { const ce = R.canEdit != null ? R.canEdit : !!(MB.R && MB.R.canEdit); MB.R = { ...R, canEdit: ce }; delete MB.R.key; }
+function mbHandle(act, k) {
+  const id = +k;
+  switch (act) {
+    case 'mb-tab': MB.tab = k; MB.dlg = null; render(); return true;
+    case 'mb-reload': MB.users = null; MB.R = null; MB.err = ''; render(); return true;
+    case 'mb-new': MB.err = ''; MB.dlg = { type: 'new', pass: mbTempPass() }; render(); setTimeout(() => { const el = document.getElementById('mb-f-name'); if (el) el.focus(); }, 30); return true;
+    case 'mb-gen': { const el = document.getElementById('mb-f-pass'); if (el) el.value = mbTempPass(); return true; }
+    case 'mb-open': MB.err = ''; MB.dlg = { type: 'edit', id }; MB.act = null; render(); mbOpenActivity(id); return true;
+    case 'mb-close': MB.dlg = null; MB.err = ''; render(); return true;
+    case 'mb-save': {
+      const d = MB.dlg; if (!d) return true;
+      const body = { name: mbVal('mb-f-name'), email: mbVal('mb-f-email'), org: mbVal('mb-f-org'), notes: mbVal('mb-f-notes') }, role = document.getElementById('mb-f-role');
+      if (role && !role.disabled) body.role = role.value;
+      if (d.type === 'new') { body.password = mbVal('mb-f-pass'); d.pass = body.password; mbDo(() => mbApi('create', body), 'أُضيف العضو — أرسل له البريد وكلمة المرور المؤقتة', async () => { MB.dlg = null; await mbLoad(); }); }
+      else mbDo(() => mbApi('patch', d.id, body), 'حُفظت التعديلات', async () => { await mbLoad(); mbOpenActivity(d.id); });
+      return true;
+    }
+    case 'mb-toggle': { const u = (MB.users || []).find(x => x.id === id); if (!u) return true; mbDo(() => mbApi('patch', id, { active: !u.active }), u.active ? 'أُوقف الحساب وانتهت جلساته' : 'فُعّل الحساب', async () => { if (MB.dlg && MB.dlg.type === 'del') MB.dlg = null; await mbLoad(); if (MB.dlg) mbOpenActivity(id); }); return true; }
+    case 'mb-reset': {
+      const u = (MB.users || []).find(x => x.id === id); if (!u) return true;
+      const pw = prompt('كلمة مرور مؤقتة جديدة لـ ' + u.name + ' (10 أحرف على الأقل، حروف وأرقام):', mbTempPass()); if (!pw) return true;
+      mbDo(() => mbApi('patch', id, { password: pw }), 'عُيّنت كلمة المرور — سيُطلب تغييرها عند الدخول', async () => { await mbLoad(); mbOpenActivity(id); }); return true;
+    }
+    case 'mb-del': MB.err = ''; MB.dlg = { type: 'del', id }; render(); return true;
+    case 'mb-del-ok': mbDo(() => mbApi('del', id), 'حُذف العضو من السجل', async (r) => { MB.dlg = null; if (r && r.mode === 'archived') toast('حُذف العضو — وبقيت طلباته وسجل التدقيق محفوظة'); await mbLoad(); if (MB.R) mbLoad('roles'); }); return true;
+    case 'mb-export': case 'mb-mx-export': {
+      if (act === 'mb-export') { const L = mbFiltered(); exportTable('MEMBERS', 'سجل الأعضاء', ['الاسم', 'البريد', 'الجهة', 'الدور', 'الحالة', 'تاريخ الانضمام', 'آخر دخول', 'الطلبات'], L.map(u => [u.name, u.email, u.org || '', u.roleLabel || MB.labels[u.role] || u.role, mbStatus(u)[0], String(u.createdAt || '').slice(0, 10), u.lastLogin ? String(u.lastLogin).slice(0, 10) : '—', String(u.requests || 0)]), k); }
+      else if (MB.R) exportTable('ROLES_PERMISSIONS', 'مصفوفة الأدوار والصلاحيات', ['الصلاحية', ...MB.R.roles.map(x => x.label)], MB.R.perms.map(p => [p.label, ...MB.R.roles.map(x => x.perms.includes('*') || x.perms.includes(p.key) ? '✓' : '—')]), k);
+      return true;
+    }
+    case 'mb-role': MB.sel = k; MB.draft = null; render(); return true;
+    case 'mb-role-undo': MB.draft = null; render(); return true;
+    case 'mb-role-save': { const d = MB.draft; if (!d) return true; const r = MB.R.roles.find(x => x.key === d.key); const b = { perms: d.perms.slice() }; if (d.label !== r.label) b.label = d.label; if ((d.desc || '') !== (r.desc || '')) b.desc = d.desc; mbDo(() => mbApi('roleSave', d.key, b), 'حُفظت صلاحيات الدور — تسري فورًا على أعضائه', async (R) => { mbSetR(R); MB.draft = null; await mbLoad('users'); }); return true; }
+    case 'mb-role-reset': { const key = MB.sel; if (!confirm('إعادة هذا الدور إلى صلاحياته الافتراضية؟')) return true; mbDo(() => mbApi('roleReset', key), 'أُعيدت الصلاحيات الافتراضية', async (R) => { mbSetR(R); MB.draft = null; await mbLoad('users'); }); return true; }
+    case 'mb-role-del': { const key = MB.sel; if (!confirm('حذف هذا الدور المخصّص؟')) return true; mbDo(() => mbApi('roleDel', key), 'حُذف الدور', async (R) => { mbSetR(R); MB.sel = null; MB.draft = null; await mbLoad(); }); return true; }
+    case 'mb-role-new': MB.err = ''; MB.dlg = { type: 'role' }; render(); setTimeout(() => { const el = document.getElementById('mb-nr-label'); if (el) el.focus(); }, 30); return true;
+    case 'mb-role-create': {
+      const label = mbVal('mb-nr-label'), base = mbVal('mb-nr-base'), b = base && MB.R.roles.find(x => x.key === base);
+      mbDo(() => mbApi('roleCreate', { label, perms: b ? b.perms.slice() : [] }), 'أُنشئ الدور — حدّد صلاحياته ثم احفظ', async (R) => { MB.dlg = null; mbSetR(R); MB.sel = R.key; MB.draft = null; await mbLoad('users'); }); return true;
+    }
+  }
+  return false;
+}
+const _mbH = analyticsHandle;
+analyticsHandle = function (act, k, el) { if (act && act.startsWith('mb-')) return mbHandle(act, k); return _mbH(act, k, el); };
+</script>
 
 <script data-app="">
 /* ================= IMPACT ================= */

@@ -351,8 +351,8 @@ function installServerOverrides() {
   // navigation entries for server features
   const last = NAV[NAV.length - 1];
   if (svCan('requests.viewAll')) last.items.splice(0, 0, ['inbox', 'صندوق طلبات التحليل', '']);
-  if (svCan('users.manage')) last.items.splice(svCan('requests.viewAll') ? 1 : 0, 0, ['users', 'المستخدمون والصلاحيات', '']);
-  Object.assign(TITLES, { inbox: ['DAR · كل الطلبات ومرفقاتها', 'صندوق طلبات التحليل'], users: ['الأدوار · الصلاحيات · الحسابات', 'المستخدمون والصلاحيات'], account: ['الحساب والأمان', 'حسابي'] });
+  if (svCan('users.manage')) last.items.splice(svCan('requests.viewAll') ? 1 : 0, 0, ['users', 'الأعضاء والصلاحيات', '']);
+  Object.assign(TITLES, { inbox: ['DAR · كل الطلبات ومرفقاتها', 'صندوق طلبات التحليل'], users: ['الأعضاء · الأدوار · الصلاحيات', 'الأعضاء والصلاحيات'], account: ['الحساب والأمان', 'حسابي'] });
   Object.assign(P, { inbox: 'M3 13l3-8h12l3 8v6H3z M3 13h5l1.5 2.5h5L16 13h5', users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1 M16 3.5a4 4 0 0 1 0 7.5 M22 21v-1a6 6 0 0 0-4-5.6', account: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9z M4 21a8 8 0 0 1 16 0' });
   VIEWS.inbox = svInboxView; VIEWS.users = svUsersView; VIEWS.account = svAccountView;
 

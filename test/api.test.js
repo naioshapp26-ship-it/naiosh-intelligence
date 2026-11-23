@@ -188,6 +188,56 @@ test('admin safety: cannot deactivate self or the last admin; deactivation ends 
   assert.equal((await clientB('GET', '/api/auth/me')).status, 401);
 });
 
+test('members and roles: super admin edits, deletes, changes role permissions, adds custom roles; safeguards', async () => {
+  const me = (await admin('GET', '/api/auth/me')).body.user;
+  let r = await admin('POST', '/api/users', { name: 'عضو مؤقت', email: 'tmp@test.local', role: 'client', password: 'Password2026', org: 'جهة' });
+  assert.equal(r.status, 201); const tmp = r.body.user; assert.equal(tmp.org, 'جهة');
+  r = await admin('PATCH', '/api/users/' + tmp.id, { name: 'عضو معدّل', email: 'TMP2@test.local', notes: 'ملاحظة' });
+  assert.equal(r.body.user.name, 'عضو معدّل'); assert.equal(r.body.user.email, 'tmp2@test.local');
+  assert.equal((await admin('PATCH', '/api/users/' + tmp.id, { email: 'a@test.local' })).status, 400, 'email must stay unique');
+  r = await admin('GET', `/api/users/${tmp.id}/activity`); assert.equal(r.status, 200); assert.ok(r.body.events.length === 0 || Array.isArray(r.body.events));
+  // delete: self and last admin are protected; a member is gone from the registry and the email is free again
+  assert.equal((await admin('DELETE', '/api/users/' + me.id)).status, 400);
+  r = await admin('DELETE', '/api/users/' + tmp.id); assert.equal(r.status, 200);
+  assert.ok(!(await admin('GET', '/api/users')).body.users.some(u => u.id === tmp.id));
+  assert.equal((await admin('POST', '/api/users', { name: 'عاد', email: 'tmp2@test.local', role: 'client', password: 'Password2026' })).status, 201);
+  // a member with history (signed in, has requests) is archived, not hard-deleted, and can no longer sign in
+  const b = (await admin('GET', '/api/users')).body.users.find(u => u.email === 'b@test.local');
+  r = await admin('DELETE', '/api/users/' + b.id); assert.equal(r.status, 200);
+  assert.equal((await client()('POST', '/api/auth/login', { email: 'b@test.local', password: 'Password2026' })).status, 401);
+  // roles: catalog, edit a built-in role, it takes effect at once, reset; custom role lifecycle
+  r = await admin('GET', '/api/roles'); assert.equal(r.status, 200); assert.ok(r.body.perms.length >= 9); assert.ok(r.body.roles.find(x => x.key === 'admin').locked);
+  assert.equal((await analyst('GET', '/api/roles')).status, 403);
+  r = await admin('PUT', '/api/roles/analyst', { perms: ['requests.viewAll', 'requests.manage', 'users.manage'] }); assert.equal(r.status, 200);
+  assert.ok(r.body.roles.find(x => x.key === 'analyst').changed);
+  assert.equal((await analyst('GET', '/api/roles')).status, 200, 'new permission applies immediately');
+  assert.ok((await analyst('GET', '/api/auth/me')).body.user.perms.includes('users.manage'));
+  assert.equal((await admin('PUT', '/api/roles/admin', { perms: [] })).status, 400);
+  assert.equal((await analyst('PUT', '/api/roles/analyst', { perms: ['config.edit'] })).status, 403);
+  r = await admin('POST', '/api/roles/analyst/reset'); assert.ok(!r.body.roles.find(x => x.key === 'analyst').changed);
+  assert.equal((await analyst('GET', '/api/roles')).status, 403);
+  r = await admin('POST', '/api/roles', { label: 'منسق مشاريع', perms: ['requests.viewAll', 'bogus.perm'] }); assert.equal(r.status, 201);
+  const key = r.body.key; assert.deepEqual(r.body.roles.find(x => x.key === key).perms, ['requests.viewAll']);
+  r = await admin('POST', '/api/users', { name: 'منسق', email: 'pm@test.local', role: key, password: 'Password2026' }); assert.equal(r.status, 201);
+  assert.equal((await admin('DELETE', '/api/roles/' + key)).status, 400, 'role in use');
+  assert.equal((await admin('DELETE', '/api/roles/client')).status, 400, 'built-in roles stay');
+  await admin('PATCH', '/api/users/' + r.body.user.id, { role: 'client' });
+  assert.equal((await admin('DELETE', '/api/roles/' + key)).status, 200);
+  // a non-super member manager cannot touch admin accounts or grant the admin role
+  await admin('PUT', '/api/roles/governance', { perms: ['requests.viewAll', 'audit.view', 'audit.verify', 'users.manage'] });
+  const g = client(); await admin('POST', '/api/users', { name: 'حوكمة', email: 'gov@test.local', role: 'governance', password: 'Password2026' });
+  await g('POST', '/api/auth/login', { email: 'gov@test.local', password: 'Password2026' });
+  await g('POST', '/api/auth/password', { current: 'Password2026', next: 'Password2027x' });
+  await g('POST', '/api/auth/login', { email: 'gov@test.local', password: 'Password2027x' });
+  assert.equal((await g('GET', '/api/users')).status, 200);
+  assert.equal((await g('DELETE', '/api/users/' + me.id)).status, 403);
+  const c2 = (await g('GET', '/api/users')).body.users.find(u => u.email === 'tmp2@test.local');
+  assert.equal((await g('PATCH', '/api/users/' + c2.id, { role: 'admin' })).status, 403);
+  assert.equal((await g('PATCH', '/api/users/' + c2.id, { role: 'analyst' })).status, 200);
+  assert.equal((await g('POST', '/api/roles', { label: 'x' })).status, 403);
+  await admin('POST', '/api/roles/governance/reset');
+});
+
 test('contact messages: visitors send, validation, honeypot, staff manage, others blocked', async () => {
   const v = client();
   let r = await v('POST', '/api/public/messages', { kind: 'complaint', name: 'س', body: 'قصير' });
