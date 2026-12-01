@@ -14,10 +14,31 @@ const frN = (v, d = 2) => { const n = Number(v); if (!isFinite(n)) return String
 const frPct = (v, d = 1) => { const n = Number(v); return isFinite(n) ? (n > 0 ? '+' : '') + fmtN(n, d) + '%' : '—'; };
 const frAdd = (iso, days) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };
 // what unit the indicator is in and what one «period» is, read from the column name and the date labels (Dr. Adnan: no bare numbers)
+// the unit of one column, from its name (and its values when that is not enough): every number in the report carries it
+// (Dr. Adnan: «هذه فلوس… ولا عدد… ولا شو»)
+function frColMax(name) {
+  try { const T = AN.T, col = T.cols.find(c => c.name === name || c.name.replace(/_/g, ' ') === name); if (!col) return null; let m = -Infinity; T.body.forEach(r => { const v = anNum(r[col.i]); if (v !== null && v > m) m = v; }); return isFinite(m) ? m : null; } catch (e) { return null; }
+}
+function frUnitOf(name) {
+  const n = String(name || ''), mx = frColMax(n);
+  const cur = (S.res && S.res.currency) ? ((typeof RQ_CURRENCY !== 'undefined' && (RQ_CURRENCY.find(x => x[0] === S.res.currency) || [])[1]) || S.res.currency) : '';
+  if (/%|٪|نسب|percent|ratio|دوران|turnover/i.test(n)) return 'نسبة %';
+  if (/مبلغ|تكلف|إيراد|مبيع|ربح|راتب|رواتب|سعر|أسعار|دخل|مصروف|نفق|ميزاني|دينار|ريال|دولار|درهم|جنيه|revenue|sales|cost|price|amount|profit|income|budget|salary/i.test(n)) return cur ? 'مبلغ (' + cur + ')' : 'مبلغ مالي';
+  if (/ساع|hour/i.test(n)) return 'ساعة';
+  if (/دقيق|minute/i.test(n)) return 'دقيقة';
+  if (/أيام|يوم|days?\b/i.test(n)) return 'يوم';
+  if (/أسابيع|أسبوع|week/i.test(n)) return 'أسبوع';
+  if (/أشهر|شهور|months?\b/i.test(n)) return 'شهر';
+  if (/كغ|كيلو|kg|طن|ton/i.test(n)) return /طن|ton/i.test(n) ? 'طن' : 'كغ';
+  if (/كم\b|كيلومتر|km|مسافة/i.test(n)) return 'كم';
+  if (/معدل|rate/i.test(n)) return mx != null && mx <= 100 ? 'نسبة %' : 'معدل';
+  if (/رضا|درج|تقييم|مؤشر|أداء|score|rating|satisf|index|kpi|performance/i.test(n)) return mx != null && mx <= 5 ? 'درجة من 5' : mx != null && mx <= 10 ? 'درجة من 10' : mx != null && mx <= 100 ? 'درجة من 100' : 'درجة';
+  if (/عدد|شكاو|شكوى|طلبات|زيارات|حوادث|إصابات|موظف|عملاء|طلاب|متدرب|حالات|مرات|count|qty|quantity|number|كمية|وحدات/i.test(n)) return 'عدد';
+  return 'كما في الملف';
+}
 function frUnits(tgt, lab, w) {
-  const n = String(tgt || '');
-  const u = /%|٪|نسب|معدل|percent|rate|ratio/i.test(n) ? 'نسبة مئوية %' : /مبلغ|تكلف|إيراد|مبيع|ربح|راتب|سعر|دينار|ريال|دولار|درهم|جنيه|revenue|sales|cost|price|amount|profit/i.test(n) ? 'وحدة نقدية كما في الملف'
-    : /عدد|count|qty|كمية/i.test(n) ? 'عدد' : /درج|تقييم|score|rating|رضا|satisf/i.test(n) ? 'درجة' : `وحدة عمود «${n}» كما في الملف`;
+  const n = String(tgt || ''), uo = frUnitOf(n);
+  const u = uo === 'كما في الملف' ? `وحدة عمود «${n}» كما في الملف` : uo;
   const L = (lab || []).map(String); let p1 = 'فترة';
   if (L.length && L.every(x => /^\d{4}-\d{2}$/.test(x))) p1 = 'شهر';
   else if (L.length && L.every(x => /^\d{4}$/.test(x))) p1 = 'سنة';
@@ -27,6 +48,7 @@ function frUnits(tgt, lab, w) {
   const us = /^وحدة عمود/.test(u) ? 'بوحدة المؤشر' : u;   // short form for the column legends
   return { u, us, p1, pl, w, p: p1 === 'فترة' ? 'كل فترة = تاريخ واحد في الملف' : `كل فترة = ${p1}` };
 }
+const frWithU = (v, name) => { const u = frUnitOf(name); return u === 'كما في الملف' ? v : u === 'نسبة %' ? v + '%' : v + ' ' + u.replace(/^مبلغ \((.+)\)$/, '$1').replace(/^مبلغ مالي$/, '').replace(/^درجة من \d+$/, 'درجة').trim(); };
 function frEvidence(dr) { const a = Math.abs(dr.r); return dr.p < 0.01 && a >= 0.7 ? 'دليل قوي' : dr.p < 0.05 && a >= 0.4 ? 'دليل متوسط' : 'غير مدعوم'; }
 function frSeverity(ch) { const a = Math.abs(ch); return a >= 10 ? 'حرجة' : a >= 3 ? 'مرتفعة' : a >= 1 ? 'متوسطة' : 'منخفضة'; }
 
@@ -82,7 +104,7 @@ function frBuild(ref, code, fmt) {
       { l: 'حالة الأداء', v: dir, s: `«${tgt}»: ${frPct(chg)} في آخر ${w} ${PL}`, tone: chg >= 1 ? 'green' : chg <= -10 ? 'red' : chg <= -1 ? 'amber' : 'gray' },
       { l: 'جودة البيانات', v: quality + '%', s: `${fmtN(r.src.n, 0)} سجل · ناقص ${missing} · شاذ ${outl}`, tone: gate[0] === 'good' && quality >= 85 ? 'green' : quality >= 70 ? 'amber' : 'red' },
       { l: 'مستوى الثقة', v: conf + '%', s: mape ? `خطأ اختبار التوقع: ${mape}` : 'حسب كمية البيانات وجودتها', tone: 'gray' },
-      { l: 'التوقع', v: predV != null ? String(predV) : '—', s: predV != null ? `بعد ${w} ${PL}${predCh != null ? ' (' + frPct(predCh) + ')' : ''}` : 'يلزم عمود تاريخ', tone: predCh != null && predCh < -1 ? 'red' : 'gray' }
+      { l: 'التوقع', v: predV != null ? String(predV) : '—', s: predV != null ? `${frUnitOf(tgt)} · بعد ${w} ${PL}${predCh != null ? ' (' + frPct(predCh) + ')' : ''}` : 'يلزم عمود تاريخ', tone: predCh != null && predCh < -1 ? 'red' : 'gray' }
     ],
     decision: actions[0] ? { tag: 'القرار المطلوب منك', title: `اعتماد تجربة: ${actions[0][0]}`, meta: `المسؤول: [يحدده العميل] · المدة: 30 يومًا · المهلة: [التاريخ]`, text: (kv(O.presc, 'الفجوة') ? `لاستعادة «${tgt}» إلى ${presTarget}: تحريك «${actions[0][1]}» من ${actions[0][2]} إلى نحو ${actions[0][3]}. ` : '') + 'تجربة محدودة تُقاس قبل التعميم، مع خطة الإجراءات في القسم 10.', choice: -1, opts: ['موافقة على التجربة', 'موافقة مع تعديل', 'رفض أو طلب بدائل'] } : null,
     summary: aiSum || shortSum,
@@ -94,7 +116,7 @@ function frBuild(ref, code, fmt) {
       drivers.length ? { title: 'أقوى العوامل المرتبطة بالتغير', kind: 'pct', items: drivers.slice(0, 4).sort((a, b) => Math.abs(b.r) - Math.abs(a.r)).map((d, i) => ({ l: d.name.replace(/_/g, ' '), v: Math.round(Math.abs(d.r) * 100), t: 'r=' + d.r.toFixed(2), c: i ? '#5B7083' : '#C8102E' })), note: 'الطول = قوة الارتباط |r| · الارتباط لا يثبت السببية' } : null
     ],
     solTitle: 'الإجراءات المقترحة (من بياناتكم)',
-    solutions: actions.length ? { cols: ['#', 'الإجراء', 'الحالي', 'المطلوب', 'حجم التغيير', 'الواقعية'], ws: [0.06, 0.38, 0.12, 0.12, 0.18, 0.14], rows: actions.slice(0, 3).map((a, i) => ({ cells: [i + 1, a[0], a[2], a[3], a[4], a[5]], rec: i === 0 })), recLabel: 'الأسهل أثرًا', note: actions.length > 1 ? 'الأفضل غالبًا الجمع بين إجراءين بتغيير أصغر في كل منهما — التفاصيل في القسمين 9 و10.' : '' } : null
+    solutions: actions.length ? { cols: ['#', 'الإجراء', 'الحالي', 'المطلوب', 'حجم التغيير', 'الواقعية'], ws: [0.06, 0.38, 0.12, 0.12, 0.18, 0.14], rows: actions.slice(0, 3).map((a, i) => ({ cells: [i + 1, a[0], frWithU(a[2], a[1]), frWithU(a[3], a[1]), a[4], a[5]], rec: i === 0 })), recLabel: 'الأسهل أثرًا', note: actions.length > 1 ? 'الأفضل غالبًا الجمع بين إجراءين بتغيير أصغر في كل منهما — التفاصيل في القسمين 9 و10.' : '' } : null
   };
 
   // ---------- sections ----------
@@ -106,19 +128,19 @@ function frBuild(ref, code, fmt) {
   if (FR_SENSITIVE.test(topic)) add({ h: 'الخصوصية وإخفاء الهوية', text: 'هذا المحور حساس. لا يعرض التقرير أي بيانات تعريفية للأفراد، والنتائج مجمّعة على مستوى الفئات فقط. يُشارك التقرير مع المخوّلين بالاطلاع عليه فقط.' });
   // 1
   add({ h: '1. نطاق التحليل وجودة البيانات', kv: [['مصدر البيانات', r.src.name], ['المؤشر الذي قيس', `«${tgt}»`], ['وحدة القياس', frUnits(tgt, c.lab, w).u], ['معنى «الفترة»', frUnits(tgt, c.lab, w).p + (r.cfg.date ? ` حسب عمود «${nm(r.cfg.date)}»` : '')], ['عدد السجلات', fmtN(r.src.n, 0)], ['الفترة', period + (c.n ? ` (${c.n} فترة)` : '')], ['الوحدات', r.cfg.group ? `${(c.groups || []).length} في «${r.cfg.group}»` : '—'], ['اكتمال البيانات', `${fmtN(100 - missN, 1)}% (الناقص ${missing})`], ['الصفوف المكررة', String(dups)], ['القيم الشاذة', String(outl) + ' — أُبقيت ورُصدت ولم تُحذف'], ['درجة جودة البيانات', quality + '%'], ['بوابة الجودة', gate[1] || '—'], ['أثر ذلك على الموثوقية', quality >= 85 ? 'محدود — النتائج موثوقة بحدود الثقة المذكورة.' : 'متوسط — تُقرأ النتائج كمؤشرات أولية.']] });
-  add({ h: '1.1 ما فهمه النظام من بنية الملف', cols: ['العمود', 'الدور في التحليل'], rows: [[tgt, 'المؤشر المستهدف'], ...(r.cfg.date ? [[r.cfg.date, 'عمود الزمن']] : []), ...(r.cfg.group ? [[r.cfg.group, 'عمود التصنيف (الوحدات)']] : []), ...(c.drivers || []).map(d => [d.name, 'عامل رقمي مرشّح للتأثير'])] });
+  add({ h: '1.1 ما فهمه النظام من بنية الملف', cols: ['العمود', 'الدور في التحليل', 'وحدة القياس'], rows: [[tgt, 'المؤشر المستهدف', frUnitOf(tgt)], ...(r.cfg.date ? [[r.cfg.date, 'عمود الزمن', frUnits(tgt, c.lab, w).p1]] : []), ...(r.cfg.group ? [[r.cfg.group, 'عمود التصنيف (الوحدات)', '—']] : []), ...(c.drivers || []).map(d => [d.name, 'عامل رقمي مرشّح للتأثير', frUnitOf(d.name)])] });
   // 2
   const ctxRows = [['متى بدأت المشكلة أو الحاجة', p.since], ['أين تحدث', p.where], ['من المتأثر', p.who], ['ما الذي جُرّب سابقًا', p.tried], ['القرار الذي سيدعمه التحليل', p.decision], ['المؤشر المرتبط', p.kpi], ['السؤال المطلوب إجابته', p.question]].filter(([, v]) => String(v || '').trim());
   add({ h: '2. السياق', ...(ctxRows.length ? { kv: [['الجهة', [p.org, p.branch].filter(Boolean).join(' — ') || '—'], ['المجال', typeof RQ_DOMAINS !== 'undefined' ? (RQ_DOMAINS.find(x => x[0] === (p.domain || q.domain)) || [, p.domain || '—'])[1] : '—'], ...ctxRows] } : { text: 'لم يذكر مقدّم الطلب تفاصيل سياق إضافية (القطاع، الظروف، القرار المرتبط). إضافتها في الطلب القادم تجعل تفسير الأرقام أدق.' }) });
   // 3
-  add({ h: '3. لوحة المؤشرات', note: 'المستهدف الرسمي لم يُزوَّد — استُخدم المستوى السابق مرجعًا مؤقتًا ويُحدَّد مع العميل.', cols: ['المؤشر', 'الحالية', 'السابقة', 'التغير', 'الاتجاه', 'المستهدف', 'الفجوة', 'الفترة'],
-    rows: [[tgt, frN(recent), frN(prev), frPct(chg), chg < 0 ? 'انخفاض' : chg > 0 ? 'ارتفاع' : 'ثابت', presTarget, presTarget !== '—' && recent != null ? frN(parseFloat(String(presTarget).replace(/,/g, '')) - recent) : '—', period], ...drivers.slice(0, 8).map(d => [d.name, frN(d.xr), frN(d.xp), frPct((d.xr - d.xp) / Math.abs(d.xp || 1) * 100), d.xr > d.xp ? 'ارتفاع' : d.xr < d.xp ? 'انخفاض' : 'ثابت', '—', '—', period])].map(x => x.map(val)) });
+  add({ h: '3. لوحة المؤشرات', note: 'المستهدف الرسمي لم يُزوَّد — استُخدم المستوى السابق مرجعًا مؤقتًا ويُحدَّد مع العميل.', cols: ['المؤشر', 'الوحدة', 'الحالية', 'السابقة', 'التغير', 'الاتجاه', 'المستهدف', 'الفجوة', 'الفترة'],
+    rows: [[tgt, frUnitOf(tgt), frN(recent), frN(prev), frPct(chg), chg < 0 ? 'انخفاض' : chg > 0 ? 'ارتفاع' : 'ثابت', presTarget, presTarget !== '—' && recent != null ? frN(parseFloat(String(presTarget).replace(/,/g, '')) - recent) : '—', period], ...drivers.slice(0, 8).map(d => [d.name, frUnitOf(d.name), frN(d.xr), frN(d.xp), frPct((d.xr - d.xp) / Math.abs(d.xp || 1) * 100), d.xr > d.xp ? 'ارتفاع' : d.xr < d.xp ? 'انخفاض' : 'ثابت', '—', '—', period])].map(x => x.map(val)) });
   // 4
   add({ h: '4. ما الذي يحدث؟ الأنماط والاتجاهات', text: [O.desc && O.desc.summary, O.cmp && O.cmp.summary].filter(Boolean).join(' ') || 'لم تتوفر بيانات كافية للتحليل الوصفي.' });
   if (tb(O.cmp, 0)) add({ h: '4.1 ترتيب الوحدات', ...T(tb(O.cmp, 0)) });
   // 5
   add({ h: '5. لماذا يحدث؟ الأسباب وقوة الدليل', text: (O.diag ? O.diag.summary + ' ' : '') + 'يُصنَّف كل عامل حسب قوة الدليل: «دليل قوي» (ارتباط عالٍ ذو دلالة)، «دليل متوسط»، أو «غير مدعوم». هذه فرضيات أسباب مرتبة بالأدلة وليست أسبابًا جذرية مثبتة.' });
-  if (drivers.length) add({ h: '5.1 العوامل المرتبطة مرتبة حسب قوة الأثر', cols: ['العامل', 'تغيّره بين الفترتين', 'الارتباط r', 'الدلالة p', 'قوة الدليل', 'التصنيف'], rows: drivers.map(d => [d.name, frPct(d.ch), d.r.toFixed(2), d.p < 0.001 ? '<0.001' : d.p.toFixed(3), frEvidence(d), frEvidence(d) === 'غير مدعوم' ? 'لا يُعتمد' : 'سبب محتمل — يحتاج تحققًا ميدانيًا'].map(val)) });
+  if (drivers.length) add({ h: '5.1 العوامل المرتبطة مرتبة حسب قوة الأثر', cols: ['العامل', 'الوحدة', 'تغيّره بين الفترتين', 'الارتباط r', 'الدلالة p', 'قوة الدليل', 'التصنيف'], rows: drivers.map(d => [d.name, frUnitOf(d.name), frPct(d.ch), d.r.toFixed(2), d.p < 0.001 ? '<0.001' : d.p.toFixed(3), frEvidence(d), frEvidence(d) === 'غير مدعوم' ? 'لا يُعتمد' : 'سبب محتمل — يحتاج تحققًا ميدانيًا'].map(val)) });
   if (tb(O.diag, 1)) add({ h: '5.2 مساهمة الوحدات في التغير', ...T(tb(O.diag, 1)) });
   // 6
   add({ h: '6. ماذا سيحدث؟ التنبؤ والسيناريوهات', text: [O.pred && O.pred.summary, O.fore && O.fore.summary].filter(Boolean).join(' ') || 'يلزم عمود تاريخ وفترات كافية للتنبؤ.' });
@@ -146,7 +168,7 @@ function frBuild(ref, code, fmt) {
     ['60 يومًا', `تقييم التجربة، وإضافة «${a2}» إن لزم`, '[يحدده العميل]', frAdd(date, 60), `«${tgt}» يقترب من ${presTarget}`, 'تقرير تقييم مختصر'],
     ['90 يومًا', 'تعميم ما ثبت أثره وإعادة القياس الكامل', '[يحدده العميل]', frAdd(date, 90), `«${tgt}» ≥ ${presTarget}`, 'تقرير نايوش المحدّث']] });
   // 11
-  add({ h: '11. خطة قياس الأثر', cols: ['المؤشر', 'خط الأساس', 'المستهدف', 'موعد إعادة القياس', 'طريقة القياس'], rows: [[tgt, frN(lastV), presTarget, frAdd(date, 30) + ' ثم ' + frAdd(date, 90), 'إرفاق بيانات الفترة الجديدة على نفس الطلب ← يصدر تقرير محدّث يقارن بخط الأساس'], ...drivers.slice(0, 2).map(d => [d.name, frN(d.last), (actions.find(a => a[1] === d.name) || [])[3] || '—', frAdd(date, 30), 'متابعة شهرية مع المؤشر'])].map(x => x.map(val)) });
+  add({ h: '11. خطة قياس الأثر', cols: ['المؤشر', 'الوحدة', 'خط الأساس', 'المستهدف', 'موعد إعادة القياس', 'طريقة القياس'], rows: [[tgt, frUnitOf(tgt), frN(lastV), presTarget, frAdd(date, 30) + ' ثم ' + frAdd(date, 90), 'إرفاق بيانات الفترة الجديدة على نفس الطلب ← يصدر تقرير محدّث يقارن بخط الأساس'], ...drivers.slice(0, 2).map(d => [d.name, frUnitOf(d.name), frN(d.last), (actions.find(a => a[1] === d.name) || [])[3] || '—', frAdd(date, 30), 'متابعة شهرية مع المؤشر'])].map(x => x.map(val)) });
   if (O.imp && O.imp.summary) add({ h: '11.1 أثر سابق مرصود في البيانات', text: O.imp.summary });
   // 12
   add({ h: '12. حدود التحليل والفجوات', bullets: [...(ai && ai.limits && ai.limits.length ? ai.limits : []), 'الارتباط لا يثبت السببية — الأسباب المذكورة فرضيات مرتبة بالأدلة.', 'التوقع يفترض استمرار النمط الحالي؛ أي تدخل أو ظرف خارجي يغيّره.', ...notAssessable.map(([a, b]) => `${a}: ${b}`), `لتحسين التحليل القادم: بيانات أطول من ${c.n || 'الحالية'} فترة، ومستهدف رسمي للمؤشر، وتكاليف الإجراءات المقترحة.`] });
@@ -185,6 +207,13 @@ function frBuild(ref, code, fmt) {
     '12. ': 'ما لا يستطيع هذا التحليل الجزم به، وما يجعل التحليل القادم أدق.'
   };
   sec.forEach(x => { const k = Object.keys(WHAT).find(p => x.h.startsWith(p)); if (k) x.note = WHAT[k] + (x.note ? ' ' + x.note : ''); });
+  // tables in the indicator's own unit say it in their column heads; the data dictionary gets a unit column
+  const TU = ['المتوسط', 'آخر قيمة', 'الاتجاه لكل فترة', 'التوقع', 'الحد الأدنى', 'الحد الأعلى', 'القيمة المتوقعة'], tu = frUnitOf(tgt);
+  sec.forEach(x => {
+    if (!x.cols) return;
+    if (/^(4\.1|6\.1|6\.2) /.test(x.h) && tu !== 'كما في الملف') x.cols = x.cols.map(cn => TU.includes(cn) ? `${cn} (${tu.replace(/ من \d+$/, '')})` : cn);
+    if (/^ملحق ب/.test(x.h) && x.cols[0] === 'المتغير') { x.cols = [x.cols[0], 'الوحدة', ...x.cols.slice(1)]; x.rows = x.rows.map(rw => [rw[0], frUnitOf(rw[0]), ...rw.slice(1)]); }
+  });
   sec.forEach(x => { if (x.h.startsWith('6.1 ') && x.cols) x.legend = `كيف تُقرأ الأعمدة — الفترة: ال${U.p1 === 'فترة' ? 'فترة' : U.p1} القادم المتوقَّع · التوقع: القيمة المتوقعة إذا استمر النمط الحالي (${U.us}) · الحد الأدنى والأعلى: النطاق الذي تقع فيه القيمة الفعلية باحتمال 95% (${U.us})`; });
 
   // column names arrive as «مؤشر_الأداء»: show them with spaces everywhere, but never touch the client's file name

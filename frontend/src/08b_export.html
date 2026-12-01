@@ -163,7 +163,7 @@ async function logoImage() { if (LOGO_EL) return LOGO_EL; const im = new Image()
 const PDF_TH = { band: '#FFFFFF', bandSoft: '#FFF8E1', bandText: '#1F2A44', bandSub: '#5B6478', refText: '#9A6B00', head: '#FFF1C2', headText: '#3B2F00', headLine: '#E8B90C', title: '#1F2A44', ink: '#22283A', soft: '#5B6478' };
 // what each recurring table column means, so no number in a report is left without its unit or definition ({U} = the indicator's unit)
 const PDF_GLOSS = {
-  'المؤشر': 'ما الذي قيس', 'الحالية': 'متوسط {W} {PL} الأخيرة ({U})', 'السابقة': 'متوسط {W} {PL} التي قبلها ({U})', 'التغير': 'نسبة التغير المئوية من «السابقة» إلى «الحالية»',
+  'المؤشر': 'ما الذي قيس', 'الوحدة': 'بماذا يُقاس الرقم: مبلغ، عدد، نسبة %، ساعة، يوم، درجة…', 'وحدة القياس': 'بماذا يُقاس الرقم في هذا العمود', 'الحالية': 'متوسط {W} {PL} الأخيرة ({U})', 'السابقة': 'متوسط {W} {PL} التي قبلها ({U})', 'التغير': 'نسبة التغير المئوية من «السابقة» إلى «الحالية»',
   'الاتجاه': 'هل ارتفعت القيمة أم انخفضت', 'المستهدف': 'القيمة المطلوب الوصول إليها ({U})', 'الفجوة': 'الفرق بين المستهدف والحالية ({U})', 'الفترة': 'الفترات الزمنية التي غطّاها التحليل حسب عمود التاريخ ({P})',
   'المتوسط': 'متوسط القيم عبر كل الفترات ({U})', 'آخر قيمة': 'قيمة آخر فترة في البيانات ({U})', 'الاتجاه لكل فترة': 'مقدار الزيادة (+) أو النقص (−) في كل {P1} ({U})', 'دلالة الاتجاه p': 'احتمال أن يكون الاتجاه صدفة؛ أقل من 0.05 يعني اتجاهًا حقيقيًا',
   'التغير الأخير': 'نسبة التغير بين آخر فترتين', 'الترتيب': 'ترتيب الوحدة من الأعلى إلى الأدنى', 'الارتباط r': 'قوة العلاقة مع المؤشر من −1 إلى +1؛ قربها من ±1 يعني علاقة أقوى', 'الدلالة p': 'احتمال أن تكون العلاقة صدفة؛ أقل من 0.05 تُعدّ دالة إحصائيًا',
@@ -180,7 +180,7 @@ const PDF_GLOSS = {
 function pdfLegend(cols, units) {
   const U = (units && (units.us || units.u)) || 'بوحدة المؤشر نفسه', PL = (units && units.pl) || 'فترات', P = (units && units.p) || 'كل فترة = تاريخ في الملف', P1 = (units && units.p1) || 'فترة', W = (units && units.w) || 6;
   const seen = new Set(), out = [];
-  cols.forEach(c => { const k = String(c).trim(); if (seen.has(k) || !PDF_GLOSS[k]) return; seen.add(k); out.push(`${k}: ${PDF_GLOSS[k].replace(/\{U\}/g, U).replace(/\{P\}/g, P).replace(/\{P1\}/g, P1).replace(/\{W\}/g, W).replace(/\{PL\}/g, PL)}`); });
+  cols.forEach(c => { const k = String(c).replace(/\s*\([^)]*\)\s*$/, '').trim(); if (seen.has(k) || !PDF_GLOSS[k]) return; seen.add(k); out.push(`${k}: ${PDF_GLOSS[k].replace(/\{U\}/g, U).replace(/\{P\}/g, P).replace(/\{P1\}/g, P1).replace(/\{W\}/g, W).replace(/\{PL\}/g, PL)}`); });
   return out.length ? 'كيف تُقرأ الأعمدة — ' + out.join(' · ') : '';
 }
 const EXP_BASIS = 'صدر هذا التحليل بناءً على البيانات المرفقة أو التي تم تزويدنا بها، ودقّته مرتبطة باكتمالها وصحتها.';
