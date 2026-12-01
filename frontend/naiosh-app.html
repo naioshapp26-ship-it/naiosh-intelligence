@@ -2165,22 +2165,25 @@ function buildXlsx(rep) {
   const cover = [[rep.title + ' — ' + EXP_TXT(CFG.identity.brandAr)], [rep.ref ? 'المرجع' : 'الاستشارة', rep.ref || 'CNS-001'], ['الجهة المستهدفة', EXP_TXT(rep.audience || '—')], ['أُعدّ بواسطة', EXP_TXT(rep.by || expUser())], ['تاريخ الإصدار', expNow()], ['التصنيف', 'داخلي — سري'], ['أساس التحليل', EXP_TXT(rep.basis || EXP_BASIS)], []];
   const coverStyle = {}, coverMerge = [0], coverH = { 0: 24 };
   for (const sec of rep.sections) {
-    if (sec.text) { const t = EXP_TXT(sec.text); coverH[cover.length] = Math.max(18, Math.ceil(t.length / 80) * 15 + 8); cover.push([EXP_TXT(sec.h), t]); cover.push([]); }
-    if (sec.kv) { coverStyle[cover.length] = 5; cover.push([EXP_TXT(sec.h)]); sec.kv.forEach(([k, v]) => cover.push([EXP_TXT(k), EXP_TXT(v)])); cover.push([]); }
+    const nt = sec.note && !sec.cols && !sec.bullets;   // «ماذا يقيس» row under the heading, then the results
+    if (nt) { coverStyle[cover.length] = 5; cover.push([EXP_TXT(sec.h)]); coverH[cover.length] = Math.max(18, Math.ceil(EXP_TXT(sec.note).length / 80) * 15 + 8); cover.push(['ماذا يقيس', EXP_TXT(sec.note)]); if (!sec.text && !sec.kv) cover.push([]); }
+    if (sec.text) { const t = EXP_TXT(sec.text); coverH[cover.length] = Math.max(18, Math.ceil(t.length / 80) * 15 + 8); cover.push([nt ? 'النتيجة' : EXP_TXT(sec.h), t]); cover.push([]); }
+    if (sec.kv) { if (!nt) { coverStyle[cover.length] = 5; cover.push([EXP_TXT(sec.h)]); } sec.kv.forEach(([k, v]) => cover.push([EXP_TXT(k), EXP_TXT(v)])); cover.push([]); }
     if (sec.bullets) { coverStyle[cover.length] = 5; cover.push([EXP_TXT(sec.h)]); if (sec.note) cover.push([EXP_TXT(sec.note)]); sec.bullets.forEach((b, i) => cover.push([i + 1, EXP_TXT(b)])); cover.push([]); }
   }
   Object.keys(coverStyle).forEach(r => coverMerge.push(+r));
   sheets.push({ name: sheetName('الملخص'), xml: xlsxSheet(cover, [28, 90, 4, 18], (r, c) => r === 0 ? 1 : coverStyle[r] ? 5 : c === 0 && cover[r].length > 1 ? 3 : 0, coverMerge.map(r => `A${r + 1}:B${r + 1}`), coverH, true) });
   for (const sec of rep.sections.filter(x => x.cols)) {
-    const rows = [[EXP_TXT(sec.h)], ...(sec.note ? [[EXP_TXT(sec.note)]] : []), sec.cols.map(EXP_TXT), ...sec.rows.map(r => r.map(v => typeof v === 'number' ? v : EXP_TXT(v)))];
+    const lg = sec.legend === false ? '' : (sec.legend || pdfLegend(sec.cols, rep.units));
+    const rows = [[EXP_TXT(sec.h)], ...(sec.note ? [[EXP_TXT(sec.note)]] : []), sec.cols.map(EXP_TXT), ...sec.rows.map(r => r.map(v => typeof v === 'number' ? v : EXP_TXT(v))), ...(lg ? [[], [EXP_TXT(lg)]] : [])];
     const hdr = sec.note ? 2 : 1;
     const widths = sec.cols.map((c, i) => Math.min(60, Math.max(10, ...rows.slice(hdr).map(r => String(r[i] ?? '').length * 1.1))));
     const last = colName(sec.cols.length - 1), mg = sec.cols.length > 1 ? [`A1:${last}1`, ...(sec.note ? [`A2:${last}2`] : [])] : [];
     sheets.push({ name: sheetName(sec.h), xml: xlsxSheet(rows, widths, (r, c) => r === 0 ? 1 : r < hdr ? 5 : r === hdr ? 2 : (r - hdr) % 2 === 0 ? 6 : 0, mg, { 0: 24 }) });
   }
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="4"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="15"/><color rgb="FFD90F2C"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts>
-<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF16161A"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3F3F5"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF6CC"/></patternFill></fill></fills>
+<fonts count="4"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="15"/><color rgb="FFD90F2C"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FF3B2F00"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts>
+<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF1C2"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3F3F5"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF6CC"/></patternFill></fill></fills>
 <borders count="2"><border/><border><left style="thin"><color rgb="FFDDDDE3"/></left><right style="thin"><color rgb="FFDDDDE3"/></right><top style="thin"><color rgb="FFDDDDE3"/></top><bottom style="thin"><color rgb="FFDDDDE3"/></bottom></border></borders>
 <cellStyleXfs count="1"><xf/></cellStyleXfs>
 <cellXfs count="7"><xf fontId="0" borderId="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="top" readingOrder="2"/></xf><xf fontId="1" applyFont="1" applyAlignment="1"><alignment vertical="center" readingOrder="2"/></xf><xf fontId="2" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="center" horizontal="center" readingOrder="2"/></xf><xf fontId="3" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="top" readingOrder="2"/></xf><xf fontId="0" borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf><xf fontId="3" fillId="4" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" readingOrder="2"/></xf><xf fontId="0" fillId="3" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="top" readingOrder="2"/></xf></cellXfs>
@@ -2208,7 +2211,44 @@ function buildXlsx(rep) {
 const PDF_W = 595.28, PDF_H = 841.89, PDF_K = 2.2;           // A4 in points, render scale
 const PDF_FONT = '"IBM Plex Sans Arabic","Readex Pro","Segoe UI",Tahoma,Arial,sans-serif';
 let LOGO_EL = null;
+// watermark version of the logo: its dark square background made transparent (alpha follows brightness), so only the shield shows
+let LOGO_WM = null;
+function logoWatermark(LOGO) {
+  if (LOGO_WM || !LOGO || !LOGO.naturalWidth) return LOGO_WM;
+  try {
+    const n = 360, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.drawImage(LOGO, 0, 0, n, n);
+    const im = g.getImageData(0, 0, n, n), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { const l = Math.max(d[i], d[i + 1], d[i + 2]); d[i + 3] = l < 70 ? 0 : Math.min(255, (l - 70) * 1.6); }
+    g.putImageData(im, 0, 0); LOGO_WM = c;
+  } catch (e) { LOGO_WM = null; }
+  return LOGO_WM;
+}
 async function logoImage() { if (LOGO_EL) return LOGO_EL; const im = new Image(); im.src = LOGO_SRC; try { await im.decode(); } catch (e) {} LOGO_EL = im; return im; }
+/* Report palette (Dr. Adnan, Dec 2026: «الأسود يغمّ على القلب»): light, optimistic pages — white header with a warm brand strip,
+   pale-gold table heads with dark text, navy titles. No black blocks anywhere. */
+const PDF_TH = { band: '#FFFFFF', bandSoft: '#FFF8E1', bandText: '#1F2A44', bandSub: '#5B6478', refText: '#9A6B00', head: '#FFF1C2', headText: '#3B2F00', headLine: '#E8B90C', title: '#1F2A44', ink: '#22283A', soft: '#5B6478' };
+// what each recurring table column means, so no number in a report is left without its unit or definition ({U} = the indicator's unit)
+const PDF_GLOSS = {
+  'المؤشر': 'ما الذي قيس', 'الحالية': 'متوسط {W} {PL} الأخيرة ({U})', 'السابقة': 'متوسط {W} {PL} التي قبلها ({U})', 'التغير': 'نسبة التغير المئوية من «السابقة» إلى «الحالية»',
+  'الاتجاه': 'هل ارتفعت القيمة أم انخفضت', 'المستهدف': 'القيمة المطلوب الوصول إليها ({U})', 'الفجوة': 'الفرق بين المستهدف والحالية ({U})', 'الفترة': 'الفترات الزمنية التي غطّاها التحليل حسب عمود التاريخ ({P})',
+  'المتوسط': 'متوسط القيم عبر كل الفترات ({U})', 'آخر قيمة': 'قيمة آخر فترة في البيانات ({U})', 'الاتجاه لكل فترة': 'مقدار الزيادة (+) أو النقص (−) في كل {P1} ({U})', 'دلالة الاتجاه p': 'احتمال أن يكون الاتجاه صدفة؛ أقل من 0.05 يعني اتجاهًا حقيقيًا',
+  'التغير الأخير': 'نسبة التغير بين آخر فترتين', 'الترتيب': 'ترتيب الوحدة من الأعلى إلى الأدنى', 'الارتباط r': 'قوة العلاقة مع المؤشر من −1 إلى +1؛ قربها من ±1 يعني علاقة أقوى', 'الدلالة p': 'احتمال أن تكون العلاقة صدفة؛ أقل من 0.05 تُعدّ دالة إحصائيًا',
+  'قوة الدليل': 'قوي: علاقة عالية ودالة · متوسط · غير مدعوم: لا يُعتمد', 'تغيّره بين الفترتين': 'نسبة تغيّر العامل بين «السابقة» و«الحالية»', 'تغيره بين الفترتين': 'نسبة تغيّر العامل بين «السابقة» و«الحالية»',
+  'التوقع': 'القيمة المتوقعة إذا استمر النمط الحالي ({U})', 'الحد الأدنى': 'أدنى قيمة متوقعة بثقة 95% ({U})', 'الحد الأعلى': 'أعلى قيمة متوقعة بثقة 95% ({U})',
+  'القيمة المتوقعة': 'قيمة المؤشر في هذا السيناريو ({U})', 'التغير عن الآن': 'نسبة الفرق عن آخر قيمة', 'الاحتمال التقديري': 'تقدير مدى رجحان السيناريو',
+  'الاحتمال (1–5)': '1 = نادر · 5 = شبه مؤكد', 'الأثر (1–5)': '1 = طفيف · 5 = جسيم', 'الدرجة': 'الاحتمال × الأثر (من 1 إلى 25)', 'المستوى': 'منخفض / متوسط / مرتفع / حرج حسب الدرجة',
+  'الحالي': 'قيمة العامل الآن', 'المطلوب وحده': 'القيمة التي يلزم الوصول إليها لو اعتُمد هذا الإجراء وحده', 'المطلوب': 'القيمة المطلوب الوصول إليها', 'حجم التغيير': 'نسبة التغيير المطلوبة في العامل', 'واقعية التغيير': 'مدى سهولة تحقيقه عمليًا', 'الواقعية': 'مدى سهولة تحقيقه عمليًا',
+  'الشدة': 'حرجة / مرتفعة / متوسطة / منخفضة حسب حجم التغير', 'الثقة': 'مدى الاطمئنان للنتيجة حسب كمية البيانات وجودتها', 'الدليل': 'من أين جاءت النتيجة',
+  'الوسيط': 'القيمة التي تقع في منتصف البيانات', 'الأدنى': 'أصغر قيمة', 'الأعلى': 'أكبر قيمة', 'الانحراف المعياري': 'مدى تشتت القيم حول المتوسط', 'معامل التباين': 'التشتت نسبةً إلى المتوسط (%)', 'الناقص': 'عدد الخانات الفارغة',
+  'z': 'بُعد القيمة عن المتوسط بوحدات الانحراف المعياري؛ ±2 فأكثر تعني قيمة شاذة', 'الأثر لكل وحدة': 'مقدار تغيّر المؤشر إذا زاد العامل وحدة واحدة', 'الأثر التقديري': 'حجم الأثر المتوقع على المؤشر',
+  'خط الأساس': 'القيمة الحالية التي ستُقارن بها النتائج لاحقًا ({U})', 'موعد إعادة القياس': 'متى تُرفق بيانات جديدة لقياس الأثر', 'صافي القيمة الحالية': 'قيمة الأرباح المستقبلية بعد خصمها لليوم (وحدة نقدية)', 'التدفق': 'صافي النقد في السنة (وحدة نقدية)', 'التراكمي': 'مجموع التدفقات حتى تلك السنة (وحدة نقدية)'
+};
+function pdfLegend(cols, units) {
+  const U = (units && (units.us || units.u)) || 'بوحدة المؤشر نفسه', PL = (units && units.pl) || 'فترات', P = (units && units.p) || 'كل فترة = تاريخ في الملف', P1 = (units && units.p1) || 'فترة', W = (units && units.w) || 6;
+  const seen = new Set(), out = [];
+  cols.forEach(c => { const k = String(c).trim(); if (seen.has(k) || !PDF_GLOSS[k]) return; seen.add(k); out.push(`${k}: ${PDF_GLOSS[k].replace(/\{U\}/g, U).replace(/\{P\}/g, P).replace(/\{P1\}/g, P1).replace(/\{W\}/g, W).replace(/\{PL\}/g, PL)}`); });
+  return out.length ? 'كيف تُقرأ الأعمدة — ' + out.join(' · ') : '';
+}
 const EXP_BASIS = 'صدر هذا التحليل بناءً على البيانات المرفقة أو التي تم تزويدنا بها، ودقّته مرتبطة باكتمالها وصحتها.';
 async function buildPdf(rep) {
   const LOGO = await logoImage();
@@ -2223,7 +2263,7 @@ async function buildPdf(rep) {
     ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
     pages.push(c);
     const bandH = first ? 118 : 38;
-    ctx.fillStyle = '#0B0B0D'; ctx.fillRect(0, 0, PDF_W, bandH); ctx.fillStyle = red; ctx.fillRect(0, bandH, PDF_W, 3);
+    ctx.fillStyle = first ? PDF_TH.bandSoft : PDF_TH.band; ctx.fillRect(0, 0, PDF_W, bandH); ctx.fillStyle = yel; ctx.fillRect(0, bandH, PDF_W, 3); ctx.fillStyle = red; ctx.fillRect(0, bandH + 3, PDF_W, 0.8);
     // official logo
     const logoAt = (x, yy, sz, r) => {
       ctx.save(); ctx.beginPath(); ctx.moveTo(x + r, yy); ctx.arcTo(x + sz, yy, x + sz, yy + sz, r); ctx.arcTo(x + sz, yy + sz, x, yy + sz, r); ctx.arcTo(x, yy + sz, x, yy, r); ctx.arcTo(x, yy, x + sz, yy, r); ctx.closePath();
@@ -2233,20 +2273,20 @@ async function buildPdf(rep) {
     if (first) logoAt(L, 12, 94, 12);
     else {
       logoAt(L, 5, 28, 5);
-      ctx.direction = 'ltr'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; font(9, 700); ctx.fillText(EXP_TXT(CFG.identity.brandEn || 'NAIOSH').toUpperCase(), L + 36, 18);
-      ctx.fillStyle = '#9A9AA6'; font(6, 400); ctx.fillText(EXP_TXT(CFG.identity.brandSub || 'INTELLIGENCE').toUpperCase(), L + 36, 27);
+      ctx.direction = 'ltr'; ctx.textAlign = 'left'; ctx.fillStyle = PDF_TH.bandText; font(9, 700); ctx.fillText(EXP_TXT(CFG.identity.brandEn || 'NAIOSH').toUpperCase(), L + 36, 18);
+      ctx.fillStyle = PDF_TH.bandSub; font(6, 400); ctx.fillText(EXP_TXT(CFG.identity.brandSub || 'INTELLIGENCE').toUpperCase(), L + 36, 27);
     }
     ctx.direction = 'rtl'; ctx.textAlign = 'right';
     if (first) {
-      ctx.fillStyle = yel; font(9, 700); ctx.fillText((rep.ref || 'CNS-001') + ' · ' + String(rep.code).replace('_', ' '), R, 32);
-      ctx.fillStyle = '#fff'; { const t = EXP_TXT(rep.title), maxW = R - (L + 94 + 16); let sz = 22; font(sz, 700); while (sz > 10 && ctx.measureText(t).width > maxW) { sz -= 0.5; font(sz, 700); } ctx.fillText(t, R, 62); }
-      ctx.fillStyle = '#B9B9C2'; font(9.5, 400);
+      ctx.fillStyle = PDF_TH.refText; font(9, 700); ctx.fillText((rep.ref || 'CNS-001') + ' · ' + String(rep.code).replace('_', ' '), R, 32);
+      ctx.fillStyle = PDF_TH.bandText; { const t = EXP_TXT(rep.title), maxW = R - (L + 94 + 16); let sz = 22; font(sz, 700); while (sz > 10 && ctx.measureText(t).width > maxW) { sz -= 0.5; font(sz, 700); } ctx.fillText(t, R, 62); }
+      ctx.fillStyle = PDF_TH.bandSub; font(9.5, 400);
       { const t = `${EXP_TXT(CFG.identity.brandAr)} · ${rep.audience ? 'الجهة المستهدفة: ' + EXP_TXT(rep.audience) + ' · ' : ''}أُعدّ بواسطة: ${EXP_TXT(rep.by || expUser())} · ${expNow()}`, maxW = R - (L + 94 + 16); let sz = 9.5; while (sz > 6.5 && ctx.measureText(t).width > maxW) { sz -= 0.25; font(sz, 400); } ctx.fillText(t, R, 86); }
       ctx.fillStyle = red; font(8.5, 700); ctx.fillText('داخلي — سري', R, 104);
-      { const w0 = ctx.measureText('داخلي — سري').width + 12, t = EXP_TXT(rep.basis || EXP_BASIS), maxW = R - (L + 94 + 16) - w0; ctx.fillStyle = yel; let sz = 8.5; font(sz, 600); while (sz > 6 && ctx.measureText(t).width > maxW) { sz -= 0.25; font(sz, 600); } ctx.fillText(t, R - w0, 104); }
+      { const w0 = ctx.measureText('داخلي — سري').width + 12, t = EXP_TXT(rep.basis || EXP_BASIS), maxW = R - (L + 94 + 16) - w0; ctx.fillStyle = PDF_TH.refText; let sz = 8.5; font(sz, 600); while (sz > 6 && ctx.measureText(t).width > maxW) { sz -= 0.25; font(sz, 600); } ctx.fillText(t, R - w0, 104); }
       y = bandH + 26;
     } else {
-      ctx.fillStyle = '#fff'; font(10, 700); ctx.fillText(EXP_TXT(rep.title) + ' — ' + (rep.ref || 'CNS-001'), R, 24);
+      ctx.fillStyle = PDF_TH.bandText; font(10, 700); ctx.fillText(EXP_TXT(rep.title) + ' — ' + (rep.ref || 'CNS-001'), R, 24);
       y = bandH + 22;
     }
   }
@@ -2269,7 +2309,7 @@ async function buildPdf(rep) {
   function heading(t, need = 48) {
     room(need); y += 6;
     ctx.fillStyle = red; ctx.fillRect(R - 3, y - 12, 3, 16);
-    ctx.fillStyle = '#0B0B0D'; font(13.5, 700); ctx.fillText(EXP_TXT(t), R - 10, y);
+    ctx.fillStyle = PDF_TH.title; font(13.5, 700); ctx.fillText(EXP_TXT(t), R - 10, y);
     y += 14;
   }
   function para(t, sz = 10.5, color = '#24242B') {
@@ -2307,8 +2347,8 @@ async function buildPdf(rep) {
     const drawHead = () => {
       font(sz, 700); const hl = cols.map((c, i) => wrap(EXP_TXT(c), ws[i] - pad * 2)), h = Math.max(...hl.map(l => l.length)) * lh + pad * 2;
       room(h + lh * 2 + pad * 2);
-      ctx.fillStyle = '#16161A'; ctx.fillRect(L, y, CW, h);
-      ctx.fillStyle = '#FFFFFF'; hl.forEach((ls, i) => ls.forEach((ln, j) => ctx.fillText(ln, xs[i] - pad, y + pad + sz + j * lh)));
+      ctx.fillStyle = PDF_TH.head; ctx.fillRect(L, y, CW, h); ctx.fillStyle = PDF_TH.headLine; ctx.fillRect(L, y + h - 1.2, CW, 1.2);
+      ctx.fillStyle = PDF_TH.headText; hl.forEach((ls, i) => ls.forEach((ln, j) => ctx.fillText(ln, xs[i] - pad, y + pad + sz + j * lh)));
       y += h;
     };
     drawHead();
@@ -2339,10 +2379,10 @@ async function buildPdf(rep) {
   for (const s of rep.sections) {
     if (rep.dash && (rep.dashSkip || []).includes(s.h)) continue;
     heading(s.h, s.cols ? 110 : s.kv ? 80 : 60);
-    if (s.note) para(s.note, 9.5, '#5A5A66');
+    if (s.note) para(s.note, 9.8, PDF_TH.soft);
     if (s.text) para(s.text, 10.8);
     if (s.kv) kv(s.kv);
-    if (s.cols) s.rows.length ? table(s.cols, s.rows) : para('لا توجد بيانات.', 10, '#777');
+    if (s.cols) { if (s.rows.length) { table(s.cols, s.rows); const lg = s.legend === false ? '' : (s.legend || pdfLegend(s.cols, rep.units)); if (lg) { y -= 6; para(lg, 8.6, PDF_TH.soft); } } else para('لا توجد بيانات.', 10, '#777'); }
     if (s.bullets) bullets(s.bullets);
   }
   // footer on every page (needs the total page count)
@@ -2351,17 +2391,14 @@ async function buildPdf(rep) {
     g.fillStyle = '#E4E4EA'; g.fillRect(L, PDF_H - FOOT + 4, CW, .6);
     g.direction = 'rtl'; g.textAlign = 'right'; g.fillStyle = '#6A6A76'; g.font = `400 8px ${PDF_FONT}`;
     g.fillText(`${EXP_TXT(CFG.identity.brandAr)} · ${EXP_TXT(rep.title)} · داخلي — سري`, R, PDF_H - FOOT + 18);
+    // the NAIOSH logo, very faint, in the middle of every page (replaces the old diagonal text watermark — Dr. Adnan, Dec 2026)
+    { const wm = logoWatermark(LOGO); if (wm) { g.save(); g.globalAlpha = 0.06; const ws = 280; g.drawImage(wm, (PDF_W - ws) / 2, (PDF_H - ws) / 2 + 20, ws, ws); g.restore(); } }
     g.direction = 'ltr'; g.textAlign = 'left'; g.fillText(`${i + 1} / ${pages.length}`, L, PDF_H - FOOT + 18);
     if (rep.seal) {
-      // sealed report: verification line on every page + diagonal watermark with the client and reference
+      // sealed report: verification line on every page (the faint logo behind each page replaced the diagonal text watermark)
       const se = rep.seal;
       g.direction = 'rtl'; g.textAlign = 'right'; g.fillStyle = red; g.font = `700 7.5px ${PDF_FONT}`;
       g.fillText(`رمز التحقق ${se.code} · ${se.ref} · صدر ${se.date} · تحقّق من أصالته: نايوش ← مركز المعلومات ← التحقق من تقرير`, R, PDF_H - FOOT + 28);
-      g.save(); g.globalAlpha = 0.07; g.fillStyle = red; g.font = `700 17px ${PDF_FONT}`; g.textAlign = 'center'; g.direction = 'rtl';
-      g.translate(PDF_W / 2, PDF_H / 2); g.rotate(-Math.PI / 6);
-      const wm = `${EXP_TXT(se.client)} · ${se.ref} · ${se.code} · NAIOSH`;
-      for (let yy = -PDF_H * 0.75; yy <= PDF_H * 0.75; yy += 120) for (let xx = -PDF_W * 0.75; xx <= PDF_W * 0.75; xx += 330) g.fillText(wm, xx + (Math.round(yy / 120) % 2 ? 165 : 0), yy);
-      g.restore();
     }
     g.restore();
   });
@@ -2466,7 +2503,7 @@ function expDash(code) {
   const toneOf = { opt: '#1F7A6C', base: '#4A4F5C', dis: '#A33A2E' };
   const charts = [
     { title: 'توقع مؤشر أداء الفرع بحسب السيناريو', sub: 'مقياس من 0 إلى 100 · الأفق الزمني: 6 أشهر', kind: 'scale', items: SCENARIOS.map(x => ({ l: x[1], v: +x[5], c: toneOf[x[0]] || '#4A4F5C' })) },
-    { title: 'الأسباب الأرجح (الاحتمال)', kind: 'pct', items: causes.slice(0, 4).map((c, i) => ({ l: c.name, v: c.p, c: i ? '#2B2B33' : '#C8102E' })), note: causes.length > 4 ? `و${causes.length - 4} أسباب أخرى بأدلتها في قسم «الأسباب المحتملة والأدلة»` : '' }
+    { title: 'الأسباب الأرجح (الاحتمال)', kind: 'pct', items: causes.slice(0, 4).map((c, i) => ({ l: c.name, v: c.p, c: i ? '#5B7083' : '#C8102E' })), note: causes.length > 4 ? `و${causes.length - 4} أسباب أخرى بأدلتها في قسم «الأسباب المحتملة والأدلة»` : '' }
   ];
   // a short reading of the alternatives: a higher score with lower confidence is worth saying
   const alt = SOLS.filter(x => !x.rec), pair = alt.find(a => alt.some(b => a.score > b.score && a.conf < b.conf));
@@ -2484,7 +2521,7 @@ function pdfDash(ctx, y0, D, o) {
   const TONE = { amber: ['#FFF6E2', '#E9BE5C', '#A86A00'], gray: ['#F1F1F4', '#C8C8D0', '#22222A'], red: ['#FDECEF', '#EAA1B0', '#C8102E'], green: ['#E6F5EE', '#93D1B4', '#1F8A5B'] };
   const rr = (x, yy, w, h, r, fill, stroke, lw = 1) => { ctx.beginPath(); ctx.moveTo(x + r, yy); ctx.arcTo(x + w, yy, x + w, yy + h, r); ctx.arcTo(x + w, yy + h, x, yy + h, r); ctx.arcTo(x, yy + h, x, yy, r); ctx.arcTo(x, yy, x + w, yy, r); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); } };
   const txt = (t, x, yy, sz, w, c, align = 'right', maxW) => { ctx.textAlign = align; ctx.direction = 'rtl'; let s = sz; font(s, w); const T = EXP_TXT(t); if (maxW) while (s > 6 && ctx.measureText(T).width > maxW) { s -= 0.25; font(s, w); } ctx.fillStyle = c; ctx.fillText(T, x, yy); ctx.textAlign = 'right'; };
-  const head = (t) => { ctx.fillStyle = red; ctx.fillRect(R - 3, y - 11, 3, 15); txt(t, R - 10, y + 1, 12.5, 700, '#0B0B0D'); y += 14; };
+  const head = (t) => { ctx.fillStyle = red; ctx.fillRect(R - 3, y - 11, 3, 15); txt(t, R - 10, y + 1, 12.5, 700, PDF_TH.title); y += 14; };
   // 1) four status cards
   const gap = 10, cw = (CW - gap * 3) / 4, ch = 58;
   D.kpis.forEach((k, i) => { const x = R - (i + 1) * cw - i * gap, [bg, bd, fg] = TONE[k.tone] || TONE.gray; rr(x, y, cw, ch, 8, bg, bd, 0.9);
@@ -2533,7 +2570,7 @@ function pdfDash(ctx, y0, D, o) {
   if (!D.solutions || !D.solutions.rows.length) return y;
   head(D.solTitle || 'الحل الموصى به والبدائل');
   const S2 = D.solutions, ws = (S2.ws || [0.06, 0.40, 0.12, 0.11, 0.15, 0.16]).map(f => f * CW), xs = []; { let x = R; ws.forEach(w => { xs.push(x); x -= w; }); }
-  rr(L, y, CW, 22, 0, '#16161A'); S2.cols.forEach((c, i) => txt(c, xs[i] - (i < 2 ? 8 : ws[i] / 2), y + 15, 9, 700, '#fff', i < 2 ? 'right' : 'center')); y += 22;
+  rr(L, y, CW, 22, 0, PDF_TH.head); rr(L, y + 20.8, CW, 1.2, 0, PDF_TH.headLine); S2.cols.forEach((c, i) => txt(c, xs[i] - (i < 2 ? 8 : ws[i] / 2), y + 15, 9, 700, PDF_TH.headText, i < 2 ? 'right' : 'center')); y += 22;
   S2.rows.forEach((r, ri) => {
     const h = r.rec ? 38 : 26; ctx.fillStyle = r.rec ? '#FFF1CF' : ri % 2 ? '#FFFFFF' : '#FAFAFB'; ctx.fillRect(L, y, CW, h);
     ctx.fillStyle = '#E2E2E8'; ctx.fillRect(L, y + h - 0.6, CW, 0.6);
@@ -3252,6 +3289,13 @@ async function anParseXLSX(buf) {
 }
 
 /* ---------- table model ---------- */
+const AN_IDX_NAME = /^\s*(#|№|م|ت|ر\.?م|رقم|الرقم|رقم\s*(البند|السطر|الصف|المتسلسل)|تسلسل|التسلسل|المسلسل|مسلسل|no\.?|n\.?o\.?|nr|num|number|id|sr\.?|s\/n|serial|index|idx|row)\s*$/i;
+function anIsSeq(vals) {
+  if (vals.length < 4) return false;
+  const v = vals.map(x => anNum(x)); if (v.some(x => x === null || !Number.isInteger(x))) return false;
+  for (let i = 1; i < v.length; i++) if (v[i] - v[i - 1] !== 1) return false;
+  return v[0] === 0 || v[0] === 1;
+}
 function anTable(rows) {
   if (!rows || rows.length < 3) throw new Error('البيانات قليلة جدًا — يلزم صف عناوين وصفّان على الأقل.');
   const width = Math.max(...rows.slice(0, 50).map(r => r.length));
@@ -3264,6 +3308,9 @@ function anTable(rows) {
     let type = 'cat';
     if (vals.length && dates >= vals.length * 0.8 && (AN_DATE_NAME.test(n) || vals.some(v => /[-\/]/.test(v)))) type = 'date';
     else if (vals.length && nums >= vals.length * 0.8) type = 'num';
+    // a row-number column («#», «م», «الرقم», «ID»…) or a plain 1, 2, 3… sequence is a label, not a measure (Dr. Adnan, Dec 2026:
+    // «#» was analysed as an indicator)
+    if (type === 'num' && (AN_IDX_NAME.test(n) || anIsSeq(vals))) type = 'idx';
     return { i, name: n, type, uniq, missing: body.length - vals.length };
   });
   return { head, body, cols, n: body.length };
@@ -3972,7 +4019,7 @@ function anViewParts() {
   const T = AN.T, cfg = r.cfg;
   const nums = T.cols.filter(c => c.type === 'num'), dates = T.cols.filter(c => c.type === 'date'), cats = T.cols.filter(c => c.type === 'cat' && c.uniq >= 2 && c.uniq <= 40);
   const gi = T.head.indexOf(cfg.group), groups = gi >= 0 ? [...new Set(T.body.map(x => x[gi]).filter(Boolean))] : [];
-  const TYPEN = { num: 'رقمي', date: 'تاريخ', cat: 'تصنيفي' };
+  const TYPEN = { num: 'رقمي', date: 'تاريخ', cat: 'تصنيفي', idx: 'ترقيم (لا يُحلَّل)' };
   const conf = `<section class="card" style="gap:12px">
     <div class="row between"><h2 class="h-sec">إعداد التحليل</h2><span class="faint" style="font-size:12px">اكتُشفت الأعمدة تلقائيًا — عدّلها إن لزم</span></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">
@@ -10119,6 +10166,20 @@ const FR_SENSITIVE = /نفسي|عياد|سيرة ذاتية|السيرة|توظ�
 const frN = (v, d = 2) => { const n = Number(v); if (!isFinite(n)) return String(v ?? '—'); const a = Math.abs(n); return fmtN(n, a >= 1000 ? 0 : a >= 100 ? 1 : d); };
 const frPct = (v, d = 1) => { const n = Number(v); return isFinite(n) ? (n > 0 ? '+' : '') + fmtN(n, d) + '%' : '—'; };
 const frAdd = (iso, days) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };
+// what unit the indicator is in and what one «period» is, read from the column name and the date labels (Dr. Adnan: no bare numbers)
+function frUnits(tgt, lab, w) {
+  const n = String(tgt || '');
+  const u = /%|٪|نسب|معدل|percent|rate|ratio/i.test(n) ? 'نسبة مئوية %' : /مبلغ|تكلف|إيراد|مبيع|ربح|راتب|سعر|دينار|ريال|دولار|درهم|جنيه|revenue|sales|cost|price|amount|profit/i.test(n) ? 'وحدة نقدية كما في الملف'
+    : /عدد|count|qty|كمية/i.test(n) ? 'عدد' : /درج|تقييم|score|rating|رضا|satisf/i.test(n) ? 'درجة' : `وحدة عمود «${n}» كما في الملف`;
+  const L = (lab || []).map(String); let p1 = 'فترة';
+  if (L.length && L.every(x => /^\d{4}-\d{2}$/.test(x))) p1 = 'شهر';
+  else if (L.length && L.every(x => /^\d{4}$/.test(x))) p1 = 'سنة';
+  else if (L.length && L.some(x => /Q\d|ربع/i.test(x))) p1 = 'ربع سنة';
+  else if (L.length > 1 && L.every(x => /^\d{4}-\d{2}-\d{2}/.test(x))) { const d = (Date.parse(L[L.length - 1]) - Date.parse(L[0])) / 864e5 / (L.length - 1); p1 = d >= 300 ? 'سنة' : d >= 80 ? 'ربع سنة' : d >= 25 ? 'شهر' : d >= 6 ? 'أسبوع' : 'يوم'; }
+  const pl = { 'شهر': 'أشهر', 'سنة': 'سنوات', 'ربع سنة': 'أرباع سنة', 'أسبوع': 'أسابيع', 'يوم': 'أيام' }[p1] || 'فترات';
+  const us = /^وحدة عمود/.test(u) ? 'بوحدة المؤشر' : u;   // short form for the column legends
+  return { u, us, p1, pl, w, p: p1 === 'فترة' ? 'كل فترة = تاريخ واحد في الملف' : `كل فترة = ${p1}` };
+}
 function frEvidence(dr) { const a = Math.abs(dr.r); return dr.p < 0.01 && a >= 0.7 ? 'دليل قوي' : dr.p < 0.05 && a >= 0.4 ? 'دليل متوسط' : 'غير مدعوم'; }
 function frSeverity(ch) { const a = Math.abs(ch); return a >= 10 ? 'حرجة' : a >= 3 ? 'مرتفعة' : a >= 1 ? 'متوسطة' : 'منخفضة'; }
 
@@ -10136,7 +10197,7 @@ function frBuild(ref, code, fmt) {
   const T = (t) => t ? { cols: t.cols, rows: t.rows.map(row => row.map(val)) } : null;
   const period = c.lab && c.lab.length ? `${c.lab[0]} → ${c.lab[c.lab.length - 1]}` : '—', cut = c.lab && c.lab.length ? c.lab[c.lab.length - 1] : date;
   const recent = c.recent && c.recent.length ? c.recent.reduce((a, b) => a + b, 0) / c.recent.length : null, prev = c.prev && c.prev.length ? c.prev.reduce((a, b) => a + b, 0) / c.prev.length : null;
-  const chg = recent != null && prev ? (recent - prev) / Math.abs(prev) * 100 : 0, w = c.w || 6;
+  const chg = recent != null && prev ? (recent - prev) / Math.abs(prev) * 100 : 0, w = c.w || 6, PL = frUnits(tgt, c.lab, w).pl;
   const drivers = (c.drivers || []).map(d => ({ ...d, name: nm(d.name) })).sort((a, b) => b.strength - a.strength), groups = (c.groupStats || []).slice().sort((a, b) => a.ch - b.ch);
   const worst = groups.length > 1 ? groups[0] : null, best = groups.length > 1 ? groups.slice().sort((a, b) => b.mean - a.mean)[0] : null;
   const descK = (n) => (kv(O.desc, n) || [])[1], missing = descK('قيم ناقصة') || '0%', dups = descK('صفوف مكررة') ?? 0, outl = descK('قيم شاذة') ?? 0;
@@ -10152,38 +10213,38 @@ function frBuild(ref, code, fmt) {
 
   // ---------- findings register (F-01 …): the same card in every NAIOSH system ----------
   const F = [];
-  F.push({ t: `${chg < 0 ? 'انخفض' : chg > 0 ? 'ارتفع' : 'استقر'} «${tgt}» بنسبة ${fmtN(Math.abs(chg), 1)}% في آخر ${w} فترات مقارنة بالـ${w} السابقة (${frN(prev)} ← ${frN(recent)}).`, sev: frSeverity(chg), ev: `«${r.src.name}» · عمود «${tgt}» · ${c.n || '—'} فترة`, conf: conf + '%',
+  F.push({ t: `${chg < 0 ? 'انخفض' : chg > 0 ? 'ارتفع' : 'استقر'} «${tgt}» بنسبة ${fmtN(Math.abs(chg), 1)}% في آخر ${w} ${PL} مقارنة بالـ${w} السابقة (${frN(prev)} ← ${frN(recent)}).`, sev: frSeverity(chg), ev: `«${r.src.name}» · عمود «${tgt}» · ${c.n || '—'} فترة`, conf: conf + '%',
     imp: chg < 0 ? 'استمرار التراجع يبعد الأداء عن مستواه السابق ويضغط على النتائج المرتبطة به.' : 'تحسن يحتاج إلى تثبيت ومعرفة ما سببه لتكراره.', act: actions[0] ? `${actions[0][0]} (من ${actions[0][2]} إلى ${actions[0][3]})` : 'تحديد العوامل المؤثرة والتحقق منها ميدانيًا.', dec: actions[0] ? `اعتماد تجربة «${actions[0][0]}» لمدة 30 يومًا وتحديد مسؤولها.` : 'اعتماد خطة تحقق من الأسباب.', ver: `إعادة قياس «${tgt}» بعد 30 يومًا ومقارنته بخط الأساس ${frN(lastV)}.` });
   if (worst && worst.ch < -3) F.push({ t: `«${worst.g}» ${worst.ch < 0 ? 'تراجع ' + fmtN(Math.abs(worst.ch), 1) + '%' : 'تغيّر ' + frPct(worst.ch)} (${frN(worst.first)} ← ${frN(worst.last)})${best && best.g !== worst.g ? `، بينما الأفضل «${best.g}» بمتوسط ${frN(best.mean)}` : ''}.`, sev: frSeverity(worst.ch), ev: `اتجاه «${worst.g}» عبر ${c.n || '—'} فترة${worst.p < 0.05 ? ` — ذو دلالة إحصائية (p=${worst.p < 0.001 ? '<0.001' : worst.p.toFixed(3)})` : ''}`, conf: worst.p < 0.05 ? 'مرتفعة' : 'متوسطة',
     imp: `يسحب «${worst.g}» المتوسط العام للأسفل.`, act: opps[0] ? `${opps[0][0]} — ${opps[0][3]}` : `مراجعة ممارسات «${worst.g}» مقارنة بالأفضل.`, dec: `اعتماد مسؤول متابعة لـ«${worst.g}» ومهلة للمعالجة.`, ver: `مقارنة «${worst.g}» بالوحدات الأخرى في دورة القياس القادمة.` });
   drivers.slice(0, 3).forEach(d => { const a = actions.find(x => x[1] === d.name); F.push({ t: `«${d.name}» تغيّر ${frPct(d.ch)} بين الفترتين، ويتحرك ${d.r < 0 ? 'عكس' : 'مع'} «${tgt}» (r=${d.r.toFixed(2)}).`, sev: frEvidence(d) === 'دليل قوي' ? 'مرتفعة' : 'متوسطة', ev: `ارتباط عبر ${c.n || '—'} فترة · p${d.p < 0.001 ? '<0.001' : '=' + d.p.toFixed(3)} · ${frEvidence(d)}`, conf: frEvidence(d) === 'دليل قوي' ? 'مرتفعة' : frEvidence(d) === 'دليل متوسط' ? 'متوسطة' : 'منخفضة',
     imp: `عامل مرتبط بالتغير — يحتاج تحققًا ميدانيًا قبل اعتماده سببًا جذريًا.`, act: a ? `${a[0]} (من ${a[2]} إلى ${a[3]})` : `فحص أسباب تغيّر «${d.name}».`, dec: a ? `الموافقة على تجربة «${a[0]}».` : 'تكليف جهة بالتحقق.', ver: `متابعة «${d.name}» و«${tgt}» معًا شهريًا.` }); });
-  if (predV != null) F.push({ t: `يُتوقع أن يصل «${tgt}» إلى ${predV} بعد ${w} فترات${predCh != null ? ` (${frPct(predCh)} عن آخر قيمة)` : ''} إذا استمر النمط الحالي.`, sev: predCh != null && predCh < -3 ? 'مرتفعة' : 'متوسطة', ev: `نموذج Holt · خطأ الاختبار ${mape || '—'}`, conf: (kv(O.pred, 'دقة النموذج') || [, '—'])[1],
+  if (predV != null) F.push({ t: `يُتوقع أن يصل «${tgt}» إلى ${predV} بعد ${w} ${PL}${predCh != null ? ` (${frPct(predCh)} عن آخر قيمة)` : ''} إذا استمر النمط الحالي.`, sev: predCh != null && predCh < -3 ? 'مرتفعة' : 'متوسطة', ev: `نموذج Holt · خطأ الاختبار ${mape || '—'}`, conf: (kv(O.pred, 'دقة النموذج') || [, '—'])[1],
     imp: 'يحدد مقدار ما يلزم من تدخل لتغيير المسار.', act: 'تنفيذ الإجراءات الموصى بها ثم إعادة التوقع.', dec: 'اعتماد المستهدف للفترة القادمة.', ver: 'مقارنة القيم الفعلية بنطاق الثقة 95% كل فترة.' });
   F.forEach((f, i) => f.id = 'F-' + String(i + 1).padStart(2, '0'));
   const notAssessable = [['المقارنة بالمستهدف الداخلي', 'لم يُزوَّد مستهدف رسمي للمؤشر — استُخدم المستوى السابق كمرجع مؤقت.'], ['المقارنة بمعايير القطاع', 'لا تتوفر بيانات مرجعية قطاعية في الملف.'],
     ...(!S.res.capex ? [['دراسة الجدوى المالية للبدائل', 'تحتاج تكلفة الاستثمار الفعلية وتكاليف كل بديل.']] : []), ...(!r.cfg.date ? [['الاتجاه الزمني والتوقع', 'لا يوجد عمود تاريخ في الملف.']] : []), ...(!r.cfg.group ? [['المقارنة بين الفروع أو الوحدات', 'لا يوجد عمود تصنيف في الملف.']] : [])];
 
   // ---------- page 1: decision dashboard ----------
-  const shortSum = `${dir === 'متراجع' ? 'تراجع' : dir === 'متحسن' ? 'تحسّن' : 'استقر'} «${tgt}» ${fmtN(Math.abs(chg), 1)}% في آخر ${w} فترات (${frN(prev)} ← ${frN(recent)})${worst && worst.ch < -3 ? `، وأكبر تراجع في «${worst.g}» (${fmtN(Math.abs(worst.ch), 1)}%)` : ''}. ${drivers[0] ? `أقوى العوامل المرتبطة: «${drivers[0].name}»${drivers[1] ? ` و«${drivers[1].name}»` : ''}. ` : ''}${predV != null ? `إن استمر النمط يُتوقع ${predV} بعد ${w} فترات. ` : ''}${actions[0] ? `الإجراء الأسهل أثرًا: ${actions[0][0]}.` : ''}`;
+  const shortSum = `${dir === 'متراجع' ? 'تراجع' : dir === 'متحسن' ? 'تحسّن' : 'استقر'} «${tgt}» ${fmtN(Math.abs(chg), 1)}% في آخر ${w} ${PL} (${frN(prev)} ← ${frN(recent)})${worst && worst.ch < -3 ? `، وأكبر تراجع في «${worst.g}» (${fmtN(Math.abs(worst.ch), 1)}%)` : ''}. ${drivers[0] ? `أقوى العوامل المرتبطة: «${drivers[0].name}»${drivers[1] ? ` و«${drivers[1].name}»` : ''}. ` : ''}${predV != null ? `إن استمر النمط يُتوقع ${predV} بعد ${w} ${PL}. ` : ''}${actions[0] ? `الإجراء الأسهل أثرًا: ${actions[0][0]}.` : ''}`;
   const aiSum = ai && ai.executive_summary && ai.executive_summary.length <= 520 ? ai.executive_summary : '';
   const sev = Math.abs(chg) >= 10 ? 'red' : Math.abs(chg) >= 3 ? 'amber' : 'green';
   const dash = {
     sumTitle: 'الملخص التنفيذي',
     kpis: [
-      { l: 'حالة الأداء', v: dir, s: `«${tgt}»: ${frPct(chg)} في آخر ${w} فترات`, tone: chg >= 1 ? 'green' : chg <= -10 ? 'red' : chg <= -1 ? 'amber' : 'gray' },
+      { l: 'حالة الأداء', v: dir, s: `«${tgt}»: ${frPct(chg)} في آخر ${w} ${PL}`, tone: chg >= 1 ? 'green' : chg <= -10 ? 'red' : chg <= -1 ? 'amber' : 'gray' },
       { l: 'جودة البيانات', v: quality + '%', s: `${fmtN(r.src.n, 0)} سجل · ناقص ${missing} · شاذ ${outl}`, tone: gate[0] === 'good' && quality >= 85 ? 'green' : quality >= 70 ? 'amber' : 'red' },
       { l: 'مستوى الثقة', v: conf + '%', s: mape ? `خطأ اختبار التوقع: ${mape}` : 'حسب كمية البيانات وجودتها', tone: 'gray' },
-      { l: 'التوقع', v: predV != null ? String(predV) : '—', s: predV != null ? `بعد ${w} فترات${predCh != null ? ' (' + frPct(predCh) + ')' : ''}` : 'يلزم عمود تاريخ', tone: predCh != null && predCh < -1 ? 'red' : 'gray' }
+      { l: 'التوقع', v: predV != null ? String(predV) : '—', s: predV != null ? `بعد ${w} ${PL}${predCh != null ? ' (' + frPct(predCh) + ')' : ''}` : 'يلزم عمود تاريخ', tone: predCh != null && predCh < -1 ? 'red' : 'gray' }
     ],
     decision: actions[0] ? { tag: 'القرار المطلوب منك', title: `اعتماد تجربة: ${actions[0][0]}`, meta: `المسؤول: [يحدده العميل] · المدة: 30 يومًا · المهلة: [التاريخ]`, text: (kv(O.presc, 'الفجوة') ? `لاستعادة «${tgt}» إلى ${presTarget}: تحريك «${actions[0][1]}» من ${actions[0][2]} إلى نحو ${actions[0][3]}. ` : '') + 'تجربة محدودة تُقاس قبل التعميم، مع خطة الإجراءات في القسم 10.', choice: -1, opts: ['موافقة على التجربة', 'موافقة مع تعديل', 'رفض أو طلب بدائل'] } : null,
     summary: aiSum || shortSum,
     alert: j.aiExtracted ? AI_X_NOTE : gate[0] !== 'good' ? gate[1] : 'العوامل المرتبطة فرضيات مرتبة بالأدلة — الارتباط لا يثبت السببية، وتحتاج تحققًا ميدانيًا قبل اعتمادها.',
     charts: [
       groups.length > 1 ? (() => { const g = groups.slice().sort((a, b) => b.mean - a.mean).slice(0, 4), mx = Math.max(...g.map(x => x.mean)), mn = Math.min(...g.map(x => x.mean)), lo = Math.max(0, Math.floor(mn - (mx - mn) * 1.5)), hi = Math.ceil(mx + (mx - mn) * 0.2) || mx + 1;
-        return { title: `«${tgt}» حسب «${nm(r.cfg.group)}»`, sub: `المتوسط عبر الفترة · المحور يبدأ من ${frN(lo)}`, kind: 'scale', lo, hi, fmt: (v) => frN(v, 1), items: g.map((x, i) => ({ l: x.g.replace(/^(ال)?فرع\s*/, ''), v: x.mean, t: frN(x.mean, 1), c: x.g === (worst || {}).g ? '#A33A2E' : i === 0 ? '#1F7A6C' : '#4A4F5C' })), note: worst ? `الأكبر تراجعًا: «${worst.g}» ${frPct(worst.ch)}` : '' }; })()
-        : (tb(O.fore, 0) ? { title: 'السيناريوهات بعد ' + w + ' فترات', kind: 'scale', lo: 0, hi: Math.ceil(Math.max(...tb(O.fore, 0).rows.map(x => parseFloat(String(x[1]).replace(/,/g, '')) || 0)) * 1.1), items: tb(O.fore, 0).rows.slice(0, 4).map((x, i) => ({ l: x[0], v: parseFloat(String(x[1]).replace(/,/g, '')) || 0, t: x[1], c: ['#1F7A6C', '#4A4F5C', '#A33A2E', '#7A2A20'][i] })) } : null),
-      drivers.length ? { title: 'أقوى العوامل المرتبطة بالتغير', kind: 'pct', items: drivers.slice(0, 4).sort((a, b) => Math.abs(b.r) - Math.abs(a.r)).map((d, i) => ({ l: d.name.replace(/_/g, ' '), v: Math.round(Math.abs(d.r) * 100), t: 'r=' + d.r.toFixed(2), c: i ? '#2B2B33' : '#C8102E' })), note: 'الطول = قوة الارتباط |r| · الارتباط لا يثبت السببية' } : null
+        return { title: `«${tgt}» حسب «${nm(r.cfg.group)}»`, sub: `المتوسط عبر الفترة · المحور يبدأ من ${frN(lo)}`, kind: 'scale', lo, hi, fmt: (v) => frN(v, 1), items: g.map((x, i) => ({ l: x.g.replace(/^(ال)?فرع\s*/, ''), v: x.mean, t: frN(x.mean, 1), c: x.g === (worst || {}).g ? '#A33A2E' : i === 0 ? '#1F7A6C' : '#6B7FA0' })), note: worst ? `الأكبر تراجعًا: «${worst.g}» ${frPct(worst.ch)}` : '' }; })()
+        : (tb(O.fore, 0) ? { title: 'السيناريوهات بعد ' + w + ' فترات', kind: 'scale', lo: 0, hi: Math.ceil(Math.max(...tb(O.fore, 0).rows.map(x => parseFloat(String(x[1]).replace(/,/g, '')) || 0)) * 1.1), items: tb(O.fore, 0).rows.slice(0, 4).map((x, i) => ({ l: x[0], v: parseFloat(String(x[1]).replace(/,/g, '')) || 0, t: x[1], c: ['#1F7A6C', '#6B7FA0', '#A33A2E', '#7A2A20'][i] })) } : null),
+      drivers.length ? { title: 'أقوى العوامل المرتبطة بالتغير', kind: 'pct', items: drivers.slice(0, 4).sort((a, b) => Math.abs(b.r) - Math.abs(a.r)).map((d, i) => ({ l: d.name.replace(/_/g, ' '), v: Math.round(Math.abs(d.r) * 100), t: 'r=' + d.r.toFixed(2), c: i ? '#5B7083' : '#C8102E' })), note: 'الطول = قوة الارتباط |r| · الارتباط لا يثبت السببية' } : null
     ],
     solTitle: 'الإجراءات المقترحة (من بياناتكم)',
     solutions: actions.length ? { cols: ['#', 'الإجراء', 'الحالي', 'المطلوب', 'حجم التغيير', 'الواقعية'], ws: [0.06, 0.38, 0.12, 0.12, 0.18, 0.14], rows: actions.slice(0, 3).map((a, i) => ({ cells: [i + 1, a[0], a[2], a[3], a[4], a[5]], rec: i === 0 })), recLabel: 'الأسهل أثرًا', note: actions.length > 1 ? 'الأفضل غالبًا الجمع بين إجراءين بتغيير أصغر في كل منهما — التفاصيل في القسمين 9 و10.' : '' } : null
@@ -10197,13 +10258,13 @@ function frBuild(ref, code, fmt) {
   if (ai && ai.executive_summary && !aiSum) add({ h: 'الملخص التنفيذي — النص الكامل', text: ai.executive_summary });
   if (FR_SENSITIVE.test(topic)) add({ h: 'الخصوصية وإخفاء الهوية', text: 'هذا المحور حساس. لا يعرض التقرير أي بيانات تعريفية للأفراد، والنتائج مجمّعة على مستوى الفئات فقط. يُشارك التقرير مع المخوّلين بالاطلاع عليه فقط.' });
   // 1
-  add({ h: '1. نطاق التحليل وجودة البيانات', kv: [['مصدر البيانات', r.src.name], ['عدد السجلات', fmtN(r.src.n, 0)], ['الفترة', period + (c.n ? ` (${c.n} فترة)` : '')], ['الوحدات', r.cfg.group ? `${(c.groups || []).length} في «${r.cfg.group}»` : '—'], ['اكتمال البيانات', `${fmtN(100 - missN, 1)}% (الناقص ${missing})`], ['الصفوف المكررة', String(dups)], ['القيم الشاذة', String(outl) + ' — أُبقيت ورُصدت ولم تُحذف'], ['درجة جودة البيانات', quality + '%'], ['بوابة الجودة', gate[1] || '—'], ['أثر ذلك على الموثوقية', quality >= 85 ? 'محدود — النتائج موثوقة بحدود الثقة المذكورة.' : 'متوسط — تُقرأ النتائج كمؤشرات أولية.']] });
+  add({ h: '1. نطاق التحليل وجودة البيانات', kv: [['مصدر البيانات', r.src.name], ['المؤشر الذي قيس', `«${tgt}»`], ['وحدة القياس', frUnits(tgt, c.lab, w).u], ['معنى «الفترة»', frUnits(tgt, c.lab, w).p + (r.cfg.date ? ` حسب عمود «${nm(r.cfg.date)}»` : '')], ['عدد السجلات', fmtN(r.src.n, 0)], ['الفترة', period + (c.n ? ` (${c.n} فترة)` : '')], ['الوحدات', r.cfg.group ? `${(c.groups || []).length} في «${r.cfg.group}»` : '—'], ['اكتمال البيانات', `${fmtN(100 - missN, 1)}% (الناقص ${missing})`], ['الصفوف المكررة', String(dups)], ['القيم الشاذة', String(outl) + ' — أُبقيت ورُصدت ولم تُحذف'], ['درجة جودة البيانات', quality + '%'], ['بوابة الجودة', gate[1] || '—'], ['أثر ذلك على الموثوقية', quality >= 85 ? 'محدود — النتائج موثوقة بحدود الثقة المذكورة.' : 'متوسط — تُقرأ النتائج كمؤشرات أولية.']] });
   add({ h: '1.1 ما فهمه النظام من بنية الملف', cols: ['العمود', 'الدور في التحليل'], rows: [[tgt, 'المؤشر المستهدف'], ...(r.cfg.date ? [[r.cfg.date, 'عمود الزمن']] : []), ...(r.cfg.group ? [[r.cfg.group, 'عمود التصنيف (الوحدات)']] : []), ...(c.drivers || []).map(d => [d.name, 'عامل رقمي مرشّح للتأثير'])] });
   // 2
   const ctxRows = [['متى بدأت المشكلة أو الحاجة', p.since], ['أين تحدث', p.where], ['من المتأثر', p.who], ['ما الذي جُرّب سابقًا', p.tried], ['القرار الذي سيدعمه التحليل', p.decision], ['المؤشر المرتبط', p.kpi], ['السؤال المطلوب إجابته', p.question]].filter(([, v]) => String(v || '').trim());
   add({ h: '2. السياق', ...(ctxRows.length ? { kv: [['الجهة', [p.org, p.branch].filter(Boolean).join(' — ') || '—'], ['المجال', typeof RQ_DOMAINS !== 'undefined' ? (RQ_DOMAINS.find(x => x[0] === (p.domain || q.domain)) || [, p.domain || '—'])[1] : '—'], ...ctxRows] } : { text: 'لم يذكر مقدّم الطلب تفاصيل سياق إضافية (القطاع، الظروف، القرار المرتبط). إضافتها في الطلب القادم تجعل تفسير الأرقام أدق.' }) });
   // 3
-  add({ h: '3. لوحة المؤشرات', note: `المقارنة بين متوسط آخر ${w} فترات والـ${w} السابقة. المستهدف الرسمي لم يُزوَّد — يُحدد مع العميل.`, cols: ['المؤشر', 'الحالية', 'السابقة', 'التغير', 'الاتجاه', 'المستهدف', 'الفجوة', 'الفترة'],
+  add({ h: '3. لوحة المؤشرات', note: 'المستهدف الرسمي لم يُزوَّد — استُخدم المستوى السابق مرجعًا مؤقتًا ويُحدَّد مع العميل.', cols: ['المؤشر', 'الحالية', 'السابقة', 'التغير', 'الاتجاه', 'المستهدف', 'الفجوة', 'الفترة'],
     rows: [[tgt, frN(recent), frN(prev), frPct(chg), chg < 0 ? 'انخفاض' : chg > 0 ? 'ارتفاع' : 'ثابت', presTarget, presTarget !== '—' && recent != null ? frN(parseFloat(String(presTarget).replace(/,/g, '')) - recent) : '—', period], ...drivers.slice(0, 8).map(d => [d.name, frN(d.xr), frN(d.xp), frPct((d.xr - d.xp) / Math.abs(d.xp || 1) * 100), d.xr > d.xp ? 'ارتفاع' : d.xr < d.xp ? 'انخفاض' : 'ثابت', '—', '—', period])].map(x => x.map(val)) });
   // 4
   add({ h: '4. ما الذي يحدث؟ الأنماط والاتجاهات', text: [O.desc && O.desc.summary, O.cmp && O.cmp.summary].filter(Boolean).join(' ') || 'لم تتوفر بيانات كافية للتحليل الوصفي.' });
@@ -10219,7 +10280,7 @@ function frBuild(ref, code, fmt) {
   // 7
   add({ h: '7. سجل النتائج والأدلة', note: 'لكل نتيجة رقم ثابت يربطها بالإجراء ودليل الإغلاق وإعادة القياس في التقارير القادمة.', cols: ['الرقم', 'النتيجة', 'الشدة', 'الدليل', 'الثقة'], rows: F.map(f => [f.id, f.t, f.sev, f.ev, f.conf]) });
   add({ h: '7.1 معالجة كل نتيجة', cols: ['الرقم', 'الأثر المحتمل', 'الإجراء المقترح', 'القرار المطلوب', 'التحقق من التنفيذ'], rows: F.map(f => [f.id, f.imp, f.act, f.dec, f.ver]) });
-  add({ h: '7.2 بنود تعذّر تقييمها', cols: ['البند', 'السبب'], rows: notAssessable });
+  add({ h: '7.2 بيانات تزيد دقة التحليل القادم', cols: ['البند', 'ما يلزم لتقييمه'], rows: notAssessable });
   if (ai && ai.interpretation) add({ h: '7.3 قراءة النتائج', text: ai.interpretation });
   // 8
   add({ h: '8. المخاطر والفرص', text: [O.risk && O.risk.summary, O.opp && O.opp.summary].filter(Boolean).join(' ') || '—' });
@@ -10247,7 +10308,37 @@ function frBuild(ref, code, fmt) {
   if (tb(O.desc, 0)) add({ h: 'ملحق ب — قاموس البيانات والإحصاءات', ...T(tb(O.desc, 0)) });
   if (tb(O.desc, 1)) add({ h: 'ملحق ج — ' + tb(O.desc, 1).h, ...T(tb(O.desc, 1)) });
   if (tb(O.risk, 1)) add({ h: 'ملحق د — ' + tb(O.risk, 1).h, ...T(tb(O.risk, 1)) });
-  if (ai) add({ h: 'عن نص التقرير', text: 'جميع الأرقام والجداول محسوبة بمحركات نايوش. بعض الأقسام النصية (الملخص، قراءة النتائج، التوصيات، حدود التحليل) كُتبت بمساعدة الذكاء الاصطناعي اعتمادًا على هذه الأرقام.' });
+
+  // ---------- «ماذا يقيس هذا القسم»: every heading explains what it measured before its results (Dr. Adnan, Dec 2026) ----------
+  const U = frUnits(tgt, c.lab, w), G = r.cfg.group ? nm(r.cfg.group) : 'الوحدات';
+  const WHAT = {
+    'توثيق التقرير': 'بيانات تعريف هذا التقرير: رقمه، والطلب الذي صدر عنه، والفترة التي يغطيها — للرجوع إليه والتحقق من أصالته.',
+    '1. ': 'ماذا يقيس: هل بيانات الملف كافية وسليمة ليُعتمد عليها. نعدّ السجلات والفترات، ونرصد الخانات الناقصة والصفوف المكررة والقيم الشاذة، ثم نعطي درجة جودة من 100.',
+    '1.1 ': 'كيف قرأ النظام أعمدة ملفك: أي عمود هو المؤشر الذي يُقاس، وأيها الزمن، وأيها الوحدات، وأيها عوامل قد تؤثر فيه. إن كان التصنيف غير صحيح يمكن تعديله وإعادة التحليل.',
+    '2. ': 'السياق الذي قدّمه صاحب الطلب، ويُستخدم لتفسير الأرقام.',
+    '3. ': `ماذا يقيس: مستوى كل مؤشر الآن مقارنة بمستواه قبل ذلك. «الحالية» متوسط آخر ${w} ${PL} و«السابقة» متوسط الـ${w} التي قبلها. قيم «${tgt}» بوحدة: ${U.u}. ${U.p}.`,
+    '4. ': `ماذا يقيس: الصورة الحالية لـ«${tgt}» — مستواه وتذبذبه واتجاهه عبر الزمن، ومقارنة ${G} ببعضها.`,
+    '4.1 ': `ترتيب ${G} من الأعلى إلى الأدنى حسب متوسط «${tgt}» (${U.u})، مع اتجاه كل منها: كم يزيد أو ينقص في كل ${U.p1}، وهل هذا الاتجاه حقيقي أم صدفة.`,
+    '5. ': `ماذا يقيس: العوامل الرقمية في ملفك التي تتحرك مع «${tgt}» صعودًا أو هبوطًا، ومدى قوة الدليل على كل منها.`,
+    '5.1 ': 'كل عامل مع مقدار تغيّره، وقوة علاقته بالمؤشر، واحتمال أن تكون هذه العلاقة صدفة. الأعلى في الجدول هو الأقوى أثرًا.',
+    '5.2 ': `كم ساهمت كل وحدة من ${G} في التغير الكلي للمؤشر.`,
+    '6. ': `ماذا يقيس: إلى أين يتجه «${tgt}» إذا استمر النمط الحالي دون تدخل، مع نطاق القيم المتوقعة.`,
+    '6.1 ': `كل صف ${U.p1 === 'فترة' ? 'فترة قادمة' : U.p1 + ' قادم'} بعد آخر بيانات في الملف (إن ظهر «+1» فهو أول ${U.p1} قادم، و«+2» الذي يليه). القيمة الفعلية يُتوقع أن تقع بين الحد الأدنى والأعلى باحتمال 95%. القيم بوحدة: ${U.u}.`,
+    '6.2 ': `ما الذي يحدث لـ«${tgt}» لو تحسنت العوامل المؤثرة أو ساءت أو بقيت كما هي.`,
+    '7. ': 'ماذا يقيس: أهم ما توصّل إليه التحليل، كل نتيجة برقم ثابت ودرجة شدتها والدليل عليها ومدى الثقة بها.',
+    '7.1 ': 'لكل نتيجة: أثرها المحتمل، والإجراء المقترح، والقرار المطلوب منك، وكيف نتحقق لاحقًا من تنفيذه.',
+    '7.2 ': 'بنود لم يكن تقييمها ممكنًا بالبيانات الحالية، وما يلزم لإضافتها في التقرير القادم.',
+    '8. ': `ماذا يقيس: ما قد يعيق تحسّن «${tgt}» (المخاطر) وما يمكن البناء عليه (الفرص).`,
+    '8.1 ': 'كل خطر بدرجة احتماله وأثره من 1 إلى 5؛ الدرجة = الاحتمال × الأثر، والأعلى يُعالج أولًا.',
+    '8.2 ': 'فرص التحسن المستخرجة من البيانات، مرتبة حسب أثرها المتوقع.',
+    '9. ': `ماذا يقيس: البدائل الممكنة لتحسين «${tgt}»، وكم يلزم تغيير كل عامل للوصول إلى المستهدف، وأيها الأسهل تنفيذًا.`,
+    '9.1 ': 'كل بديل مع القيمة الحالية للعامل والقيمة المطلوبة وحجم التغيير ومدى واقعيته.',
+    '10. ': 'خطوات التنفيذ مقسّمة إلى 30 و60 و90 يومًا، لكل خطوة مسؤول وموعد ومؤشر نجاح ودليل إغلاق.',
+    '11. ': `كيف نقيس أثر الإجراءات بعد تنفيذها: نقارن «${tgt}» بقيمته الحالية (خط الأساس) في المواعيد المحددة.`,
+    '12. ': 'ما لا يستطيع هذا التحليل الجزم به، وما يجعل التحليل القادم أدق.'
+  };
+  sec.forEach(x => { const k = Object.keys(WHAT).find(p => x.h.startsWith(p)); if (k) x.note = WHAT[k] + (x.note ? ' ' + x.note : ''); });
+  sec.forEach(x => { if (x.h.startsWith('6.1 ') && x.cols) x.legend = `كيف تُقرأ الأعمدة — الفترة: ال${U.p1 === 'فترة' ? 'فترة' : U.p1} القادم المتوقَّع · التوقع: القيمة المتوقعة إذا استمر النمط الحالي (${U.us}) · الحد الأدنى والأعلى: النطاق الذي تقع فيه القيمة الفعلية باحتمال 95% (${U.us})`; });
 
   // column names arrive as «مؤشر_الأداء»: show them with spaces everywhere, but never touch the client's file name
   const file = r.src.name, fix = (v) => typeof v !== 'string' || v === file ? v : v.split(file).map(part => part.replace(/_/g, ' ')).join(file);
@@ -10256,7 +10347,7 @@ function frBuild(ref, code, fmt) {
   sec.forEach(x => { x.h = fix(x.h); if (x.text) x.text = fix(x.text); if (x.note) x.note = fix(x.note); if (x.bullets) x.bullets = x.bullets.map(fix); if (x.kv) x.kv = x.kv.map(([k, v]) => [k, fix(v)]); if (x.cols) x.cols = x.cols.map(fix); if (x.rows) x.rows = x.rows.map(row => row.map(fix)); });
   dash.summary = fix(dash.summary); dash.alert = fix(dash.alert); dash.kpis.forEach(k => { k.s = fix(k.s); }); if (dash.decision) { dash.decision.title = fix(dash.decision.title); dash.decision.text = fix(dash.decision.text); }
   if (dash.solutions) dash.solutions.rows.forEach(rw => { rw.cells = rw.cells.map(fix); });
-  const rep = { code: 'REPORT', title: 'تقرير التحليل — ' + topic, ref, audience: me.name || p.name || '', by: 'محرك التحليل الآلي — منظومة نايوش', sections: sec, dash, dashSkip: [] };
+  const rep = { units: U, code: 'REPORT', title: 'تقرير التحليل — ' + topic, ref, audience: me.name || p.name || '', by: 'محرك التحليل الآلي — منظومة نايوش', sections: sec, dash, dashSkip: [] };
   if (j.aiExtracted) rep.basis = 'صدر هذا التحليل بناءً على بيانات استخرجها الذكاء الاصطناعي من الملفات المرفقة، ودقّته مرتبطة باكتمالها وصحتها — يُنصح بمراجعتها.';
   if (fmt !== 'xlsx') rep.seal = { code, ref, client: me.name || p.name || '', date };
   return rep;

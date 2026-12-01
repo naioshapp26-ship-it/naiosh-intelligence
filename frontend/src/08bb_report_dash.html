@@ -25,7 +25,7 @@ function expDash(code) {
   const toneOf = { opt: '#1F7A6C', base: '#4A4F5C', dis: '#A33A2E' };
   const charts = [
     { title: 'توقع مؤشر أداء الفرع بحسب السيناريو', sub: 'مقياس من 0 إلى 100 · الأفق الزمني: 6 أشهر', kind: 'scale', items: SCENARIOS.map(x => ({ l: x[1], v: +x[5], c: toneOf[x[0]] || '#4A4F5C' })) },
-    { title: 'الأسباب الأرجح (الاحتمال)', kind: 'pct', items: causes.slice(0, 4).map((c, i) => ({ l: c.name, v: c.p, c: i ? '#2B2B33' : '#C8102E' })), note: causes.length > 4 ? `و${causes.length - 4} أسباب أخرى بأدلتها في قسم «الأسباب المحتملة والأدلة»` : '' }
+    { title: 'الأسباب الأرجح (الاحتمال)', kind: 'pct', items: causes.slice(0, 4).map((c, i) => ({ l: c.name, v: c.p, c: i ? '#5B7083' : '#C8102E' })), note: causes.length > 4 ? `و${causes.length - 4} أسباب أخرى بأدلتها في قسم «الأسباب المحتملة والأدلة»` : '' }
   ];
   // a short reading of the alternatives: a higher score with lower confidence is worth saying
   const alt = SOLS.filter(x => !x.rec), pair = alt.find(a => alt.some(b => a.score > b.score && a.conf < b.conf));
@@ -43,7 +43,7 @@ function pdfDash(ctx, y0, D, o) {
   const TONE = { amber: ['#FFF6E2', '#E9BE5C', '#A86A00'], gray: ['#F1F1F4', '#C8C8D0', '#22222A'], red: ['#FDECEF', '#EAA1B0', '#C8102E'], green: ['#E6F5EE', '#93D1B4', '#1F8A5B'] };
   const rr = (x, yy, w, h, r, fill, stroke, lw = 1) => { ctx.beginPath(); ctx.moveTo(x + r, yy); ctx.arcTo(x + w, yy, x + w, yy + h, r); ctx.arcTo(x + w, yy + h, x, yy + h, r); ctx.arcTo(x, yy + h, x, yy, r); ctx.arcTo(x, yy, x + w, yy, r); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); } };
   const txt = (t, x, yy, sz, w, c, align = 'right', maxW) => { ctx.textAlign = align; ctx.direction = 'rtl'; let s = sz; font(s, w); const T = EXP_TXT(t); if (maxW) while (s > 6 && ctx.measureText(T).width > maxW) { s -= 0.25; font(s, w); } ctx.fillStyle = c; ctx.fillText(T, x, yy); ctx.textAlign = 'right'; };
-  const head = (t) => { ctx.fillStyle = red; ctx.fillRect(R - 3, y - 11, 3, 15); txt(t, R - 10, y + 1, 12.5, 700, '#0B0B0D'); y += 14; };
+  const head = (t) => { ctx.fillStyle = red; ctx.fillRect(R - 3, y - 11, 3, 15); txt(t, R - 10, y + 1, 12.5, 700, PDF_TH.title); y += 14; };
   // 1) four status cards
   const gap = 10, cw = (CW - gap * 3) / 4, ch = 58;
   D.kpis.forEach((k, i) => { const x = R - (i + 1) * cw - i * gap, [bg, bd, fg] = TONE[k.tone] || TONE.gray; rr(x, y, cw, ch, 8, bg, bd, 0.9);
@@ -92,7 +92,7 @@ function pdfDash(ctx, y0, D, o) {
   if (!D.solutions || !D.solutions.rows.length) return y;
   head(D.solTitle || 'الحل الموصى به والبدائل');
   const S2 = D.solutions, ws = (S2.ws || [0.06, 0.40, 0.12, 0.11, 0.15, 0.16]).map(f => f * CW), xs = []; { let x = R; ws.forEach(w => { xs.push(x); x -= w; }); }
-  rr(L, y, CW, 22, 0, '#16161A'); S2.cols.forEach((c, i) => txt(c, xs[i] - (i < 2 ? 8 : ws[i] / 2), y + 15, 9, 700, '#fff', i < 2 ? 'right' : 'center')); y += 22;
+  rr(L, y, CW, 22, 0, PDF_TH.head); rr(L, y + 20.8, CW, 1.2, 0, PDF_TH.headLine); S2.cols.forEach((c, i) => txt(c, xs[i] - (i < 2 ? 8 : ws[i] / 2), y + 15, 9, 700, PDF_TH.headText, i < 2 ? 'right' : 'center')); y += 22;
   S2.rows.forEach((r, ri) => {
     const h = r.rec ? 38 : 26; ctx.fillStyle = r.rec ? '#FFF1CF' : ri % 2 ? '#FFFFFF' : '#FAFAFB'; ctx.fillRect(L, y, CW, h);
     ctx.fillStyle = '#E2E2E8'; ctx.fillRect(L, y + h - 0.6, CW, 0.6);

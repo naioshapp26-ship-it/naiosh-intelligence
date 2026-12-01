@@ -94,6 +94,13 @@ async function anParseXLSX(buf) {
 }
 
 /* ---------- table model ---------- */
+const AN_IDX_NAME = /^\s*(#|№|م|ت|ر\.?م|رقم|الرقم|رقم\s*(البند|السطر|الصف|المتسلسل)|تسلسل|التسلسل|المسلسل|مسلسل|no\.?|n\.?o\.?|nr|num|number|id|sr\.?|s\/n|serial|index|idx|row)\s*$/i;
+function anIsSeq(vals) {
+  if (vals.length < 4) return false;
+  const v = vals.map(x => anNum(x)); if (v.some(x => x === null || !Number.isInteger(x))) return false;
+  for (let i = 1; i < v.length; i++) if (v[i] - v[i - 1] !== 1) return false;
+  return v[0] === 0 || v[0] === 1;
+}
 function anTable(rows) {
   if (!rows || rows.length < 3) throw new Error('البيانات قليلة جدًا — يلزم صف عناوين وصفّان على الأقل.');
   const width = Math.max(...rows.slice(0, 50).map(r => r.length));
@@ -106,6 +113,9 @@ function anTable(rows) {
     let type = 'cat';
     if (vals.length && dates >= vals.length * 0.8 && (AN_DATE_NAME.test(n) || vals.some(v => /[-\/]/.test(v)))) type = 'date';
     else if (vals.length && nums >= vals.length * 0.8) type = 'num';
+    // a row-number column («#», «م», «الرقم», «ID»…) or a plain 1, 2, 3… sequence is a label, not a measure (Dr. Adnan, Dec 2026:
+    // «#» was analysed as an indicator)
+    if (type === 'num' && (AN_IDX_NAME.test(n) || anIsSeq(vals))) type = 'idx';
     return { i, name: n, type, uniq, missing: body.length - vals.length };
   });
   return { head, body, cols, n: body.length };

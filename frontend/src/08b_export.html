@@ -99,22 +99,25 @@ function buildXlsx(rep) {
   const cover = [[rep.title + ' — ' + EXP_TXT(CFG.identity.brandAr)], [rep.ref ? 'المرجع' : 'الاستشارة', rep.ref || 'CNS-001'], ['الجهة المستهدفة', EXP_TXT(rep.audience || '—')], ['أُعدّ بواسطة', EXP_TXT(rep.by || expUser())], ['تاريخ الإصدار', expNow()], ['التصنيف', 'داخلي — سري'], ['أساس التحليل', EXP_TXT(rep.basis || EXP_BASIS)], []];
   const coverStyle = {}, coverMerge = [0], coverH = { 0: 24 };
   for (const sec of rep.sections) {
-    if (sec.text) { const t = EXP_TXT(sec.text); coverH[cover.length] = Math.max(18, Math.ceil(t.length / 80) * 15 + 8); cover.push([EXP_TXT(sec.h), t]); cover.push([]); }
-    if (sec.kv) { coverStyle[cover.length] = 5; cover.push([EXP_TXT(sec.h)]); sec.kv.forEach(([k, v]) => cover.push([EXP_TXT(k), EXP_TXT(v)])); cover.push([]); }
+    const nt = sec.note && !sec.cols && !sec.bullets;   // «ماذا يقيس» row under the heading, then the results
+    if (nt) { coverStyle[cover.length] = 5; cover.push([EXP_TXT(sec.h)]); coverH[cover.length] = Math.max(18, Math.ceil(EXP_TXT(sec.note).length / 80) * 15 + 8); cover.push(['ماذا يقيس', EXP_TXT(sec.note)]); if (!sec.text && !sec.kv) cover.push([]); }
+    if (sec.text) { const t = EXP_TXT(sec.text); coverH[cover.length] = Math.max(18, Math.ceil(t.length / 80) * 15 + 8); cover.push([nt ? 'النتيجة' : EXP_TXT(sec.h), t]); cover.push([]); }
+    if (sec.kv) { if (!nt) { coverStyle[cover.length] = 5; cover.push([EXP_TXT(sec.h)]); } sec.kv.forEach(([k, v]) => cover.push([EXP_TXT(k), EXP_TXT(v)])); cover.push([]); }
     if (sec.bullets) { coverStyle[cover.length] = 5; cover.push([EXP_TXT(sec.h)]); if (sec.note) cover.push([EXP_TXT(sec.note)]); sec.bullets.forEach((b, i) => cover.push([i + 1, EXP_TXT(b)])); cover.push([]); }
   }
   Object.keys(coverStyle).forEach(r => coverMerge.push(+r));
   sheets.push({ name: sheetName('الملخص'), xml: xlsxSheet(cover, [28, 90, 4, 18], (r, c) => r === 0 ? 1 : coverStyle[r] ? 5 : c === 0 && cover[r].length > 1 ? 3 : 0, coverMerge.map(r => `A${r + 1}:B${r + 1}`), coverH, true) });
   for (const sec of rep.sections.filter(x => x.cols)) {
-    const rows = [[EXP_TXT(sec.h)], ...(sec.note ? [[EXP_TXT(sec.note)]] : []), sec.cols.map(EXP_TXT), ...sec.rows.map(r => r.map(v => typeof v === 'number' ? v : EXP_TXT(v)))];
+    const lg = sec.legend === false ? '' : (sec.legend || pdfLegend(sec.cols, rep.units));
+    const rows = [[EXP_TXT(sec.h)], ...(sec.note ? [[EXP_TXT(sec.note)]] : []), sec.cols.map(EXP_TXT), ...sec.rows.map(r => r.map(v => typeof v === 'number' ? v : EXP_TXT(v))), ...(lg ? [[], [EXP_TXT(lg)]] : [])];
     const hdr = sec.note ? 2 : 1;
     const widths = sec.cols.map((c, i) => Math.min(60, Math.max(10, ...rows.slice(hdr).map(r => String(r[i] ?? '').length * 1.1))));
     const last = colName(sec.cols.length - 1), mg = sec.cols.length > 1 ? [`A1:${last}1`, ...(sec.note ? [`A2:${last}2`] : [])] : [];
     sheets.push({ name: sheetName(sec.h), xml: xlsxSheet(rows, widths, (r, c) => r === 0 ? 1 : r < hdr ? 5 : r === hdr ? 2 : (r - hdr) % 2 === 0 ? 6 : 0, mg, { 0: 24 }) });
   }
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="4"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="15"/><color rgb="FFD90F2C"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts>
-<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF16161A"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3F3F5"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF6CC"/></patternFill></fill></fills>
+<fonts count="4"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="15"/><color rgb="FFD90F2C"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FF3B2F00"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts>
+<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF1C2"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3F3F5"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF6CC"/></patternFill></fill></fills>
 <borders count="2"><border/><border><left style="thin"><color rgb="FFDDDDE3"/></left><right style="thin"><color rgb="FFDDDDE3"/></right><top style="thin"><color rgb="FFDDDDE3"/></top><bottom style="thin"><color rgb="FFDDDDE3"/></bottom></border></borders>
 <cellStyleXfs count="1"><xf/></cellStyleXfs>
 <cellXfs count="7"><xf fontId="0" borderId="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="top" readingOrder="2"/></xf><xf fontId="1" applyFont="1" applyAlignment="1"><alignment vertical="center" readingOrder="2"/></xf><xf fontId="2" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="center" horizontal="center" readingOrder="2"/></xf><xf fontId="3" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="top" readingOrder="2"/></xf><xf fontId="0" borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf><xf fontId="3" fillId="4" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" readingOrder="2"/></xf><xf fontId="0" fillId="3" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="top" readingOrder="2"/></xf></cellXfs>
@@ -142,7 +145,44 @@ function buildXlsx(rep) {
 const PDF_W = 595.28, PDF_H = 841.89, PDF_K = 2.2;           // A4 in points, render scale
 const PDF_FONT = '"IBM Plex Sans Arabic","Readex Pro","Segoe UI",Tahoma,Arial,sans-serif';
 let LOGO_EL = null;
+// watermark version of the logo: its dark square background made transparent (alpha follows brightness), so only the shield shows
+let LOGO_WM = null;
+function logoWatermark(LOGO) {
+  if (LOGO_WM || !LOGO || !LOGO.naturalWidth) return LOGO_WM;
+  try {
+    const n = 360, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.drawImage(LOGO, 0, 0, n, n);
+    const im = g.getImageData(0, 0, n, n), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { const l = Math.max(d[i], d[i + 1], d[i + 2]); d[i + 3] = l < 70 ? 0 : Math.min(255, (l - 70) * 1.6); }
+    g.putImageData(im, 0, 0); LOGO_WM = c;
+  } catch (e) { LOGO_WM = null; }
+  return LOGO_WM;
+}
 async function logoImage() { if (LOGO_EL) return LOGO_EL; const im = new Image(); im.src = LOGO_SRC; try { await im.decode(); } catch (e) {} LOGO_EL = im; return im; }
+/* Report palette (Dr. Adnan, Dec 2026: «الأسود يغمّ على القلب»): light, optimistic pages — white header with a warm brand strip,
+   pale-gold table heads with dark text, navy titles. No black blocks anywhere. */
+const PDF_TH = { band: '#FFFFFF', bandSoft: '#FFF8E1', bandText: '#1F2A44', bandSub: '#5B6478', refText: '#9A6B00', head: '#FFF1C2', headText: '#3B2F00', headLine: '#E8B90C', title: '#1F2A44', ink: '#22283A', soft: '#5B6478' };
+// what each recurring table column means, so no number in a report is left without its unit or definition ({U} = the indicator's unit)
+const PDF_GLOSS = {
+  'المؤشر': 'ما الذي قيس', 'الحالية': 'متوسط {W} {PL} الأخيرة ({U})', 'السابقة': 'متوسط {W} {PL} التي قبلها ({U})', 'التغير': 'نسبة التغير المئوية من «السابقة» إلى «الحالية»',
+  'الاتجاه': 'هل ارتفعت القيمة أم انخفضت', 'المستهدف': 'القيمة المطلوب الوصول إليها ({U})', 'الفجوة': 'الفرق بين المستهدف والحالية ({U})', 'الفترة': 'الفترات الزمنية التي غطّاها التحليل حسب عمود التاريخ ({P})',
+  'المتوسط': 'متوسط القيم عبر كل الفترات ({U})', 'آخر قيمة': 'قيمة آخر فترة في البيانات ({U})', 'الاتجاه لكل فترة': 'مقدار الزيادة (+) أو النقص (−) في كل {P1} ({U})', 'دلالة الاتجاه p': 'احتمال أن يكون الاتجاه صدفة؛ أقل من 0.05 يعني اتجاهًا حقيقيًا',
+  'التغير الأخير': 'نسبة التغير بين آخر فترتين', 'الترتيب': 'ترتيب الوحدة من الأعلى إلى الأدنى', 'الارتباط r': 'قوة العلاقة مع المؤشر من −1 إلى +1؛ قربها من ±1 يعني علاقة أقوى', 'الدلالة p': 'احتمال أن تكون العلاقة صدفة؛ أقل من 0.05 تُعدّ دالة إحصائيًا',
+  'قوة الدليل': 'قوي: علاقة عالية ودالة · متوسط · غير مدعوم: لا يُعتمد', 'تغيّره بين الفترتين': 'نسبة تغيّر العامل بين «السابقة» و«الحالية»', 'تغيره بين الفترتين': 'نسبة تغيّر العامل بين «السابقة» و«الحالية»',
+  'التوقع': 'القيمة المتوقعة إذا استمر النمط الحالي ({U})', 'الحد الأدنى': 'أدنى قيمة متوقعة بثقة 95% ({U})', 'الحد الأعلى': 'أعلى قيمة متوقعة بثقة 95% ({U})',
+  'القيمة المتوقعة': 'قيمة المؤشر في هذا السيناريو ({U})', 'التغير عن الآن': 'نسبة الفرق عن آخر قيمة', 'الاحتمال التقديري': 'تقدير مدى رجحان السيناريو',
+  'الاحتمال (1–5)': '1 = نادر · 5 = شبه مؤكد', 'الأثر (1–5)': '1 = طفيف · 5 = جسيم', 'الدرجة': 'الاحتمال × الأثر (من 1 إلى 25)', 'المستوى': 'منخفض / متوسط / مرتفع / حرج حسب الدرجة',
+  'الحالي': 'قيمة العامل الآن', 'المطلوب وحده': 'القيمة التي يلزم الوصول إليها لو اعتُمد هذا الإجراء وحده', 'المطلوب': 'القيمة المطلوب الوصول إليها', 'حجم التغيير': 'نسبة التغيير المطلوبة في العامل', 'واقعية التغيير': 'مدى سهولة تحقيقه عمليًا', 'الواقعية': 'مدى سهولة تحقيقه عمليًا',
+  'الشدة': 'حرجة / مرتفعة / متوسطة / منخفضة حسب حجم التغير', 'الثقة': 'مدى الاطمئنان للنتيجة حسب كمية البيانات وجودتها', 'الدليل': 'من أين جاءت النتيجة',
+  'الوسيط': 'القيمة التي تقع في منتصف البيانات', 'الأدنى': 'أصغر قيمة', 'الأعلى': 'أكبر قيمة', 'الانحراف المعياري': 'مدى تشتت القيم حول المتوسط', 'معامل التباين': 'التشتت نسبةً إلى المتوسط (%)', 'الناقص': 'عدد الخانات الفارغة',
+  'z': 'بُعد القيمة عن المتوسط بوحدات الانحراف المعياري؛ ±2 فأكثر تعني قيمة شاذة', 'الأثر لكل وحدة': 'مقدار تغيّر المؤشر إذا زاد العامل وحدة واحدة', 'الأثر التقديري': 'حجم الأثر المتوقع على المؤشر',
+  'خط الأساس': 'القيمة الحالية التي ستُقارن بها النتائج لاحقًا ({U})', 'موعد إعادة القياس': 'متى تُرفق بيانات جديدة لقياس الأثر', 'صافي القيمة الحالية': 'قيمة الأرباح المستقبلية بعد خصمها لليوم (وحدة نقدية)', 'التدفق': 'صافي النقد في السنة (وحدة نقدية)', 'التراكمي': 'مجموع التدفقات حتى تلك السنة (وحدة نقدية)'
+};
+function pdfLegend(cols, units) {
+  const U = (units && (units.us || units.u)) || 'بوحدة المؤشر نفسه', PL = (units && units.pl) || 'فترات', P = (units && units.p) || 'كل فترة = تاريخ في الملف', P1 = (units && units.p1) || 'فترة', W = (units && units.w) || 6;
+  const seen = new Set(), out = [];
+  cols.forEach(c => { const k = String(c).trim(); if (seen.has(k) || !PDF_GLOSS[k]) return; seen.add(k); out.push(`${k}: ${PDF_GLOSS[k].replace(/\{U\}/g, U).replace(/\{P\}/g, P).replace(/\{P1\}/g, P1).replace(/\{W\}/g, W).replace(/\{PL\}/g, PL)}`); });
+  return out.length ? 'كيف تُقرأ الأعمدة — ' + out.join(' · ') : '';
+}
 const EXP_BASIS = 'صدر هذا التحليل بناءً على البيانات المرفقة أو التي تم تزويدنا بها، ودقّته مرتبطة باكتمالها وصحتها.';
 async function buildPdf(rep) {
   const LOGO = await logoImage();
@@ -157,7 +197,7 @@ async function buildPdf(rep) {
     ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
     pages.push(c);
     const bandH = first ? 118 : 38;
-    ctx.fillStyle = '#0B0B0D'; ctx.fillRect(0, 0, PDF_W, bandH); ctx.fillStyle = red; ctx.fillRect(0, bandH, PDF_W, 3);
+    ctx.fillStyle = first ? PDF_TH.bandSoft : PDF_TH.band; ctx.fillRect(0, 0, PDF_W, bandH); ctx.fillStyle = yel; ctx.fillRect(0, bandH, PDF_W, 3); ctx.fillStyle = red; ctx.fillRect(0, bandH + 3, PDF_W, 0.8);
     // official logo
     const logoAt = (x, yy, sz, r) => {
       ctx.save(); ctx.beginPath(); ctx.moveTo(x + r, yy); ctx.arcTo(x + sz, yy, x + sz, yy + sz, r); ctx.arcTo(x + sz, yy + sz, x, yy + sz, r); ctx.arcTo(x, yy + sz, x, yy, r); ctx.arcTo(x, yy, x + sz, yy, r); ctx.closePath();
@@ -167,20 +207,20 @@ async function buildPdf(rep) {
     if (first) logoAt(L, 12, 94, 12);
     else {
       logoAt(L, 5, 28, 5);
-      ctx.direction = 'ltr'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; font(9, 700); ctx.fillText(EXP_TXT(CFG.identity.brandEn || 'NAIOSH').toUpperCase(), L + 36, 18);
-      ctx.fillStyle = '#9A9AA6'; font(6, 400); ctx.fillText(EXP_TXT(CFG.identity.brandSub || 'INTELLIGENCE').toUpperCase(), L + 36, 27);
+      ctx.direction = 'ltr'; ctx.textAlign = 'left'; ctx.fillStyle = PDF_TH.bandText; font(9, 700); ctx.fillText(EXP_TXT(CFG.identity.brandEn || 'NAIOSH').toUpperCase(), L + 36, 18);
+      ctx.fillStyle = PDF_TH.bandSub; font(6, 400); ctx.fillText(EXP_TXT(CFG.identity.brandSub || 'INTELLIGENCE').toUpperCase(), L + 36, 27);
     }
     ctx.direction = 'rtl'; ctx.textAlign = 'right';
     if (first) {
-      ctx.fillStyle = yel; font(9, 700); ctx.fillText((rep.ref || 'CNS-001') + ' · ' + String(rep.code).replace('_', ' '), R, 32);
-      ctx.fillStyle = '#fff'; { const t = EXP_TXT(rep.title), maxW = R - (L + 94 + 16); let sz = 22; font(sz, 700); while (sz > 10 && ctx.measureText(t).width > maxW) { sz -= 0.5; font(sz, 700); } ctx.fillText(t, R, 62); }
-      ctx.fillStyle = '#B9B9C2'; font(9.5, 400);
+      ctx.fillStyle = PDF_TH.refText; font(9, 700); ctx.fillText((rep.ref || 'CNS-001') + ' · ' + String(rep.code).replace('_', ' '), R, 32);
+      ctx.fillStyle = PDF_TH.bandText; { const t = EXP_TXT(rep.title), maxW = R - (L + 94 + 16); let sz = 22; font(sz, 700); while (sz > 10 && ctx.measureText(t).width > maxW) { sz -= 0.5; font(sz, 700); } ctx.fillText(t, R, 62); }
+      ctx.fillStyle = PDF_TH.bandSub; font(9.5, 400);
       { const t = `${EXP_TXT(CFG.identity.brandAr)} · ${rep.audience ? 'الجهة المستهدفة: ' + EXP_TXT(rep.audience) + ' · ' : ''}أُعدّ بواسطة: ${EXP_TXT(rep.by || expUser())} · ${expNow()}`, maxW = R - (L + 94 + 16); let sz = 9.5; while (sz > 6.5 && ctx.measureText(t).width > maxW) { sz -= 0.25; font(sz, 400); } ctx.fillText(t, R, 86); }
       ctx.fillStyle = red; font(8.5, 700); ctx.fillText('داخلي — سري', R, 104);
-      { const w0 = ctx.measureText('داخلي — سري').width + 12, t = EXP_TXT(rep.basis || EXP_BASIS), maxW = R - (L + 94 + 16) - w0; ctx.fillStyle = yel; let sz = 8.5; font(sz, 600); while (sz > 6 && ctx.measureText(t).width > maxW) { sz -= 0.25; font(sz, 600); } ctx.fillText(t, R - w0, 104); }
+      { const w0 = ctx.measureText('داخلي — سري').width + 12, t = EXP_TXT(rep.basis || EXP_BASIS), maxW = R - (L + 94 + 16) - w0; ctx.fillStyle = PDF_TH.refText; let sz = 8.5; font(sz, 600); while (sz > 6 && ctx.measureText(t).width > maxW) { sz -= 0.25; font(sz, 600); } ctx.fillText(t, R - w0, 104); }
       y = bandH + 26;
     } else {
-      ctx.fillStyle = '#fff'; font(10, 700); ctx.fillText(EXP_TXT(rep.title) + ' — ' + (rep.ref || 'CNS-001'), R, 24);
+      ctx.fillStyle = PDF_TH.bandText; font(10, 700); ctx.fillText(EXP_TXT(rep.title) + ' — ' + (rep.ref || 'CNS-001'), R, 24);
       y = bandH + 22;
     }
   }
@@ -203,7 +243,7 @@ async function buildPdf(rep) {
   function heading(t, need = 48) {
     room(need); y += 6;
     ctx.fillStyle = red; ctx.fillRect(R - 3, y - 12, 3, 16);
-    ctx.fillStyle = '#0B0B0D'; font(13.5, 700); ctx.fillText(EXP_TXT(t), R - 10, y);
+    ctx.fillStyle = PDF_TH.title; font(13.5, 700); ctx.fillText(EXP_TXT(t), R - 10, y);
     y += 14;
   }
   function para(t, sz = 10.5, color = '#24242B') {
@@ -241,8 +281,8 @@ async function buildPdf(rep) {
     const drawHead = () => {
       font(sz, 700); const hl = cols.map((c, i) => wrap(EXP_TXT(c), ws[i] - pad * 2)), h = Math.max(...hl.map(l => l.length)) * lh + pad * 2;
       room(h + lh * 2 + pad * 2);
-      ctx.fillStyle = '#16161A'; ctx.fillRect(L, y, CW, h);
-      ctx.fillStyle = '#FFFFFF'; hl.forEach((ls, i) => ls.forEach((ln, j) => ctx.fillText(ln, xs[i] - pad, y + pad + sz + j * lh)));
+      ctx.fillStyle = PDF_TH.head; ctx.fillRect(L, y, CW, h); ctx.fillStyle = PDF_TH.headLine; ctx.fillRect(L, y + h - 1.2, CW, 1.2);
+      ctx.fillStyle = PDF_TH.headText; hl.forEach((ls, i) => ls.forEach((ln, j) => ctx.fillText(ln, xs[i] - pad, y + pad + sz + j * lh)));
       y += h;
     };
     drawHead();
@@ -273,10 +313,10 @@ async function buildPdf(rep) {
   for (const s of rep.sections) {
     if (rep.dash && (rep.dashSkip || []).includes(s.h)) continue;
     heading(s.h, s.cols ? 110 : s.kv ? 80 : 60);
-    if (s.note) para(s.note, 9.5, '#5A5A66');
+    if (s.note) para(s.note, 9.8, PDF_TH.soft);
     if (s.text) para(s.text, 10.8);
     if (s.kv) kv(s.kv);
-    if (s.cols) s.rows.length ? table(s.cols, s.rows) : para('لا توجد بيانات.', 10, '#777');
+    if (s.cols) { if (s.rows.length) { table(s.cols, s.rows); const lg = s.legend === false ? '' : (s.legend || pdfLegend(s.cols, rep.units)); if (lg) { y -= 6; para(lg, 8.6, PDF_TH.soft); } } else para('لا توجد بيانات.', 10, '#777'); }
     if (s.bullets) bullets(s.bullets);
   }
   // footer on every page (needs the total page count)
@@ -285,17 +325,14 @@ async function buildPdf(rep) {
     g.fillStyle = '#E4E4EA'; g.fillRect(L, PDF_H - FOOT + 4, CW, .6);
     g.direction = 'rtl'; g.textAlign = 'right'; g.fillStyle = '#6A6A76'; g.font = `400 8px ${PDF_FONT}`;
     g.fillText(`${EXP_TXT(CFG.identity.brandAr)} · ${EXP_TXT(rep.title)} · داخلي — سري`, R, PDF_H - FOOT + 18);
+    // the NAIOSH logo, very faint, in the middle of every page (replaces the old diagonal text watermark — Dr. Adnan, Dec 2026)
+    { const wm = logoWatermark(LOGO); if (wm) { g.save(); g.globalAlpha = 0.06; const ws = 280; g.drawImage(wm, (PDF_W - ws) / 2, (PDF_H - ws) / 2 + 20, ws, ws); g.restore(); } }
     g.direction = 'ltr'; g.textAlign = 'left'; g.fillText(`${i + 1} / ${pages.length}`, L, PDF_H - FOOT + 18);
     if (rep.seal) {
-      // sealed report: verification line on every page + diagonal watermark with the client and reference
+      // sealed report: verification line on every page (the faint logo behind each page replaced the diagonal text watermark)
       const se = rep.seal;
       g.direction = 'rtl'; g.textAlign = 'right'; g.fillStyle = red; g.font = `700 7.5px ${PDF_FONT}`;
       g.fillText(`رمز التحقق ${se.code} · ${se.ref} · صدر ${se.date} · تحقّق من أصالته: نايوش ← مركز المعلومات ← التحقق من تقرير`, R, PDF_H - FOOT + 28);
-      g.save(); g.globalAlpha = 0.07; g.fillStyle = red; g.font = `700 17px ${PDF_FONT}`; g.textAlign = 'center'; g.direction = 'rtl';
-      g.translate(PDF_W / 2, PDF_H / 2); g.rotate(-Math.PI / 6);
-      const wm = `${EXP_TXT(se.client)} · ${se.ref} · ${se.code} · NAIOSH`;
-      for (let yy = -PDF_H * 0.75; yy <= PDF_H * 0.75; yy += 120) for (let xx = -PDF_W * 0.75; xx <= PDF_W * 0.75; xx += 330) g.fillText(wm, xx + (Math.round(yy / 120) % 2 ? 165 : 0), yy);
-      g.restore();
     }
     g.restore();
   });

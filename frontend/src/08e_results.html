@@ -134,7 +134,7 @@ function anViewParts() {
   const T = AN.T, cfg = r.cfg;
   const nums = T.cols.filter(c => c.type === 'num'), dates = T.cols.filter(c => c.type === 'date'), cats = T.cols.filter(c => c.type === 'cat' && c.uniq >= 2 && c.uniq <= 40);
   const gi = T.head.indexOf(cfg.group), groups = gi >= 0 ? [...new Set(T.body.map(x => x[gi]).filter(Boolean))] : [];
-  const TYPEN = { num: 'رقمي', date: 'تاريخ', cat: 'تصنيفي' };
+  const TYPEN = { num: 'رقمي', date: 'تاريخ', cat: 'تصنيفي', idx: 'ترقيم (لا يُحلَّل)' };
   const conf = `<section class="card" style="gap:12px">
     <div class="row between"><h2 class="h-sec">إعداد التحليل</h2><span class="faint" style="font-size:12px">اكتُشفت الأعمدة تلقائيًا — عدّلها إن لزم</span></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">
