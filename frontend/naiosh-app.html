@@ -1264,7 +1264,7 @@ const SECTIONS = [
     F('brandAr','اسم المنظومة بالعربية'), F('brandEn','الاسم اللاتيني (الشعار)'), F('brandSub','السطر الثاني في الشعار'), F('user','اسم المستخدم المعروض'), F('userInitial','حرف الصورة الرمزية'), F('role','المنصب'), F('greeting','التحية في لوحة القيادة'), F('branch','اسم الفرع في قصة الاستشارة'),
     F('demoBadge','إظهار شارة «بيانات تجريبية»','bool'), F('tourDefault','تشغيل العرض الموجّه عند فتح الرابط','bool') ] },
   { id: 'theme', title: 'الألوان', icon: 'bulb', kind: 'obj', desc: 'ألوان الهوية. الخلفية السوداء ثابتة للحفاظ على وضوح النصوص.', fields: [F('red','لون التركيز والتنبيه','color'), F('action','لون الأزرار الأساسية (نص أبيض فوقه)','color'), F('yellow','لون الذكاء والتفسير','color')] },
-  { id: 'modules', title: 'الوحدات الظاهرة', icon: 'architecture', kind: 'modules', desc: 'أخفِ أي وحدة لا تريد عرضها على العميل. الرئيسية والإعدادات تبقى ظاهرة دائمًا.' },
+  { id: 'modules', title: 'إظهار وإخفاء الأيقونات', icon: 'architecture', kind: 'modules', desc: 'أخفِ أي أيقونة أو محور لا تريد عرضه الآن — محاور تحليل بيانات الأنظمة (ERP…)، المحاور المتخصصة، اسأل نايوش، وأيقونات لوحة التحكم. الرئيسية والإعدادات تبقى ظاهرة دائمًا.' },
   { id: 'command', title: 'ما يحتاج انتباهك', icon: 'bell', kind: 'list', item: 'بند', sum: 'label', desc: 'البطاقات الأربع في أعلى لوحة القيادة.', fields: [F('label','العنوان'), F('value','القيمة'), F('color','اللون','select',COLOR_OPTS), F('route','يفتح عند الضغط','select',ROUTE_OPTS), F('auto','الربط بالحالة','select',AUTO_OPTS)], tpl: { label: 'بند جديد', value: '0', color: 'y', route: 'home', auto: '' } },
   { id: 'health', title: 'مؤشر صحة المنظمة', icon: 'impact', kind: 'list', item: 'بُعدًا', sum: 'label', desc: 'أبعاد مؤشر صحة المنظمة في مركز القيادة (0–100). «التحسن بعد التنفيذ» يُضاف تلقائيًا بعد قياس الأثر.', fields: [F('label','البُعد'), F('score','الدرجة','number'), F('route','الصفحة عند الضغط'), F('boost','التحسن بعد التنفيذ','number')] },
   { id: 'kpis', title: 'المؤشرات الرئيسية', icon: 'chart', kind: 'list', item: 'مؤشرًا', sum: 'label', desc: 'بطاقات المؤشرات في لوحة القيادة. نسبة الشريط من 0 إلى 100.', fields: [F('label','اسم المؤشر'), F('value','القيمة المعروضة'), F('sub','السطر الوصفي'), F('bar','نسبة الشريط','number'), F('color','اللون','select',COLOR_OPTS), F('route','يفتح عند الضغط','select',ROUTE_OPTS), F('auto','الربط بالحالة','select',AUTO_OPTS)], tpl: { label: 'مؤشر جديد', value: '0%', sub: '', bar: 50, color: 'b', route: 'home', auto: '' } },
@@ -1306,6 +1306,8 @@ VIEWS.settings = () => {
   let body = '';
   if (sec.kind === 'obj') {
     body = `<div class="grid g2">${sec.fields.map(f => fieldHTML(sec.id + '.' + f.k, f, CFG[sec.id][f.k])).join('')}</div>`;
+  } else if (sec.kind === 'modules' && typeof visSettingsBody === 'function') {
+    body = visSettingsBody();
   } else if (sec.kind === 'modules') {
     const mods = NAV.flatMap(g => g.items).filter(([id]) => id !== 'home' && id !== 'settings' && !(window.SERVER_ROUTES && SERVER_ROUTES.has(id)));
     body = `<div class="grid g3">${mods.map(([id, label]) => `<label class="sub row nowrap" style="flex-direction:row;cursor:pointer;min-height:48px"><input type="checkbox" id="cfg-mod-${id}" data-cfg="modules.${id}" data-t="bool" ${modOn(id) ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--action)">${ic(id, 18)}<span style="font-size:13.5px">${label}</span></label>`).join('')}</div>`;
@@ -10490,6 +10492,86 @@ analyticsHandle = function (act, k, el) {
     rvDispatch(k === 'xlsx' ? tw[2] : a, a === 'lg-final' ? k : kk); return true;
   }
   return _rvH(act, k, el);
+};
+</script>
+<style>
+.vis-grp{border:1px solid var(--line2);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.vis-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vis-h b{font-size:14.5px;flex:1;min-width:180px}
+.vis-h small{color:var(--faint);font-size:12px}
+.vis-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.vis-it{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border-radius:10px;background:var(--raised);border:1px solid var(--line);cursor:pointer;font-size:13.5px}
+.vis-it input{width:20px;height:20px;accent-color:var(--action);flex:0 0 auto}
+.vis-it.off{opacity:.55}
+.vis-it .c{margin-inline-start:auto;font-size:11px;color:var(--faint)}
+</style>
+<script data-app="">
+/* ================= إظهار وإخفاء الأيقونات (Dr. Adnan, Dec 2026) =================
+   «النظام كبير جدًا — بدنا نشتغل محور محور»: the admin hides or shows, from الإعدادات, every icon of محاور التحليل —
+   including the first part «تحليل بيانات أنظمتك» (ERP, HR, CRM…) — plus «اسأل نايوش» and the control-panel icons.
+   A hidden item disappears everywhere (home, menus, axes page, search) and its page is closed until it is shown again.
+   Settings keys: modules.<route> for pages/axes, modules.t_<id> for the systems-data topics. */
+const visTopicOn = (id) => modOn('t_' + id);
+function visGroups() {
+  const nav = NAV.flatMap(g => g.items), has = (id) => nav.some(x => x[0] === id), lbl = (id) => (nav.find(x => x[0] === id) || RD_TOP.find(x => x[0] === id) || [id, (TITLES[id] || [])[1] || id])[1];
+  const client = typeof rdClientAxes === 'function' ? rdClientAxes() : [];
+  const panel = ['feed', 'system', 'users', 'governance', 'integration', 'knowledge', 'agents', 'reports', 'architecture', 'inbox', 'experts'];
+  const general = ['ask', 'myreqs', 'consult', 'hub', 'sug', 'cmp', 'info', 'contact'];
+  const axesAll = nav.filter(([id]) => !['home', 'settings', 'axes'].includes(id) && !panel.includes(id) && !general.includes(id) && !(typeof RD_NOT_AXIS !== 'undefined' && RD_NOT_AXIS.includes(id)));
+  return [
+    { k: 'topics', t: 'محاور تحليل بيانات الأنظمة (ERP، الموارد البشرية، CRM…)', d: 'الجزء الأول في صفحة محاور التحليل', items: (typeof DASH_TOPICS !== 'undefined' ? DASH_TOPICS : []).map(t => ['t_' + t.id, t.name, t.icon]) },
+    { k: 'client', t: 'المحاور المتخصصة (يراها العملاء)', items: axesAll.filter(([id]) => client.includes(id)).map(([id, l]) => [id, l, id]) },
+    { k: 'system', t: 'محاور المنظومة (للإدارة)', items: axesAll.filter(([id]) => !client.includes(id)).map(([id, l]) => [id, l, id]) },
+    { k: 'general', t: 'اسأل نايوش والصفحات العامة', items: general.filter(id => has(id) || RD_TOP.some(x => x[0] === id)).map(id => [id, lbl(id), id]) },
+    { k: 'panel', t: 'أيقونات لوحة التحكم (للإدارة)', d: 'إخفاء اختياري — تعود بإظهارها من هنا', items: panel.filter(id => has(id) || RD_TOP.some(x => x[0] === id)).map(id => [id, lbl(id), id]) }
+  ].filter(g => g.items.length);
+}
+function visSettingsBody() {
+  const ro = typeof CAN_EDIT !== 'undefined' && !(CAN_EDIT && !READONLY);
+  return `<div class="stack" style="gap:12px">${visGroups().map(g => {
+    const on = g.items.filter(([k]) => modOn(k)).length;
+    return `<section class="vis-grp" aria-label="${esc(g.t)}"><div class="vis-h"><b>${esc(g.t)}</b><small>${on} ظاهر من ${g.items.length}${g.d ? ' · ' + esc(g.d) : ''}</small>
+      <button type="button" class="btn sm" data-act="vis-all" data-k="${g.k}|1" ${ro ? 'aria-disabled="true"' : ''}>إظهار الكل</button><button type="button" class="btn sm" data-act="vis-all" data-k="${g.k}|0" ${ro ? 'aria-disabled="true"' : ''}>إخفاء الكل</button></div>
+      <div class="vis-g">${g.items.map(([k, l, i]) => `<label class="vis-it ${modOn(k) ? '' : 'off'}"><input type="checkbox" id="cfg-mod-${k}" data-cfg="modules.${k}" data-t="bool" ${modOn(k) ? 'checked' : ''} ${ro ? 'disabled' : ''}>${ic(i, 17)}<span>${esc(l)}</span>${modOn(k) ? '' : '<span class="c">مخفي</span>'}</label>`).join('')}</div></section>`;
+  }).join('')}</div>`;
+}
+
+/* ---------- apply: a hidden item disappears everywhere ---------- */
+function visApply() {
+  const hide = (el) => { if (el && !el.hasAttribute('data-vis-hidden')) { el.setAttribute('data-vis-hidden', ''); el.style.display = 'none'; } };
+  const show = (el) => { if (el && el.hasAttribute('data-vis-hidden')) { el.removeAttribute('data-vis-hidden'); el.style.display = ''; } };
+  const off = (k) => !modOn(k);
+  const inSettings = (el) => el.closest('.vis-grp');
+  document.querySelectorAll('[data-go],[data-act="ax-req"],[data-act="ax-inline"],[data-act="an-dz-topic"],[data-act="rd-bot"],[data-act="hm-pick"]').forEach(el => {
+    if (inSettings(el)) return;
+    const go = el.dataset.go, act = el.dataset.act, k = el.dataset.k || '';
+    let h = false;
+    if (go && go !== 'home' && go !== 'settings') h = off(go);
+    else if (act === 'ax-req' || act === 'ax-inline') h = k.startsWith('t:') ? !visTopicOn(k.slice(2)) : off(k);
+    else if (act === 'an-dz-topic') h = !visTopicOn(k);
+    else if (act === 'rd-bot') h = off('ask');
+    else if (act === 'hm-pick') h = k.startsWith('t:') ? !visTopicOn(k.slice(2)) : (k ? off(k) : false);
+    // a request chip inside a tile follows its tile
+    if (act === 'ax-inline' && el.closest('[data-act="ax-req"]')) return;
+    h ? hide(el) : show(el);
+  });
+  // the robot / floating «اسأل نايوش» button and the top-bar ask button
+  document.querySelectorAll('.ask-top,.rd-bot,#rd-bot').forEach(el => off('ask') ? hide(el) : show(el));
+  // section counters on the axes page follow what is visible
+  document.querySelectorAll('#hm-icons .hi-sep').forEach(sep => { const g = sep.nextElementSibling; const sm = sep.querySelector('small'); if (!g || !sm || !g.classList.contains('hi-g')) return; const n = [...g.children].filter(x => !x.hasAttribute('data-vis-hidden')).length; sm.textContent = n; sep.style.display = n ? '' : 'none'; g.style.display = n ? '' : 'none'; });
+}
+let VIS_Q = 0;
+new MutationObserver(() => { if (VIS_Q) return; VIS_Q = requestAnimationFrame(() => { VIS_Q = 0; try { visApply(); } catch (e) {} }); }).observe(document.documentElement, { childList: true, subtree: true });
+
+const _visH = analyticsHandle;
+analyticsHandle = function (act, k, el) {
+  if (act === 'vis-all') {
+    const [g, v] = String(k).split('|'), grp = visGroups().find(x => x.k === g); if (!grp) return true;
+    if (typeof CAN_EDIT !== 'undefined' && !(CAN_EDIT && !READONLY)) return true;
+    grp.items.forEach(([key]) => { CFG.modules[key] = v === '1'; });
+    if (typeof markDirty === 'function') markDirty(); render(); toast(v === '1' ? 'ظهرت كل أيقونات المجموعة — اضغط «نشر» ليراها الجميع' : 'أُخفيت أيقونات المجموعة — اضغط «نشر» ليطبّق على الجميع'); return true;
+  }
+  return _visH(act, k, el);
 };
 </script>
 <script data-app="">

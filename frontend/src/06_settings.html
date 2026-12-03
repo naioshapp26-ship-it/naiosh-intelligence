@@ -12,7 +12,7 @@ const SECTIONS = [
     F('brandAr','اسم المنظومة بالعربية'), F('brandEn','الاسم اللاتيني (الشعار)'), F('brandSub','السطر الثاني في الشعار'), F('user','اسم المستخدم المعروض'), F('userInitial','حرف الصورة الرمزية'), F('role','المنصب'), F('greeting','التحية في لوحة القيادة'), F('branch','اسم الفرع في قصة الاستشارة'),
     F('demoBadge','إظهار شارة «بيانات تجريبية»','bool'), F('tourDefault','تشغيل العرض الموجّه عند فتح الرابط','bool') ] },
   { id: 'theme', title: 'الألوان', icon: 'bulb', kind: 'obj', desc: 'ألوان الهوية. الخلفية السوداء ثابتة للحفاظ على وضوح النصوص.', fields: [F('red','لون التركيز والتنبيه','color'), F('action','لون الأزرار الأساسية (نص أبيض فوقه)','color'), F('yellow','لون الذكاء والتفسير','color')] },
-  { id: 'modules', title: 'الوحدات الظاهرة', icon: 'architecture', kind: 'modules', desc: 'أخفِ أي وحدة لا تريد عرضها على العميل. الرئيسية والإعدادات تبقى ظاهرة دائمًا.' },
+  { id: 'modules', title: 'إظهار وإخفاء الأيقونات', icon: 'architecture', kind: 'modules', desc: 'أخفِ أي أيقونة أو محور لا تريد عرضه الآن — محاور تحليل بيانات الأنظمة (ERP…)، المحاور المتخصصة، اسأل نايوش، وأيقونات لوحة التحكم. الرئيسية والإعدادات تبقى ظاهرة دائمًا.' },
   { id: 'command', title: 'ما يحتاج انتباهك', icon: 'bell', kind: 'list', item: 'بند', sum: 'label', desc: 'البطاقات الأربع في أعلى لوحة القيادة.', fields: [F('label','العنوان'), F('value','القيمة'), F('color','اللون','select',COLOR_OPTS), F('route','يفتح عند الضغط','select',ROUTE_OPTS), F('auto','الربط بالحالة','select',AUTO_OPTS)], tpl: { label: 'بند جديد', value: '0', color: 'y', route: 'home', auto: '' } },
   { id: 'health', title: 'مؤشر صحة المنظمة', icon: 'impact', kind: 'list', item: 'بُعدًا', sum: 'label', desc: 'أبعاد مؤشر صحة المنظمة في مركز القيادة (0–100). «التحسن بعد التنفيذ» يُضاف تلقائيًا بعد قياس الأثر.', fields: [F('label','البُعد'), F('score','الدرجة','number'), F('route','الصفحة عند الضغط'), F('boost','التحسن بعد التنفيذ','number')] },
   { id: 'kpis', title: 'المؤشرات الرئيسية', icon: 'chart', kind: 'list', item: 'مؤشرًا', sum: 'label', desc: 'بطاقات المؤشرات في لوحة القيادة. نسبة الشريط من 0 إلى 100.', fields: [F('label','اسم المؤشر'), F('value','القيمة المعروضة'), F('sub','السطر الوصفي'), F('bar','نسبة الشريط','number'), F('color','اللون','select',COLOR_OPTS), F('route','يفتح عند الضغط','select',ROUTE_OPTS), F('auto','الربط بالحالة','select',AUTO_OPTS)], tpl: { label: 'مؤشر جديد', value: '0%', sub: '', bar: 50, color: 'b', route: 'home', auto: '' } },
@@ -54,6 +54,8 @@ VIEWS.settings = () => {
   let body = '';
   if (sec.kind === 'obj') {
     body = `<div class="grid g2">${sec.fields.map(f => fieldHTML(sec.id + '.' + f.k, f, CFG[sec.id][f.k])).join('')}</div>`;
+  } else if (sec.kind === 'modules' && typeof visSettingsBody === 'function') {
+    body = visSettingsBody();
   } else if (sec.kind === 'modules') {
     const mods = NAV.flatMap(g => g.items).filter(([id]) => id !== 'home' && id !== 'settings' && !(window.SERVER_ROUTES && SERVER_ROUTES.has(id)));
     body = `<div class="grid g3">${mods.map(([id, label]) => `<label class="sub row nowrap" style="flex-direction:row;cursor:pointer;min-height:48px"><input type="checkbox" id="cfg-mod-${id}" data-cfg="modules.${id}" data-t="bool" ${modOn(id) ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--action)">${ic(id, 18)}<span style="font-size:13.5px">${label}</span></label>`).join('')}</div>`;
