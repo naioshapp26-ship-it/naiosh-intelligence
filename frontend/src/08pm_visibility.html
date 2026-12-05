@@ -20,7 +20,7 @@ function visGroups() {
   const nav = NAV.flatMap(g => g.items), has = (id) => nav.some(x => x[0] === id), lbl = (id) => (nav.find(x => x[0] === id) || RD_TOP.find(x => x[0] === id) || [id, (TITLES[id] || [])[1] || id])[1];
   const client = typeof rdClientAxes === 'function' ? rdClientAxes() : [];
   const panel = ['feed', 'system', 'users', 'governance', 'integration', 'knowledge', 'agents', 'reports', 'architecture', 'inbox', 'experts'];
-  const general = ['ask', 'myreqs', 'consult', 'hub', 'sug', 'cmp', 'info', 'contact'];
+  const general = ['ask', 'myreqs', 'samples', 'consult', 'hub', 'sug', 'cmp', 'info', 'contact'];
   const axesAll = nav.filter(([id]) => !['home', 'settings', 'axes'].includes(id) && !panel.includes(id) && !general.includes(id) && !(typeof RD_NOT_AXIS !== 'undefined' && RD_NOT_AXIS.includes(id)));
   return [
     { k: 'topics', t: 'محاور تحليل بيانات الأنظمة (ERP، الموارد البشرية، CRM…)', d: 'الجزء الأول في صفحة محاور التحليل', items: (typeof DASH_TOPICS !== 'undefined' ? DASH_TOPICS : []).map(t => ['t_' + t.id, t.name, t.icon]) },

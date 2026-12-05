@@ -21,6 +21,7 @@ require('./routes/admin')(router);
 require('./routes/reports')(router);
 require('./routes/ai_reports')(router);
 require('./routes/experts')(router);
+require('./routes/samples')(router);
 const system = require('./system');
 const requests = require('./routes/requests');
 requests(router);
@@ -75,7 +76,7 @@ function indexHtml() {
   INDEX = fs.existsSync(f) ? fs.readFileSync(f) : Buffer.from('<!doctype html><meta charset="utf-8"><p>Frontend not built. Run: npm run build:frontend</p>');
   return INDEX;
 }
-const STATIC_TYPES = { '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
+const STATIC_TYPES = { '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.pdf': 'application/pdf' };
 function serveStatic(req, res, pathname) {
   if (pathname !== '/' && !pathname.includes('..')) {
     const f = path.join(config.publicDir, pathname);

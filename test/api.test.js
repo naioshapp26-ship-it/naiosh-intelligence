@@ -318,6 +318,24 @@ test('تغذية البيانات: admin trains answers, users ask, unmatched qu
   assert.equal((await anon('POST', '/api/qa/ask', { q: 'سؤال' })).status, 401);
 });
 
+test('نماذج من التقارير: built-in samples are public; admin adds, edits, hides, reorders and deletes', async () => {
+  let r = await anon('GET', '/api/public/samples'); assert.equal(r.status, 200);
+  assert.ok(r.body.samples.length >= 3); assert.ok(r.body.samples.every(x => x.url));
+  const b0 = r.body.samples.find(x => x.builtin); assert.ok(/^\/samples\/.+\.pdf$/.test(b0.url));
+  const up = await admin('POST', '/api/uploads', Buffer.from('%PDF-1.4 sample'), { 'X-File-Name': encodeURIComponent('نموذج.pdf'), 'X-Upload-Kind': 'file', 'Content-Type': 'application/octet-stream' });
+  assert.equal((await analyst('POST', '/api/samples', { title: 'x', uploadId: up.body.id })).status, 403);
+  assert.equal((await admin('POST', '/api/samples', { title: '', uploadId: up.body.id })).status, 400);
+  r = await admin('POST', '/api/samples', { title: 'تقرير قانوني نموذجي', axis: 'القانوني', description: 'وصف', uploadId: up.body.id });
+  assert.equal(r.status, 201); const id = r.body.sample.id; assert.equal(db.get('SELECT kind FROM uploads WHERE id = ?', up.body.id).kind, 'sample');
+  r = await anon('GET', `/api/public/samples/${id}/file`); assert.equal(r.status, 200);
+  r = await admin('PATCH', '/api/samples/' + id, { visible: false, move: 'up', title: 'تقرير قانوني' }); assert.equal(r.body.sample.visible, false); assert.equal(r.body.sample.title, 'تقرير قانوني');
+  assert.ok(!(await anon('GET', '/api/public/samples')).body.samples.some(x => x.id === id));
+  assert.equal((await anon('GET', `/api/public/samples/${id}/file`)).status, 404);
+  assert.ok((await admin('GET', '/api/samples')).body.samples.some(x => x.id === id));
+  assert.equal((await admin('DELETE', '/api/samples/' + id)).status, 200);
+  assert.equal(db.get('SELECT id FROM uploads WHERE id = ?', up.body.id), undefined);
+});
+
 test('تغذية البيانات: answer attachments are stored, served with the answer, and cleaned up', async () => {
   const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex');
   let up = await admin('POST', '/api/uploads', png, { 'X-File-Name': encodeURIComponent('شعار.png'), 'X-Upload-Kind': 'file', 'Content-Type': 'application/octet-stream' });

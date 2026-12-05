@@ -10516,7 +10516,7 @@ function visGroups() {
   const nav = NAV.flatMap(g => g.items), has = (id) => nav.some(x => x[0] === id), lbl = (id) => (nav.find(x => x[0] === id) || RD_TOP.find(x => x[0] === id) || [id, (TITLES[id] || [])[1] || id])[1];
   const client = typeof rdClientAxes === 'function' ? rdClientAxes() : [];
   const panel = ['feed', 'system', 'users', 'governance', 'integration', 'knowledge', 'agents', 'reports', 'architecture', 'inbox', 'experts'];
-  const general = ['ask', 'myreqs', 'consult', 'hub', 'sug', 'cmp', 'info', 'contact'];
+  const general = ['ask', 'myreqs', 'samples', 'consult', 'hub', 'sug', 'cmp', 'info', 'contact'];
   const axesAll = nav.filter(([id]) => !['home', 'settings', 'axes'].includes(id) && !panel.includes(id) && !general.includes(id) && !(typeof RD_NOT_AXIS !== 'undefined' && RD_NOT_AXIS.includes(id)));
   return [
     { k: 'topics', t: 'محاور تحليل بيانات الأنظمة (ERP، الموارد البشرية، CRM…)', d: 'الجزء الأول في صفحة محاور التحليل', items: (typeof DASH_TOPICS !== 'undefined' ? DASH_TOPICS : []).map(t => ['t_' + t.id, t.name, t.icon]) },
@@ -11407,6 +11407,187 @@ function mbHandle(act, k) {
 }
 const _mbH = analyticsHandle;
 analyticsHandle = function (act, k, el) { if (act && act.startsWith('mb-')) return mbHandle(act, k); return _mbH(act, k, el); };
+</script>
+<style>
+.sp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.sp-card{border:1px solid var(--line2);background:var(--raised);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;position:relative}
+.sp-card.off{opacity:.6;border-style:dashed}
+.sp-top{display:flex;gap:12px;align-items:flex-start}
+.sp-ic{width:46px;height:56px;border-radius:8px;flex:0 0 auto;display:grid;place-items:center;background:var(--yellowbg);color:var(--yellow);border:1px solid color-mix(in srgb,var(--yellow) 35%,transparent)}
+.sp-top b{font-size:15px;line-height:1.5}
+.sp-ax{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--bg);border:1px solid var(--line2);color:var(--fg2);margin-top:4px}
+.sp-d{font-size:13px;line-height:1.75;color:var(--soft);margin:0;flex:1}
+.sp-meta{font-size:11.5px;color:var(--faint)}
+.sp-acts{display:flex;gap:6px;flex-wrap:wrap}
+.sp-acts .btn{flex:1;justify-content:center}
+.sp-adm{display:flex;gap:4px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px}
+.sp-adm .btn{min-height:34px;padding:0 9px;font-size:12px}
+.sp-ov{position:fixed;inset:0;z-index:8000;background:#000b;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:5vh 12px 30px}
+.sp-dlg{width:min(600px,100%);background:var(--bg);border:1px solid var(--line2);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px #000a}
+.sp-dlg input,.sp-dlg textarea,.sp-dlg select{min-height:44px;background:var(--raised);border:1px solid var(--line2);border-radius:10px;color:var(--fg);padding:0 12px;font:inherit;font-size:14px;width:100%}
+.sp-dlg textarea{min-height:80px;padding:10px 12px;resize:vertical}
+.sp-drop{border:1.5px dashed var(--line2);border-radius:12px;padding:16px;text-align:center;font-size:13px;color:var(--soft);cursor:pointer}
+.sp-drop.has{border-color:var(--yellow);color:var(--fg)}
+.sp-img{max-width:min(900px,100%);border-radius:6px;background:#fff}
+@media (max-width:640px){.sp-grid{grid-template-columns:1fr}.sp-dlg{padding:16px}}
+</style>
+<script data-app="">
+/* ================= نماذج من التقارير — sample reports (Dec 2026) =================
+   A menu entry anyone can open (visitors, clients, team) to see what NAIOSH reports look like before requesting one.
+   Built-in samples ship with the system (public/samples/*.pdf); the admin adds more (PDF or image), edits their title,
+   axis and description, hides/shows them, reorders and deletes them. Each sample opens page by page on screen, or downloads.
+   Live site: /api/public/samples (+ /api/samples for the admin). Demo: built-ins + additions kept in this browser. */
+Object.assign(P, { samples: P.samples || 'M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 16.5h6 M10 9.5h2' });
+TITLES.samples = ['شاهد كيف تبدو تقارير نايوش', 'نماذج من التقارير'];
+(function () {
+  const g = NAV[0]; if (!g.items.some(([id]) => id === 'samples')) g.items.splice(Math.max(0, g.items.findIndex(([id]) => id === 'myreqs')) + 1, 0, ['samples', 'نماذج من التقارير', 'SMP']);
+  if (typeof RD_TOP !== 'undefined' && !RD_TOP.some(([id]) => id === 'samples')) RD_TOP.splice(RD_TOP.findIndex(([id]) => id === 'myreqs') + 1, 0, ['samples', 'نماذج التقارير', null, null, 'samples']);
+  if (typeof RD_PUBLIC !== 'undefined' && !RD_PUBLIC.includes('samples')) RD_PUBLIC.push('samples');   // open to visitors before they sign up
+  if (typeof RD_CLIENT_OK !== 'undefined' && !RD_CLIENT_OK.includes('samples')) RD_CLIENT_OK.push('samples');   // visitors and clients see the samples too
+  if (typeof RD_NOT_AXIS !== 'undefined' && !RD_NOT_AXIS.includes('samples')) RD_NOT_AXIS.push('samples');
+  if (typeof FD_NOT_AXIS !== 'undefined' && !FD_NOT_AXIS.includes('samples')) FD_NOT_AXIS.push('samples');
+})();
+if (typeof rdNavActive === 'function') { const _spNav = rdNavActive; rdNavActive = function (r) { return r === 'samples' ? 'samples' : _spNav(r); }; }
+const spAdmin = () => !rdGuest() && (window.NAIOSH_SERVER ? (typeof svCan === 'function' && svCan('config.edit')) : (typeof rdIsAdmin !== 'function' || rdIsAdmin()));
+
+/* ---------- demo store: built-ins + admin additions in this browser (IndexedDB for the files) ---------- */
+const SP_BUILTIN = [
+  { id: 'b1', builtin: true, visible: true, title: 'تقرير التحليل الشامل', axis: 'تحليل البيانات', url: 'samples/analysis-report.pdf', mime: 'application/pdf', size: 3560378, description: 'تقرير كامل من 12 صفحة: لوحة قرار في الصفحة الأولى، جودة البيانات، المؤشرات بوحداتها، الأنماط، الأسباب، التوقعات، المخاطر والفرص، البدائل وخطة التنفيذ وقياس الأثر.' },
+  { id: 'b2', builtin: true, visible: true, title: 'تقرير الاستشارة', axis: 'مركز الاستشارات', url: 'samples/consultation-report.pdf', mime: 'application/pdf', size: 874620, description: 'تقرير استشارة لصاحب القرار: القرار المطلوب، الأسباب الأرجح، توقع الأداء حسب السيناريو، والحلول الموصى بها مع أثرها ومدتها.' },
+  { id: 'b3', builtin: true, visible: true, title: 'التقرير التنفيذي', axis: 'للإدارة العليا', url: 'samples/executive-report.pdf', mime: 'application/pdf', size: 729766, description: 'ملخص تنفيذي مختصر للإدارة العليا: الوضع الحالي، أهم النتائج، والقرارات المقترحة.' }
+];
+const SP_KEY = 'naiosh-samples-v1';
+function spMeta() { let m = null; try { m = JSON.parse(localStorage.getItem(SP_KEY)); } catch (e) {} return m && Array.isArray(m.items) ? m : { items: [], over: {}, order: [] }; }
+function spMetaSave(m) { try { localStorage.setItem(SP_KEY, JSON.stringify(m)); } catch (e) {} }
+function spIdb() { return new Promise((res, rej) => { try { const r = indexedDB.open('naiosh-samples', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); }
+async function spIdbPut(k, blob) { const d = await spIdb(); return new Promise((res, rej) => { const t = d.transaction('files', 'readwrite'); t.objectStore('files').put(blob, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function spIdbGet(k) { const d = await spIdb(); return new Promise((res, rej) => { const q = d.transaction('files').objectStore('files').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function spIdbDel(k) { try { const d = await spIdb(); d.transaction('files', 'readwrite').objectStore('files').delete(k); } catch (e) {} }
+function spLocalList(all) {
+  const m = spMeta(); let L = SP_BUILTIN.map(b => ({ ...b, ...(m.over[b.id] || {}) })).filter(b => !(m.over[b.id] || {}).deleted).concat(m.items);
+  if (m.order.length) L.sort((a, b) => (m.order.indexOf(a.id) + 1 || 999) - (m.order.indexOf(b.id) + 1 || 999));
+  return all ? L : L.filter(x => x.visible !== false);
+}
+const spLocal = {
+  async list() { return { samples: spLocalList(spAdmin()) }; },
+  async add(b, file) { const m = spMeta(), id = 'u' + Date.now().toString(36); await spIdbPut(id, file); m.items.push({ id, title: b.title, axis: b.axis, description: b.description, visible: true, mime: file.type, size: file.size, name: file.name, local: true }); spMetaSave(m); },
+  async patch(id, b) {
+    const m = spMeta(), it = m.items.find(x => x.id === id);
+    if (b.move) { const L = spLocalList(true).map(x => x.id), i = L.indexOf(id), j = b.move === 'up' ? i - 1 : i + 1; if (j >= 0 && j < L.length) { [L[i], L[j]] = [L[j], L[i]]; m.order = L; } delete b.move; }
+    if (Object.keys(b).length) { if (it) Object.assign(it, b); else m.over[id] = { ...(m.over[id] || {}), ...b }; }
+    spMetaSave(m);
+  },
+  async del(id) { const m = spMeta(); if (m.items.some(x => x.id === id)) { m.items = m.items.filter(x => x.id !== id); spIdbDel(id); } else m.over[id] = { ...(m.over[id] || {}), deleted: true }; spMetaSave(m); },
+  async blob(s) { if (s.local) return spIdbGet(s.id); const r = await fetch(s.url); if (!r.ok) throw new Error('تعذّر تحميل النموذج'); return r.blob(); }
+};
+const spSrv = {
+  async list() { return spAdmin() ? api('GET', '/api/samples') : api('GET', '/api/public/samples'); },
+  async add(b, file) { const up = await uploadOne(file, 'file', () => {}); return api('POST', '/api/samples', { ...b, uploadId: up.id }); },
+  async patch(id, b) { return api('PATCH', '/api/samples/' + id, b); },
+  async del(id) { return api('DELETE', '/api/samples/' + id); },
+  async blob(s) { const r = await fetch(s.url, { credentials: 'same-origin' }); if (!r.ok) throw new Error('تعذّر تحميل النموذج'); return r.blob(); }
+};
+const spApi = () => (window.NAIOSH_SERVER ? spSrv : spLocal);
+
+/* ---------- page ---------- */
+const SP = { list: null, loading: false, err: '', dlg: null, file: null, busy: false };
+async function spLoad() { SP.loading = true; try { SP.list = (await spApi().list()).samples || []; SP.err = ''; } catch (e) { SP.err = e.message; SP.list = SP.list || []; } SP.loading = false; if (effRoute() === 'samples') render(); }
+const spSize = (n) => !n ? '' : n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const spKind = (s) => /image\//.test(s.mime || '') || /\.(png|jpe?g|webp)$/i.test(s.name || s.url || '') ? 'صورة' : 'PDF';
+function spCard(s, i, n, adm) {
+  return `<article class="sp-card ${s.visible === false ? 'off' : ''}"><div class="sp-top"><span class="sp-ic" aria-hidden="true">${ic('samples', 24)}</span><div class="stack" style="gap:2px;min-width:0"><b>${esc(s.title)}</b>${s.axis ? `<span><span class="sp-ax">${esc(s.axis)}</span></span>` : ''}</div></div>
+    ${s.description ? `<p class="sp-d">${esc(s.description)}</p>` : '<p class="sp-d"></p>'}
+    <span class="sp-meta">${spKind(s)}${s.size ? ' · ' + spSize(s.size) : ''}${s.builtin ? ' · نموذج من النظام' : ''}${s.visible === false ? ' · <b style="color:var(--yellow)">مخفي عن المستخدمين</b>' : ''}</span>
+    <div class="sp-acts"><button type="button" class="btn primary" data-act="sp-view" data-k="${s.id}">${ic('eye', 16)}معاينة</button><button type="button" class="btn" data-act="sp-dl" data-k="${s.id}">${ic('reports', 16)}تنزيل</button></div>
+    ${adm ? `<div class="sp-adm"><button type="button" class="btn sm" data-act="sp-edit" data-k="${s.id}">${ic('pen', 13)}تعديل</button><button type="button" class="btn sm" data-act="sp-vis" data-k="${s.id}">${s.visible === false ? 'إظهار' : 'إخفاء'}</button>${i > 0 ? `<button type="button" class="btn sm" data-act="sp-mv" data-k="${s.id}|up" aria-label="تقديم">↑</button>` : ''}${i < n - 1 ? `<button type="button" class="btn sm" data-act="sp-mv" data-k="${s.id}|down" aria-label="تأخير">↓</button>` : ''}<button type="button" class="btn sm" style="color:var(--redsoft)" data-act="sp-del" data-k="${s.id}">${ic('trash', 13)}حذف</button></div>` : ''}
+  </article>`;
+}
+function spAxisOptions(cur) {
+  const ax = [['', '— بدون —'], ['تحليل البيانات'], ['مركز الاستشارات'], ['للإدارة العليا']].concat(NAV.flatMap(g => g.items).filter(([id]) => (typeof rdClientAxes === 'function' ? rdClientAxes() : []).includes(id)).map(([, l]) => [l]));
+  if (typeof DASH_TOPICS !== 'undefined') DASH_TOPICS.forEach(t => ax.push([t.name]));
+  const seen = new Set(); return ax.filter(([v]) => !seen.has(v) && seen.add(v)).map(([v, l]) => `<option value="${esc(v)}" ${v === (cur || '') ? 'selected' : ''}>${esc(l || v)}</option>`).join('');
+}
+function spDialog() {
+  const d = SP.dlg; if (!d) return '';
+  const s = d.id ? (SP.list || []).find(x => String(x.id) === String(d.id)) : null;
+  if (d.type === 'del') return `<div class="sp-ov" data-sp-ov role="dialog" aria-modal="true"><div class="sp-dlg"><h2 class="h-sec" style="color:var(--redsoft)">${ic('trash', 18)} حذف النموذج «${esc(s ? s.title : '')}»؟</h2><p class="muted" style="font-size:13.5px;margin:0">سيختفي من «نماذج من التقارير» لكل المستخدمين${s && s.builtin ? '. هذا نموذج من النظام — إن أردت إخفاءه مؤقتًا استخدم «إخفاء».' : ' ويُحذف ملفه.'}</p><p class="mb-err" role="alert" style="color:#FF6B81;font-size:12.5px;margin:0">${esc(SP.err || '')}</p><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" style="background:var(--red);border-color:var(--red);color:#fff" data-act="sp-del-ok" data-k="${d.id}">نعم، احذف</button><button type="button" class="btn" data-act="sp-close">إلغاء</button></div></div></div>`;
+  const v = s || { title: '', axis: '', description: '' };
+  return `<div class="sp-ov" data-sp-ov role="dialog" aria-modal="true" aria-label="نموذج تقرير"><div class="sp-dlg">
+    <div class="row between"><h2 class="h-sec">${d.type === 'new' ? ic('plus', 18) + ' إضافة نموذج تقرير' : ic('pen', 18) + ' تعديل النموذج'}</h2><button type="button" class="btn sm" data-act="sp-close" aria-label="إغلاق">✕</button></div>
+    <label class="stack" style="gap:6px"><span class="lbl">عنوان النموذج</span><input type="text" id="sp-title" maxlength="160" value="${esc(v.title)}" placeholder="مثال: تقرير تحليل الموارد البشرية"></label>
+    <label class="stack" style="gap:6px"><span class="lbl">المحور (اختياري)</span><select id="sp-axis">${spAxisOptions(v.axis)}</select></label>
+    <label class="stack" style="gap:6px"><span class="lbl">وصف مختصر يظهر للمستخدم (اختياري)</span><textarea id="sp-desc" maxlength="1000" placeholder="ماذا يحتوي هذا التقرير، ولمن هو">${esc(v.description || '')}</textarea></label>
+    ${d.type === 'new' ? `<label class="sp-drop ${SP.file ? 'has' : ''}" for="sp-file">${SP.file ? `${ic('check', 16)} ${esc(SP.file.name)} · ${spSize(SP.file.size)}` : `${ic('request', 18)}<br>اختر ملف النموذج — PDF أو صورة (PNG/JPG)`}</label><input type="file" id="sp-file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden>
+      <span class="faint" style="font-size:11.5px;line-height:1.7">تأكد أن النموذج لا يحتوي بيانات حقيقية لعميل — استخدم بيانات تجريبية أو أخفِ الأسماء والأرقام الحساسة.${window.NAIOSH_SERVER ? '' : ' (نسخة العرض: النموذج يُحفظ في هذا المتصفح فقط.)'}</span>` : ''}
+    <p role="alert" style="color:#FF6B81;font-size:12.5px;margin:0;min-height:16px">${esc(SP.err || '')}</p>
+    <div class="row" style="gap:8px"><button type="button" class="btn primary" data-act="sp-save" ${SP.busy ? 'aria-disabled="true"' : ''}>${ic('check', 16)}${SP.busy ? 'جارٍ الحفظ…' : d.type === 'new' ? 'إضافة النموذج' : 'حفظ'}</button><button type="button" class="btn" data-act="sp-close">إلغاء</button></div>
+  </div></div>`;
+}
+VIEWS.samples = function () {
+  if (!SP.list && !SP.loading) spLoad();
+  const adm = spAdmin(), L = SP.list || [];
+  const head = `<section class="stack" style="gap:6px"><div class="row between" style="gap:10px;flex-wrap:wrap"><h2 class="pg-title">نماذج من التقارير</h2>${adm ? `<button type="button" class="btn primary" data-act="sp-new">${ic('plus', 16)}إضافة نموذج</button>` : ''}</div>
+    <p class="lead" style="margin:0">شاهد كيف تبدو تقارير نايوش قبل أن تطلب تحليلك: افتح أي نموذج صفحة صفحة، أو نزّله. النماذج مبنية على بيانات تجريبية.</p></section>`;
+  if (!SP.list) return head + `<section class="card"><p class="muted">جارٍ التحميل…</p></section>`;
+  const body = L.length ? `<div class="sp-grid">${L.map((s, i) => spCard(s, i, L.length, adm)).join('')}</div>` : `<section class="card"><p class="muted" style="margin:0">لا توجد نماذج معروضة حاليًا.</p></section>`;
+  const cta = rdGuest() ? '' : `<section class="card row between" style="gap:10px;flex-wrap:wrap"><span style="font-size:14px">جاهز لتقريرك الخاص؟</span><button type="button" class="btn y" data-go="axes">${ic('axes', 16)}اختر محور التحليل</button></section>`;
+  return head + (SP.err ? `<div class="banner y" style="font-size:13px">${esc(SP.err)}</div>` : '') + body + cta + spDialog();
+};
+
+/* ---------- preview (page by page) ---------- */
+async function spView(s, download) {
+  if (download) {
+    if (!s.local) { const a = document.createElement('a'); a.href = s.url + (s.url.startsWith('/api/') ? '?dl=1' : ''); a.download = (s.title || 'نموذج') + (spKind(s) === 'PDF' ? '.pdf' : ''); document.body.appendChild(a); a.click(); a.remove(); return; }
+    const b = await spLocal.blob(s); if (b) saveFile((s.title || 'نموذج') + (spKind(s) === 'PDF' ? '.pdf' : '.png'), b); return;
+  }
+  RV.open = { act: 'sp', k: s.id, title: s.title }; RV.urls = [];
+  const bar = (ready) => `<div class="rv-bar"><b>${ic('eye', 16)} نموذج — ${esc(s.title)}</b>${ready ? `<button type="button" class="btn primary" data-act="sp-dl" data-k="${s.id}">${ic('reports', 16)}تنزيل</button>` : ''}<button type="button" class="btn" data-act="rv-close">إغلاق ✕</button></div>`;
+  rvShow(bar(false) + `<div class="rv-body"><div class="rv-wait"><span class="spin" aria-hidden="true"></span>جارٍ فتح النموذج…</div></div>`);
+  let blob; try { blob = await spApi().blob(s); } catch (e) { rvShow(bar(false) + `<div class="rv-body"><div class="rv-wait">${esc(e.message)}</div></div>`); return; }
+  if (!RV.open || RV.open.k !== s.id) return;
+  let body;
+  if (blob && /^image\//.test(blob.type || s.mime || '')) { const u = URL.createObjectURL(blob); RV.urls.push(u); body = `<img class="sp-img" src="${u}" alt="${esc(s.title)}">`; }
+  else {
+    const pages = blob ? await rvPdfPages(blob) : null;
+    if (pages) { RV.urls = pages.slice(); body = pages.map((src, i) => `<img class="rv-page" src="${src}" alt="صفحة ${i + 1} من ${pages.length}"><span class="rv-pg">${i + 1} / ${pages.length}</span>`).join(''); }
+    else body = `<div class="rv-wait" style="text-align:center;max-width:420px">${ic('samples', 34)}<span>هذا الملف لا يُعرض داخل الصفحة على كل الأجهزة.</span>${s.local ? '' : `<a class="btn primary" href="${esc(s.url)}" target="_blank" rel="noopener">${ic('eye', 16)}فتح النموذج في نافذة جديدة</a>`}<button type="button" class="btn" data-act="sp-dl" data-k="${s.id}">${ic('reports', 16)}تنزيل</button></div>`;
+  }
+  rvShow(bar(true) + `<div class="rv-body">${body}</div>`);
+}
+
+/* ---------- actions ---------- */
+document.addEventListener('change', (e) => { if (e.target && e.target.id === 'sp-file') { const f = e.target.files && e.target.files[0]; if (!f) return; if (!/^(application\/pdf|image\/(png|jpeg|webp))$/.test(f.type) && !/\.(pdf|png|jpe?g|webp)$/i.test(f.name)) { SP.err = 'النموذج يكون PDF أو صورة (PNG/JPG).'; SP.file = null; } else if (f.size > 25 * 1048576) { SP.err = 'الحد الأقصى 25 MB.'; SP.file = null; } else { SP.file = f; SP.err = ''; } const t = document.getElementById('sp-title'); if (t && !t.value.trim() && SP.file) t.value = SP.file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '); keepDlg(); render(); } });
+let SP_DRAFT = null;
+function keepDlg() { const g = (id) => { const el = document.getElementById(id); return el ? el.value : undefined; }; SP_DRAFT = { title: g('sp-title'), axis: g('sp-axis'), description: g('sp-desc') }; }
+document.addEventListener('click', (e) => { if (e.target && e.target.matches && e.target.matches('[data-sp-ov]')) { SP.dlg = null; SP.err = ''; render(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && SP.dlg) { SP.dlg = null; SP.err = ''; render(); } });
+// restore what was typed after a re-render (file picked)
+new MutationObserver(() => { if (!SP_DRAFT || !document.getElementById('sp-title')) return; const d = SP_DRAFT; SP_DRAFT = null; ['title', 'axis', 'desc'].forEach(k => { const el = document.getElementById('sp-' + k), v = d[k === 'desc' ? 'description' : k]; if (el && v !== undefined) el.value = v; }); }).observe(document.documentElement, { childList: true, subtree: true });
+const spFind = (k) => (SP.list || []).find(x => String(x.id) === String(k));
+async function spDo(fn, ok) { if (SP.busy) return; SP.busy = true; SP.err = ''; render(); try { await fn(); if (ok) toast(ok); SP.dlg = null; SP.file = null; SP_DRAFT = null; await spLoad(); } catch (e) { SP.err = e.message; } SP.busy = false; render(); }
+const _spH = analyticsHandle;
+analyticsHandle = function (act, k, el) {
+  if (!act || !act.startsWith('sp-')) return _spH(act, k, el);
+  switch (act) {
+    case 'sp-view': { const s = spFind(k); if (s) spView(s, false); return true; }
+    case 'sp-dl': { const s = spFind(k); if (s) spView(s, true).catch(e => toast(e.message)); return true; }
+    case 'sp-new': SP_DRAFT = null; SP.dlg = { type: 'new' }; SP.file = null; SP.err = ''; render(); return true;
+    case 'sp-edit': SP_DRAFT = null; SP.dlg = { type: 'edit', id: k }; SP.err = ''; render(); return true;
+    case 'sp-close': SP_DRAFT = null; SP.dlg = null; SP.file = null; SP.err = ''; render(); return true;
+    case 'sp-del': SP.dlg = { type: 'del', id: k }; SP.err = ''; render(); return true;
+    case 'sp-del-ok': spDo(() => spApi().del(isNaN(+k) ? k : +k), 'حُذف النموذج'); return true;
+    case 'sp-vis': { const s = spFind(k); if (s) spDo(() => spApi().patch(s.id, { visible: s.visible === false }), s.visible === false ? 'ظهر النموذج للمستخدمين' : 'أُخفي النموذج عن المستخدمين'); return true; }
+    case 'sp-mv': { const [id, dir] = String(k).split('|'); const s = spFind(id); if (s) spDo(() => spApi().patch(s.id, { move: dir })); return true; }
+    case 'sp-save': {
+      const b = { title: (document.getElementById('sp-title') || {}).value || '', axis: (document.getElementById('sp-axis') || {}).value || '', description: (document.getElementById('sp-desc') || {}).value || '' };
+      if (!b.title.trim()) { SP.err = 'أدخل عنوان النموذج.'; keepDlg(); render(); return true; }
+      if (SP.dlg.type === 'new') { if (!SP.file) { SP.err = 'اختر ملف النموذج.'; keepDlg(); render(); return true; } const f = SP.file; keepDlg(); spDo(() => spApi().add(b, f), 'أُضيف النموذج — يراه المستخدمون الآن'); }
+      else { const s = spFind(SP.dlg.id); keepDlg(); spDo(() => spApi().patch(s.id, b), 'حُفظ النموذج'); }
+      return true;
+    }
+  }
+  return true;
+};
 </script>
 
 <script data-app="">
