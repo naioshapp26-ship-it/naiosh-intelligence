@@ -1,0 +1,91 @@
+<style>
+/* ================= الوضع الفاتح / الغامق — light / dark toggle for the whole system (Dec 2026) =================
+   Dark (NAIOSH black + yellow + red) stays the default. «فاتح» uses the report identity: light pages, white cards,
+   navy text, gold accents, red actions. Every colour goes through the :root variables; the few hard-coded dark
+   surfaces get light counterparts below. */
+:root[data-theme="light"]{
+  --bg:#F6F7FB; --surface:#FFFFFF; --raised:#FFFFFF; --sunk:#EEF0F5;
+  --line:#E6E8EF; --line2:#D8DCE6; --line3:#C5CAD6;
+  --fg:#1F2A44; --fg2:#2E3650; --soft:#465069; --muted:#566079; --faint:#6E7790; --ghost:#9AA1B2;
+  --red:#D90F2C; --action:#D90F2C; --redsoft:#B80D26; --redbg:#FDECEE; --redline:#F3C1C9;
+  --yellow:#946300; --yellowbg:#FFF6D6; --yellowline:#F0D27A;
+  --orange:#C25E00; --orangefg:#B35600; --orangebg:#FFF0E2; --orangeline:#F5C79B;
+  --green:#1E8A55; --greenfg:#18794A; --greenbg:#E6F6EE; --greenline:#A9DDC2;
+  --blue:#1F6FD1; --bluefg:#1B5FB3; --purple:#7A4FD1;
+  color-scheme:light;
+}
+:root[data-theme="light"] body{background:var(--bg)}
+/* surfaces that were hard-coded dark */
+:root[data-theme="light"] .side{background:#FFFFFF}
+:root[data-theme="light"] #top,:root[data-theme="light"] .topbar,:root[data-theme="light"] .tb{background:#FFFFFFf2}
+/* yellow as a FILL keeps the bright brand yellow with dark text */
+:root[data-theme="light"] [style*="background:var(--yellow)"],:root[data-theme="light"] .nav .cnt.y,:root[data-theme="light"] .nav .soon-tag,:root[data-theme="light"] .hm-pill.on,:root[data-theme="light"] .hm-mxg button[aria-pressed="true"],:root[data-theme="light"] .tour .bar i{background:#FFCD11!important;color:#1A1400!important}
+:root[data-theme="light"] .btn.y{background:#FFCD11;border-color:#FFCD11;color:#1A1400}
+:root[data-theme="light"] .btn.primary{color:#fff}
+:root[data-theme="light"] img.logo,:root[data-theme="light"] .brand img{box-shadow:0 1px 3px #1F2A4422}
+/* top bar, ticker, avatar */
+:root[data-theme="light"] .tb-row{background:#FFFFFFf0;border-bottom-color:#E8B90C66}
+:root[data-theme="light"] .tb-sub{background:#FFFFFFe8}
+:root[data-theme="light"] .tb-tick{background:linear-gradient(90deg,#FFF6D6,#FFF1C2 50%,#FFF6D6)}
+:root[data-theme="light"] .tb-tick button.tk-i,:root[data-theme="light"] .tk-run span{color:var(--fg2)}
+:root[data-theme="light"] .avatar{background:#FDECEE;border-color:#F3C1C9;color:#B80D26}
+:root[data-theme="light"] .tb-nav button{color:var(--fg)}
+:root[data-theme="light"] .tb-nav button[aria-current="page"]{color:#B80D26;background:#FDECEE}
+:root[data-theme="light"] .top .crumb h1{color:var(--fg)}
+/* selected tabs / chips / segments that used white text */
+:root[data-theme="light"] .tabs button[aria-selected="true"],:root[data-theme="light"] .rd-tabs button[aria-selected="true"],:root[data-theme="light"] .rd-seg button[aria-pressed="true"],:root[data-theme="light"] .hm-types .chip[aria-pressed="true"],:root[data-theme="light"] button.chip:hover{color:#B80D26}
+:root[data-theme="light"] .chip[aria-pressed="true"],:root[data-theme="light"] .chip.on{color:#B80D26}
+:root[data-theme="light"] .t-c{color:#B80D26;background:#FDECEE}
+:root[data-theme="light"] .t-h{color:#B35600}
+:root[data-theme="light"] .t-m{color:#8A5C00}
+:root[data-theme="light"] .t-s{color:#18794A}
+/* dark hero panels → soft red-tinted light panels */
+:root[data-theme="light"] .ex-heroc,:root[data-theme="light"] .hm-expert{background:radial-gradient(120% 140% at 100% 0%,#FFE3E8,#FFF7F8 70%);box-shadow:none}
+:root[data-theme="light"] .ex-heroc h1,:root[data-theme="light"] .ex-heroc .ex-st,:root[data-theme="light"] .hm-expert{color:var(--fg)}
+:root[data-theme="light"] .hi-t.sys{background:#FFF5F6;border-color:#F3C1C9}
+:root[data-theme="light"] .hm-q .bt{background:#E6E8EF}
+:root[data-theme="light"] .hm-mxg button{background:#FFFFFFdd;color:var(--fg)}
+/* any inline white text that is not sitting on a coloured fill */
+:root[data-theme="light"] [style*="color:#fff"]:not([style*="background:var(--red)"]):not([style*="background:var(--green)"]):not([style*="background:#"]):not(.btn):not(.primary){color:var(--fg)!important}
+:root[data-theme="light"] .stack > b{color:var(--fg)}
+:root[data-theme="light"] .ex-heroc .ex-st{background:#FFFFFFb0!important;color:var(--fg)!important}
+:root[data-theme="light"] .tb-tick .tk-run span{color:var(--soft)!important}
+:root[data-theme="light"] [style*="#10261a"]{background:#E6F6EE!important}
+:root[data-theme="light"] [style*="#0d1a2b"]{background:#EAF2FD!important;border-color:#BFD6F5!important}
+:root[data-theme="light"] .flow i{color:var(--faint)}
+:root[data-theme="light"] .btn.primary[aria-disabled="true"]{background:#E6E8EF;border-color:#E6E8EF;color:#8A92A6}
+/* dark gradient panels → light tinted panels */
+:root[data-theme="light"] .hm-join,:root[data-theme="light"] .rd-bal,:root[data-theme="light"] .rq-axis{background:radial-gradient(130% 180% at 100% 0%,#FFE3E8,#FFFFFF 65%)}
+:root[data-theme="light"] .rd-sys{background:linear-gradient(180deg,#FFF1F3,var(--surface) 140px)}
+:root[data-theme="light"] .hm-ask{background:radial-gradient(120% 140% at 50% 0%,#FFF6D6,#FFFFFF);color:#7A5200}
+:root[data-theme="light"] .hm-guest,:root[data-theme="light"] .val-big{background:radial-gradient(130% 170% at 100% 0%,#FFF1C2,#FFFFFF 65%)}
+:root[data-theme="light"] .mr-rec{background:radial-gradient(120% 140% at 50% 0%,#E6F6EE,#FFFFFF);color:#18794A}
+:root[data-theme="light"] .hm-join b,:root[data-theme="light"] .rd-bal b{color:var(--fg)}
+:root[data-theme="light"] .hm-join-link:hover{color:#B80D26}
+/* the off-canvas side drawer must not widen the page on phones */
+html,body{overflow-x:clip}
+.th-btn svg{transition:transform .25s}
+.th-btn:hover svg{transform:rotate(-20deg)}
+</style>
+<script data-app="">
+const TH_KEY = 'naiosh-theme';
+function thGet() { try { const v = localStorage.getItem(TH_KEY); return v === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; } }
+function thApply(t) { document.documentElement.setAttribute('data-theme', t); if (typeof applyTheme === 'function') applyTheme(); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', t === 'light' ? '#F6F7FB' : '#0B0B0D'); document.querySelectorAll('.th-btn').forEach(b => { b.innerHTML = ic(t === 'light' ? 'moon' : 'sun', 18); b.setAttribute('aria-label', t === 'light' ? 'الوضع الغامق' : 'الوضع الفاتح'); b.title = t === 'light' ? 'التبديل إلى الوضع الغامق' : 'التبديل إلى الوضع الفاتح'; }); }
+Object.assign(P, { sun: P.sun || 'M12 4V2 M12 22v-2 M4 12H2 M22 12h-2 M5.6 5.6 4.2 4.2 M19.8 19.8l-1.4-1.4 M5.6 18.4l-1.4 1.4 M19.8 4.2l-1.4 1.4 M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8z', moon: P.moon || 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z' });
+thApply(thGet());
+// the toggle sits in the top bar for everyone (visitors too)
+if (typeof renderTop === 'function') {
+  const _thTop = renderTop;
+  renderTop = function () {
+    _thTop.apply(this, arguments);
+    const end = document.querySelector('#top .tb-end'); if (!end || end.querySelector('.th-btn')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'icon-btn th-btn'; b.dataset.act = 'th-toggle';
+    end.insertBefore(b, end.firstChild); thApply(thGet());
+  };
+}
+const _thH = analyticsHandle;
+analyticsHandle = function (act, k, el) {
+  if (act === 'th-toggle') { const t = thGet() === 'light' ? 'dark' : 'light'; try { localStorage.setItem(TH_KEY, t); } catch (e) {} thApply(t); if (typeof render === 'function') try { render(); } catch (e) {} toast(t === 'light' ? 'الوضع الفاتح' : 'الوضع الغامق'); return true; }
+  return _thH(act, k, el);
+};
+</script>

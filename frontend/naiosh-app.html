@@ -389,6 +389,8 @@ function getPath(o, p) { return p.split('.').reduce((a, k) => (a == null ? a : a
 function setPath(o, p, v) { const ks = p.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; }
 function applyTheme() {
   const t = CFG.theme, r = document.documentElement.style;
+  // light mode owns its own palette: drop the inline brand overrides so the light variables apply
+  if (document.documentElement.getAttribute('data-theme') === 'light') { ['--red', '--action', '--yellow'].forEach(k => r.removeProperty(k)); return; }
   if (/^#[0-9a-f]{6}$/i.test(t.red)) r.setProperty('--red', t.red);
   if (/^#[0-9a-f]{6}$/i.test(t.action)) r.setProperty('--action', t.action);
   if (/^#[0-9a-f]{6}$/i.test(t.yellow)) r.setProperty('--yellow', t.yellow);
@@ -820,7 +822,7 @@ VIEWS.ask = () => {
         <div class="row" style="gap:6px">${['بحث','وصف','تحليل','تشخيص','مقارنة','تنبؤ','استشراف','مخاطر','فرص','حلول','توصية','دعم قرار','تنفيذ إجراء','قياس أثر','تعلم مؤسسي','تقرير'].map(x => `<span class="chip" style="border-radius:7px">${x}</span>`).join('')}</div>
       </div>
       <div class="card tight good"><div class="row nowrap">${ic('governance', 16, 'style="color:var(--green)"')}<b style="color:var(--greenfg);font-size:13px">كل إجابة قابلة للتتبع</b></div>
-        <p style="font-size:12.5px;line-height:1.7;color:#B5C9BC">الذكاء ← التحليل ← البيانات والمعرفة ← الدليل ← المصدر. لا يُرسل إلى الذكاء الاصطناعي إلا ما تسمح به صلاحياتك، وبالحد الأدنى اللازم للمهمة.</p>
+        <p style="font-size:12.5px;line-height:1.7;color:var(--soft)">الذكاء ← التحليل ← البيانات والمعرفة ← الدليل ← المصدر. لا يُرسل إلى الذكاء الاصطناعي إلا ما تسمح به صلاحياتك، وبالحد الأدنى اللازم للمهمة.</p>
       </div>
     </aside>
   </div>`;
@@ -7064,7 +7066,7 @@ engSections3 = function (code) {
 .hm-join-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;min-height:40px;width:100%;border-radius:12px;border:1px dashed var(--redline);background:transparent;color:var(--fg2);font-size:13.5px;font-weight:700}
 .hm-join-link:hover{color:#fff;border-color:var(--red)}
 @media (max-width:760px){.hm-join{padding:14px}.hm-join-b{width:100%;justify-content:center}}
-.hm-pills{display:grid;grid-template-columns:1fr 1fr;width:100%}.hm-pill{justify-content:center;font-size:14px;padding:0 10px;min-height:50px}}
+.hm-pills{display:grid;grid-template-columns:1fr 1fr;width:100%}.hm-pill:last-child:nth-child(odd){grid-column:span 2}.hm-pill{justify-content:center;font-size:14px;padding:0 10px;min-height:50px}}
 .hm-expert{border-color:var(--red);color:#fff;background:radial-gradient(120% 140% at 50% 0%,#3a0d17,#120507);box-shadow:0 0 0 4px #ff2e4d12,0 10px 30px #ff2e4d0f;margin-top:10px}
 .hm-ask:hover{box-shadow:0 0 0 6px #ffcd1122,0 10px 34px #ffcd1122}
 /* result journey */
@@ -7379,7 +7381,7 @@ function hmQuality() {
 }
 function hmMatrix() {
   const rs = CFG.risks || [], sel = rs.find(r => r.id === S.risk) || rs[0];
-  const heat = (p, i) => { const s = p * i; return s >= 15 ? '#5a1420' : s >= 10 ? '#4a2a10' : s >= 5 ? '#3a3210' : '#16241a'; };
+  const heat = (p, i) => { const s = p * i; const L = document.documentElement.getAttribute('data-theme') === 'light'; return L ? (s >= 15 ? '#F8C9D0' : s >= 10 ? '#FBDDBF' : s >= 5 ? '#FFF0B3' : '#D3F0DF') : (s >= 15 ? '#5a1420' : s >= 10 ? '#4a2a10' : s >= 5 ? '#3a3210' : '#16241a'); };
   let cells = '';
   for (let i = 5; i >= 1; i--) for (let p = 1; p <= 5; p++) {
     const here = rs.filter(r => +r.p === p && +r.i === i);
@@ -7416,7 +7418,7 @@ function hmForecast() {
   const grid = [80, 70, 60].map(v => `<line x1="${x0}" x2="${x1}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="34" y="${y(v) + 4}" text-anchor="end" direction="ltr">${v}</text>`).join('');
   return `<section class="hm-c s4 hm-fc" aria-label="التنبؤ"><div class="stack" style="gap:12px;flex:1">
     <div class="hm-h"><h2>التنبؤ — مؤشر أداء الفرع الشمالي</h2><button type="button" class="btn link sm" data-go="foresight">السيناريوهات${ic('chev', 14)}</button></div>
-    <div class="hm-lg"><span style="color:#fff"><i style="border-top-style:solid"></i>الفعلي</span>${sc.map(([c, l, v]) => `<span style="color:${c}"><i></i>${l} ${v}</span>`).join('')}</div>
+    <div class="hm-lg"><span style="color:var(--fg)"><i style="border-top-style:solid"></i>الفعلي</span>${sc.map(([c, l, v]) => `<span style="color:${c}"><i></i>${l} ${v}</span>`).join('')}</div>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="المؤشر انخفض من 80 إلى 64، والسيناريو الأساسي يتوقع 67 خلال 6 أشهر">
       ${grid}<path d="${band}" fill="var(--blue)" opacity=".12"/>
       <path d="${line}" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>
@@ -7449,7 +7451,7 @@ function rdHome() {
   const hello = guest
     ? `<div class="hm-guest">${ic('star', 22, 'style="color:var(--yellow)"')}<p><b style="color:var(--yellow)">مرحبا بك في نايوش للتحليل.</b> ما تراه الآن بيانات نموذجية توضح كيف تعمل المنظومة. أنشئ حسابك (بريد وجوال موثّقان) واحصل على نقاط ترحيب لتطلب تحليل بياناتك وتستلم تقريرًا موثّقًا.</p><span class="row" style="gap:8px"><button type="button" class="btn primary" data-act="rd-signup">${ic('star', 16)}إنشاء حساب</button><button type="button" class="btn" data-act="rd-login">${ic('login', 16)}دخول</button></span></div>`
     : `<div class="hm-hello"><div class="stack" style="gap:2px"><h2 class="title-xl">${esc(rdGreet())} ${esc(staff ? 'د. عدنان' : rdAcct().name)}</h2><p class="lead" style="margin:0">ماذا تريد أن تعرف اليوم؟ قل لنا ما المشكلة… وسنساعدك على فهمها.</p></div>
-       <div class="hm-pills">${[['axes', 'اختر محور التحليل', 'axes'], ['expert', 'استعن بخبير', 'expert'], ['myreqs', 'طلباتي وتقاريري', 'myreqs'], ['ask', 'اسأل نايوش', 'ask']].map(([r, l, i]) => `<button type="button" class="hm-pill${(S.hmPick || 'ask') === r ? ' on' : ''}" data-act="hm-pick" data-k="${r}">${ic(i, 20)}${l}</button>`).join('')}</div></div>`;
+       <div class="hm-pills">${[['axes', 'اختر محور التحليل', 'axes'], ['expert', 'استعن بخبير', 'expert'], ['myreqs', 'طلباتي وتقاريري', 'myreqs'], ['samples', 'نماذج التقارير', 'samples'], ['ask', 'اسأل نايوش', 'ask']].filter(([r]) => r !== 'samples' || (typeof modOn !== 'function' || modOn('samples'))).map(([r, l, i]) => `<button type="button" class="hm-pill${(S.hmPick || 'ask') === r ? ' on' : ''}" data-act="hm-pick" data-k="${r}">${ic(i, 20)}${l}</button>`).join('')}</div></div>`;
   const journey = `<section class="card" style="gap:10px;padding:14px 16px">
       <div class="row between"><div class="stack" style="gap:2px"><span class="eyebrow">${pub ? 'رحلة الاستشارة · 13 مرحلة' : 'PROACTIVE CONSULTATION · CNS-001'}</span><h2 class="h-sec" style="font-size:15.5px">${pub ? 'من المشكلة إلى التعلم — كل استشارة تمر بهذه المراحل' : `انخفاض أداء الفرع الشمالي — المرحلة الآن: <span style="color:var(--yellow)">${st.name}</span>`}</h2></div>
       ${pub ? '<button type="button" class="btn sm" data-go="info">كيف تعمل؟</button>' : `<button type="button" class="btn primary sm" data-go="${nextRoute()[0]}">${nextRoute()[1]}${ic('chev', 16)}</button>`}</div>
@@ -10574,6 +10576,277 @@ analyticsHandle = function (act, k, el) {
   return _visH(act, k, el);
 };
 </script>
+<style>
+.sd-ov{position:fixed;inset:0;z-index:9100;background:#0B0B0D;overflow:auto}
+.sd-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:#0B0B0Df2;border-bottom:1px solid #26262C;backdrop-filter:blur(6px)}
+.sd-bar b{color:#fff;font-size:15px;flex:1;min-width:180px}
+.sd-bar .btn{background:#141418;border-color:#2A2A32;color:#E4E4E9}
+.sd-ov.xlight{background:#F6F7FB}.sd-ov.xlight .sd-bar{background:#FFFFFFf2;border-bottom-color:#E6E8EF}.sd-ov.xlight .sd-bar b{color:#1F2A44}.sd-ov.xlight .sd-bar .btn{background:#fff;border-color:#D8DCE6;color:#1F2A44}
+.sd-bar .btn.primary,.sd-ov.xlight .sd-bar .btn.primary{background:#FFCD11;border-color:#FFCD11;color:#1A1400}
+.rv-bar .btn.sd-go{border-color:var(--yellow);color:var(--yellow)}
+@media (max-width:640px){.sd-bar{padding:8px 10px}.sd-bar .btn{flex:1;justify-content:center;font-size:12px;padding:0 8px}.sd-bar b{flex-basis:100%}}
+</style>
+<script data-app="">
+/* ================= اللوحة الذكية + حزمة Power BI (Dr. Adnan, Dec 2026) =================
+   «التقرير لازم ينعرض: PDF · Excel · سمارت داشبورد · Power BI».
+   • اللوحة الذكية: dashboard (navy, KPI cards, gauges, trend + forecast band, units ranking, drivers, risks, KPI board) built
+     from the same analysis as the report, interactive (pick a unit → its trend; hover → values), and savable as one
+     offline HTML file to send to anyone.
+   • Power BI: a .zip with a model-ready Excel workbook (one tidy table per sheet, headers in row 1, numbers as numbers),
+     the NAIOSH Power BI theme (.json) and step-by-step instructions — open in Power BI Desktop, import, apply theme.
+   Both appear next to every analysis report export and inside «عرض التقرير». */
+const sdHasData = () => !!(typeof S !== 'undefined' && S.res && S.res.cfg && S.res.cfg.target && typeof AN !== 'undefined' && AN.T);
+const sdNum = (v) => { if (typeof v === 'number') return v; const s = String(v ?? '').replace(/[,%+\s]/g, '').replace('−', '-'); if (!/^-?\d*\.?\d+$/.test(s)) return null; return Number(s); };
+
+/* ---------- the dashboard's data: the same analysis as the report ---------- */
+function sdData(ref) {
+  const rep = frBuild(ref || 'NAIOSH', 'NAIOSH-DAR', 'pdf'), R = frRun(), c = R.ctx || {}, r = S.res, nm = (x) => String(x || '').replace(/_/g, ' ');
+  const sec = (p) => rep.sections.find(s => s.h.startsWith(p) && s.cols) || null, U = rep.units || {}, tgt = nm(c.tgt || r.cfg.target);
+  const lab = (c.lab || []).map(String), y = (c.y || []).map(Number);
+  // per-unit series from the raw table (same period labels as the engine)
+  const T = AN.T, ci = (n) => T.cols.findIndex(x => x.name === n), it = ci(r.cfg.target), id = r.cfg.date ? ci(r.cfg.date) : -1, ig = r.cfg.group ? ci(r.cfg.group) : -1;
+  const groups = {};
+  if (it >= 0 && id >= 0 && ig >= 0 && lab.length) {
+    const L = lab[0].length, acc = {};
+    T.body.forEach(row => { const v = anNum(row[it]); if (v === null) return; const g = String(row[ig] ?? '').trim(); if (!g) return; let k = String(row[id] ?? '').trim(); const dt = Date.parse(k); if (!lab.includes(k) && !isNaN(dt) && /^\d{4}/.test(lab[0])) k = new Date(dt).toISOString().slice(0, L); else if (!lab.includes(k)) k = k.slice(0, L); (acc[g] = acc[g] || {}); (acc[g][k] = acc[g][k] || []).push(v); });
+    Object.entries(acc).forEach(([g, m]) => { groups[g] = lab.map(l => m[l] ? m[l].reduce((a, b) => a + b, 0) / m[l].length : null); });
+  }
+  const fc = sec('6.1 '), fcRows = fc ? fc.rows.map(x => ({ p: String(x[0]), v: sdNum(x[1]), lo: sdNum(x[2]), hi: sdNum(x[3]) })).filter(x => x.v != null) : [];
+  const gs = sec('4.1 '), gRows = gs ? gs.rows.map(x => ({ g: String(x[1]), mean: sdNum(x[2]), last: sdNum(x[3]), slope: sdNum(x[4]), p: sdNum(x[5]) })).filter(x => x.mean != null) : [];
+  const dr = sec('5.1 '), dRows = dr ? dr.rows.map(x => ({ name: String(x[0]), unit: String(x[1]), ch: String(x[2]), r: sdNum(x[3]), p: sdNum(x[4]), ev: String(x[5] || '') })).filter(x => x.r != null) : [];
+  const rk = sec('8.1 '), levels = {}; if (rk) { const li = rk.cols.findIndex(x => /المستوى/.test(x)); rk.rows.forEach(x => { const l = String(x[li >= 0 ? li : x.length - 1] || 'غير محدد'); levels[l] = (levels[l] || 0) + 1; }); }
+  const kb = sec('3. '), ac = sec('9.1 ');
+  const recent = c.recent && c.recent.length ? c.recent.reduce((a, b) => a + b, 0) / c.recent.length : null, prev = c.prev && c.prev.length ? c.prev.reduce((a, b) => a + b, 0) / c.prev.length : null;
+  const chg = recent != null && prev ? (recent - prev) / Math.abs(prev) * 100 : 0;
+  const k1 = (rep.dash && rep.dash.kpis) || [], kq = k1.find(k => /جودة/.test(k.l)), kc = k1.find(k => /الثقة/.test(k.l));
+  const srcName = String(r.src.name || '').replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+  return {
+    logo: typeof LOGO_SRC !== 'undefined' ? LOGO_SRC : '', title: /— (NAIOSH)?$/.test(rep.title) && srcName ? rep.title.replace(/— (NAIOSH)?$/, '— ' + srcName) : rep.title, ref: rep.ref || ref || '', date: expToday(), brand: (CFG.identity.brandAr || 'نايوش للتحليل'),
+    tgt, unit: U.u || '', unitShort: U.us || '', p1: U.p1 || 'فترة', pl: U.pl || 'فترات', w: U.w || 6, period: lab.length ? `${lab[0]} → ${lab[lab.length - 1]}` : '—',
+    recent, prev, chg, last: y.length ? y[y.length - 1] : null, n: r.src.n, periods: lab.length, src: r.src.name,
+    quality: kq ? sdNum(kq.v) : null, conf: kc ? sdNum(kc.v) : (c.conf != null ? Math.round(c.conf * (c.conf <= 1 ? 100 : 1)) : null),
+    fc: fcRows, lab, y, groups, gname: r.cfg.group ? nm(r.cfg.group) : '', gRows, dRows, levels,
+    kpiCols: kb ? kb.cols : [], kpiRows: kb ? kb.rows.map(x => x.map(String)) : [],
+    actCols: ac ? ac.cols : [], actRows: ac ? ac.rows.slice(0, 5).map(x => x.map(String)) : [],
+    summary: (rep.dash && rep.dash.summary) || '', sections: rep.sections
+  };
+}
+
+/* ---------- the dashboard itself: self-contained (also runs inside the saved HTML file) ---------- */
+const SD_CSS = `.sd{--bg:#F6F7FB;--card:#FFFFFF;--line:#E6E8EF;--ink:#22283A;--title:#1F2A44;--soft:#5B6478;--faint:#8A91A3;--y:#FFCD11;--gold:#E8B90C;--head:#FFF1C2;--headTxt:#3B2F00;--r:#D90F2C;--g:#2E9E6B;--slate:#6B7FA0;
+direction:rtl;font-family:Tajawal,"IBM Plex Sans Arabic",system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:100%;box-sizing:border-box;padding:0 0 18px}
+.sd *{box-sizing:border-box}
+.sd .xband{background:#FFF8E1;border-bottom:3px solid var(--y);box-shadow:0 1px 0 var(--r);padding:16px 18px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.sd .xbrand{display:flex;gap:12px;align-items:center;min-width:0}.sd .xbrand img{width:54px;height:54px;border-radius:10px;flex:0 0 auto}
+.sd h1{font-size:21px;margin:0;color:var(--title)}.sd .xsub{color:var(--soft);font-size:12.5px;margin-top:3px}.sd .xref{color:#9A6B00;font-weight:700}
+.sd .xwrap{padding:0 18px}
+.sd .xchips{display:flex;gap:6px;flex-wrap:wrap}.sd .xchip{font-size:12px;padding:4px 10px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--soft)}.sd .xchip b{color:var(--title);font-weight:700}
+.sd .xkpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.sd .xk{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--y);border-radius:12px;padding:12px 14px;min-height:96px;box-shadow:0 1px 2px #1F2A440d}
+.sd .xk .xl{font-size:12px;color:var(--soft);font-weight:700}.sd .xk .xv{font-size:27px;font-weight:800;margin-top:4px;letter-spacing:-.5px;color:var(--title);font-variant-numeric:tabular-nums}.sd .xk .xs{font-size:11.5px;color:var(--faint);margin-top:2px}
+.sd .xup{color:var(--g)}.sd .xdn{color:var(--r)}
+.sd .xgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+.sd .xc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0;box-shadow:0 1px 2px #1F2A440d}
+.sd .xc h3{font-size:14px;margin:0 0 2px;color:var(--title);display:flex;gap:8px;align-items:center;justify-content:space-between;border-inline-start:3px solid var(--r);padding-inline-start:8px}.sd .xc .xct{font-size:11.5px;color:var(--faint);margin-bottom:8px}
+.sd .xs8{grid-column:span 8}.sd .xs4{grid-column:span 4}.sd .xs6{grid-column:span 6}.sd .xs12{grid-column:span 12}
+.sd svg{display:block;width:100%;height:auto;overflow:visible;direction:ltr}.sd svg text{fill:var(--soft);font-size:11px;font-family:inherit}
+.sd select{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:inherit;font-size:12px}
+.sd table{width:100%;border-collapse:collapse;font-size:12.5px}.sd th{color:var(--headTxt);background:var(--head);font-weight:700;text-align:right;padding:8px;border-bottom:1.5px solid var(--gold);white-space:nowrap}
+.sd td{padding:7px 8px;border-bottom:1px solid #EEF0F5;color:var(--ink);white-space:nowrap}.sd tr:nth-child(even) td{background:#FAFAFC}.sd tr:hover td{background:#FFF8E1}.sd .xtw{overflow:auto}
+.sd .xbar{cursor:pointer}.sd .xbar:hover rect{opacity:.85}.sd .xsel rect.xm{stroke:var(--title);stroke-width:1.5}
+.sd .xtip{position:fixed;pointer-events:none;background:var(--title);color:#fff;font-size:12px;padding:6px 9px;border-radius:8px;z-index:9999;display:none;white-space:nowrap;box-shadow:0 6px 18px #1F2A4433}
+.sd .xsum{font-size:13.5px;line-height:1.9;color:var(--ink);margin:0}
+.sd .xlg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--soft);margin-top:6px}.sd .xlg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+.sd .xft{color:var(--faint);font-size:11px;margin-top:14px;text-align:center}
+.sd.xdark{--bg:#0B0B0D;--card:#141418;--line:#26262C;--ink:#E4E4E9;--title:#FFFFFF;--soft:#A9A9B3;--faint:#7C7C88;--y:#FFCD11;--gold:#FFCD11;--head:#1F1A06;--headTxt:#FFCD11;--r:#FF2E4D;--g:#2FD27A;--slate:#8FA3C4}
+.sd.xdark .xband{background:linear-gradient(180deg,#141418,#0B0B0D);border-bottom-color:var(--y);box-shadow:0 2px 0 var(--r)}
+.sd.xdark .xref{color:var(--y)}.sd.xdark .xchip{background:#141418}.sd.xdark .xchip b{color:#fff}
+.sd.xdark .xk,.sd.xdark .xc{box-shadow:none}.sd.xdark .xk .xv{color:#fff}
+.sd.xdark select{background:#141418;color:var(--ink)}
+.sd.xdark td{border-bottom-color:#1F1F25}.sd.xdark tr:nth-child(even) td{background:#17171C}.sd.xdark tr:hover td{background:#221D08}
+.sd.xdark .xtip{background:#FFCD11;color:#111;box-shadow:0 6px 18px #0008}
+@media (max-width:1100px){.sd .xkpis{grid-template-columns:repeat(3,minmax(0,1fr))}.sd .xs8,.sd .xs4,.sd .xs6{grid-column:span 12}}
+@media (max-width:560px){.sd .xwrap{padding:0 10px}.sd .xband{padding:12px 10px}.sd .xkpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sd .xk .xv{font-size:22px}.sd h1{font-size:17px}.sd .xbrand img{width:42px;height:42px}}`;
+function sdRender(D) {
+  const E = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const F = (v, d) => v == null || !isFinite(v) ? '—' : Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en-US') : (+v).toFixed(d == null ? (Math.abs(v) < 10 ? 2 : 1) : d).replace(/\.0+$/, '').replace(/(\.\d*[1-9])0+$/, '$1');
+  const pct = (v) => v == null || !isFinite(v) ? '—' : (v > 0 ? '+' : '') + (+v).toFixed(1) + '%';
+  const us = D.unitShort && D.unitShort !== 'بوحدة المؤشر' ? D.unitShort : '';
+  const fcLast = D.fc.length ? D.fc[D.fc.length - 1] : null, fcCh = fcLast && D.last ? (fcLast.v - D.last) / Math.abs(D.last) * 100 : null;
+  const gauge = (v, col) => { const a = Math.max(0, Math.min(100, v || 0)) / 100, R = 34, x = 50 + R * Math.cos(Math.PI * (1 - a)), yy = 46 - R * Math.sin(Math.PI * (1 - a)); return `<svg viewBox="0 0 100 54" style="width:110px;margin:4px auto 0" role="img" aria-label="${v ?? '—'}%"><path d="M16 46 A34 34 0 0 1 84 46" fill="none" stroke="#E3E6EE" stroke-width="9" stroke-linecap="round"/>${v != null ? `<path d="M16 46 A34 34 0 0 1 ${x.toFixed(1)} ${yy.toFixed(1)}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round"/>` : ''}<text x="50" y="44" text-anchor="middle" style="font-size:15px;font-weight:800;fill:#1F2A44">${v != null ? v + '%' : '—'}</text></svg>`; };
+  const k = (l, v, s, cls) => `<div class="xk"><div class="xl">${E(l)}</div><div class="xv ${cls || ''}">${v}</div><div class="xs">${s}</div></div>`;
+  const kq = (l, v, col, s) => `<div class="xk" style="text-align:center"><div class="xl">${E(l)}</div>${gauge(v, col)}<div class="xs">${s}</div></div>`;
+  const kpis = `<div class="xkpis">
+    ${k('القيمة الحالية', F(D.recent), `${E(us || D.tgt)} · متوسط آخر ${D.w} ${E(D.pl)}`)}
+    ${k('التغير', `<span class="${D.chg < 0 ? 'xdn' : 'xup'}">${D.chg < 0 ? '▼' : '▲'} ${Math.abs(D.chg).toFixed(1)}%</span>`, `من ${F(D.prev)} إلى ${F(D.recent)}`)}
+    ${k('التوقع', fcLast ? F(fcLast.v) : '—', fcLast ? `${E(fcLast.p)} · ${pct(fcCh)} عن آخر قيمة` : 'لا يكفي للتوقع')}
+    ${kq('جودة البيانات', D.quality, '#2E9E6B', 'من 100')}
+    ${kq('مستوى الثقة', D.conf, '#E8B90C', 'في النتائج')}
+    ${k('حجم البيانات', F(D.n, 0), `سجل · ${D.periods} ${E(D.pl)}`)}
+  </div>`;
+  // trend + forecast
+  const W = 760, H = 260, PL = 46, PR = 14, PT = 14, PB = 34;
+  const series = (g) => g && D.groups[g] ? D.groups[g] : D.y;
+  const trend = (g) => {
+    const ys = series(g), fc = g ? [] : D.fc, n = D.lab.length + fc.length; if (!n) return '<div class="xct">لا توجد سلسلة زمنية.</div>';
+    const vals = ys.filter(v => v != null).concat(fc.flatMap(f => [f.v, f.lo, f.hi]).filter(v => v != null)); let mn = Math.min(...vals), mx = Math.max(...vals); if (mn === mx) { mn -= 1; mx += 1; } const pad = (mx - mn) * .08; mn -= pad; mx += pad;
+    const X = (i) => PL + (W - PL - PR) * (n === 1 ? .5 : i / (n - 1)), Y = (v) => PT + (H - PT - PB) * (1 - (v - mn) / (mx - mn));
+    let s = ''; for (let t = 0; t <= 4; t++) { const v = mn + (mx - mn) * t / 4, yy = Y(v); s += `<line x1="${PL}" x2="${W - PR}" y1="${yy}" y2="${yy}" stroke="#EEF0F5"/><text x="${PL - 6}" y="${yy + 4}" text-anchor="end">${F(v)}</text>`; }
+    const step = Math.max(1, Math.ceil(n / 8)); D.lab.concat(fc.map(f => f.p)).forEach((l, i) => { if (i % step === 0 || (i === n - 1 && (n - 1) % step >= step / 2)) s += `<text x="${X(i)}" y="${H - 12}" text-anchor="middle">${E(String(l).slice(0, 10))}</text>`; });
+    if (fc.length) { const i0 = D.lab.length - 1, top = fc.map((f, j) => `${X(i0 + 1 + j)},${Y(f.hi ?? f.v)}`), bot = fc.map((f, j) => `${X(i0 + 1 + j)},${Y(f.lo ?? f.v)}`).reverse(); s += `<polygon points="${X(i0)},${Y(ys[i0] ?? fc[0].v)} ${top.join(' ')} ${bot.join(' ')}" fill="#E8B90C" opacity=".2"/>`; s += `<polyline points="${X(i0)},${Y(ys[i0] ?? fc[0].v)} ${fc.map((f, j) => `${X(i0 + 1 + j)},${Y(f.v)}`).join(' ')}" fill="none" stroke="#E8B90C" stroke-width="2.4" stroke-dasharray="6 5"/>`; }
+    const pts = ys.map((v, i) => v == null ? null : [X(i), Y(v), v, D.lab[i]]).filter(Boolean);
+    s += `<polygon points="${pts[0] ? pts[0][0] : PL},${H - PB} ${pts.map(p => p[0] + ',' + p[1]).join(' ')} ${pts.length ? pts[pts.length - 1][0] : PL},${H - PB}" fill="url(#sdA)" opacity=".55"/>`;
+    s += `<polyline points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}" fill="none" stroke="#1F2A44" stroke-width="2.6" stroke-linejoin="round"/>`;
+    s += pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.4" fill="#FFFFFF" stroke="#1F2A44" stroke-width="2" data-tip="${E(p[3])}: ${F(p[2])} ${E(us)}"/>`).join('');
+    s += fc.map((f, j) => `<circle cx="${X(D.lab.length + j)}" cy="${Y(f.v)}" r="3" fill="#E8B90C" data-tip="${E(f.p)} (متوقع): ${F(f.v)} ${E(us)} · ${F(f.lo)}–${F(f.hi)}"/>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="اتجاه ${E(D.tgt)}"><defs><linearGradient id="sdA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F2A44" stop-opacity=".55"/><stop offset="1" stop-color="#1F2A44" stop-opacity="0"/></linearGradient></defs>${s}</svg>
+      <div class="xlg"><span><i style="background:#1F2A44"></i>فعلي${g ? ' — ' + E(g) : ''}</span>${fc.length ? '<span><i style="background:#E8B90C"></i>متوقع</span><span><i style="background:#E8B90C55"></i>نطاق الثقة 95%</span>' : ''}</div>`;
+  };
+  const gopts = Object.keys(D.groups);
+  const trendCard = `<div class="xc xs8"><h3>اتجاه «${E(D.tgt)}» والتوقع ${gopts.length ? `<select data-sd="g" aria-label="اختر الوحدة"><option value="">كل ${E(D.gname || 'الوحدات')}</option>${gopts.map(g => `<option>${E(g)}</option>`).join('')}</select>` : ''}</h3><div class="xct">${E(D.period)} · ${E(D.unit)}</div><div data-sd="trend">${trend('')}</div></div>`;
+  // units ranking
+  const bars = (rows, val, lab, col, fmt, sel) => { if (!rows.length) return '<div class="xct">لا توجد وحدات للمقارنة.</div>'; const mx = Math.max(...rows.map(val).map(Math.abs)) || 1, h = 26, w = 380; return `<svg viewBox="0 0 ${w} ${rows.length * h + 6}">${rows.map((r, i) => { const v = val(r), bw = Math.max(2, (w - 150) * Math.abs(v) / mx); return `<g class="xbar ${sel === lab(r) ? 'xsel' : ''}" data-sd-g="${E(lab(r))}" data-tip="${E(lab(r))}: ${fmt(v)}"><text x="${w}" y="${i * h + 17}" text-anchor="end" style="fill:#22283A">${E(String(lab(r)).slice(0, 18))}</text><rect class="xm" x="${w - 120 - bw}" y="${i * h + 5}" width="${bw}" height="16" rx="4" fill="${col(r, i)}"/><text x="${w - 126 - bw}" y="${i * h + 17}" text-anchor="end" style="fill:#1F2A44;font-weight:700">${fmt(v)}</text></g>`; }).join('')}</svg>`; };
+  const gr = D.gRows.slice(0, 8), gMax = gr.length ? Math.max(...gr.map(x => x.mean)) : 0;
+  const unitsCard = `<div class="xc xs4"><h3>ترتيب ${E(D.gname || 'الوحدات')}</h3><div class="xct">متوسط «${E(D.tgt)}»${us ? ' (' + E(us) + ')' : ''} — اضغط وحدة لعرض اتجاهها</div><div data-sd="units">${bars(gr, x => x.mean, x => x.g, (x, i) => x.mean === gMax ? '#2E9E6B' : i === gr.length - 1 ? '#D90F2C' : '#6B7FA0', v => F(v), '')}</div></div>`;
+  // drivers
+  const dRows = D.dRows.slice(0, 7);
+  const drvCard = `<div class="xc xs6"><h3>العوامل المرتبطة بالمؤشر</h3><div class="xct">قوة العلاقة r من −1 إلى +1 · الأخضر يتحرك مع المؤشر، والأحمر عكسه</div>${dRows.length ? (() => { const w = 520, h = 28, mid = 205, half = 145; return `<svg viewBox="0 0 ${w} ${dRows.length * h + 8}"><line x1="${mid}" x2="${mid}" y1="0" y2="${dRows.length * h + 4}" stroke="#E3E6EE"/>${dRows.map((d, i) => { const bw = half * Math.min(1, Math.abs(d.r)), x = d.r >= 0 ? mid - bw : mid; return `<g data-tip="${E(d.name)} (${E(d.unit)}): r=${d.r} · تغيّر ${E(d.ch)} · ${E(d.ev)}"><text x="${w}" y="${i * h + 18}" text-anchor="end" style="fill:#22283A">${E(d.name.length > 18 ? d.name.slice(0, 17) + '…' : d.name)}</text><rect x="${x}" y="${i * h + 6}" width="${Math.max(2, bw)}" height="16" rx="4" fill="${d.r >= 0 ? '#2E9E6B' : '#D90F2C'}"/><text x="${d.r >= 0 ? mid - bw - 6 : mid + bw + 6}" y="${i * h + 18}" text-anchor="${d.r >= 0 ? 'end' : 'start'}" style="fill:#1F2A44;font-weight:700">${d.r.toFixed(2)}</text></g>`; }).join('')}</svg>`; })() : '<div class="xct">لا توجد عوامل رقمية كافية.</div>'}</div>`;
+  // risk donut
+  const lv = Object.entries(D.levels), tot = lv.reduce((a, [, n]) => a + n, 0), LC = { 'حرج': '#D90F2C', 'مرتفع': '#F08A24', 'متوسط': '#E8B90C', 'منخفض': '#2E9E6B' };
+  const donut = () => { if (!tot) return '<div class="xct">لا توجد مخاطر مسجّلة.</div>'; let a0 = -Math.PI / 2, s = ''; lv.forEach(([l, n]) => { const a1 = a0 + 2 * Math.PI * n / tot, R = 60, r0 = 38, lg = a1 - a0 > Math.PI ? 1 : 0, p = (a, rr) => `${(80 + rr * Math.cos(a)).toFixed(2)} ${(80 + rr * Math.sin(a)).toFixed(2)}`; s += n === tot ? `<circle cx="80" cy="80" r="49" fill="none" stroke="${LC[l] || '#6B7FA0'}" stroke-width="22" data-tip="${E(l)}: ${n}"/>` : `<path d="M${p(a0, R)} A${R} ${R} 0 ${lg} 1 ${p(a1, R)} L${p(a1, r0)} A${r0} ${r0} 0 ${lg} 0 ${p(a0, r0)}Z" fill="${LC[l] || '#6B7FA0'}" data-tip="${E(l)}: ${n} (${Math.round(n / tot * 100)}%)"/>`; a0 = a1; }); return `<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 160 160" style="width:150px">${s}<text x="80" y="78" text-anchor="middle" style="font-size:22px;font-weight:800;fill:#1F2A44">${tot}</text><text x="80" y="96" text-anchor="middle">خطر</text></svg><div class="xlg" style="flex-direction:column;gap:6px">${lv.map(([l, n]) => `<span><i style="background:${LC[l] || '#6B7FA0'}"></i>${E(l)} — ${n}</span>`).join('')}</div></div>`; };
+  const riskCard = `<div class="xc xs6"><h3>المخاطر حسب المستوى</h3><div class="xct">الدرجة = الاحتمال × الأثر</div>${donut()}</div>`;
+  // KPI board + actions
+  const table = (cols, rows) => !rows.length ? '<div class="xct">لا توجد بيانات.</div>' : `<div class="xtw"><table><thead><tr>${cols.map(c => `<th>${E(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => { const s = String(v); const cl = /^\+/.test(s) && /%$/.test(s) ? 'xup' : /^-/.test(s) && /%$/.test(s) ? 'xdn' : ''; return `<td class="${cl}">${/^[-+]?[\d,.]+%?$|→/.test(s) ? `<bdi dir="ltr">${E(s)}</bdi>` : E(s)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const kbCard = `<div class="xc xs12"><h3>لوحة المؤشرات</h3><div class="xct">كل مؤشر بوحدته — «الحالية» متوسط آخر ${D.w} ${E(D.pl)} و«السابقة» الـ${D.w} التي قبلها</div>${table(D.kpiCols, D.kpiRows)}</div>`;
+  const acCard = D.actRows.length ? `<div class="xc xs12"><h3>البدائل المقترحة</h3><div class="xct">مرتبة حسب سهولة التنفيذ</div>${table(D.actCols, D.actRows)}</div>` : '';
+  const sumCard = D.summary ? `<div class="xc xs12"><h3>الخلاصة</h3><p class="xsum">${E(D.summary)}</p></div>` : '';
+  const _h = `<div class="sd${D.theme === 'dark' ? ' xdark' : ''}"><div class="xband"><div class="xbrand">${D.logo ? `<img src="${D.logo}" alt="">` : ''}<div><h1>${E(D.title)}</h1><div class="xsub">${E(D.brand)} · لوحة ذكية · <span class="xref">${E(D.ref)}</span> · ${E(D.date)}</div></div></div><div class="xchips"><span class="xchip">المؤشر: <b>${E(D.tgt)}</b></span><span class="xchip">الوحدة: <b>${E(D.unit)}</b></span><span class="xchip">الفترة: <b><bdi dir="ltr">${E(D.period)}</bdi></b></span><span class="xchip">المصدر: <b>${E(D.src)}</b></span></div></div><div class="xwrap">
+    ${kpis}<div class="xgrid">${trendCard}${unitsCard}${sumCard}${drvCard}${riskCard}${kbCard}${acCard}</div>
+    <div class="xft">صدر عن ${E(D.brand)} — الأرقام محسوبة من بيانات الملف المرفق · ${E(D.date)}</div></div><div class="xtip" data-sd="tip"></div></div>`;
+  // dark (NAIOSH black + yellow + red): swap the chart inks drawn inline in the SVGs
+  const DK = { '1F2A44': '#F4F4F6', '22283A': '#D9D9DF', 'EEF0F5': '#24242B', 'E3E6EE': '#2A2A32', 'FFFFFF': '#0B0B0D', 'E8B90C': '#FFCD11', 'D90F2C': '#FF2E4D', '2E9E6B': '#2FD27A' };
+  return D.theme === 'dark' ? _h.replace(/#(1F2A44|22283A|EEF0F5|E3E6EE|FFFFFF|E8B90C|D90F2C|2E9E6B)\b/g, (m, c) => DK[c]) : _h;
+}
+function sdWire(root, D) {
+  const tip = root.querySelector('[data-sd="tip"]');
+  root.addEventListener('mousemove', (e) => { const t = e.target.closest && e.target.closest('[data-tip]'); if (!t || !tip) { if (tip) tip.style.display = 'none'; return; } tip.textContent = t.getAttribute('data-tip'); tip.style.display = 'block'; tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
+  root.addEventListener('mouseleave', () => { if (tip) tip.style.display = 'none'; });
+  const setG = (g) => { const box = root.querySelector('[data-sd="trend"]'), sel = root.querySelector('[data-sd="g"]'); if (!box) return; const d = document.createElement('div'); d.innerHTML = sdRender({ ...D, _g: g }); const nb = d.querySelector('[data-sd="trend"]'); box.innerHTML = nb ? nb.innerHTML : ''; if (g) { const tmp = document.createElement('div'); tmp.innerHTML = sdTrendOnly(D, g); box.innerHTML = tmp.innerHTML; } if (sel) sel.value = g; root.querySelectorAll('[data-sd-g]').forEach(b => b.classList.toggle('xsel', b.getAttribute('data-sd-g') === g)); };
+  root.addEventListener('change', (e) => { if (e.target.matches('[data-sd="g"]')) setG(e.target.value); });
+  root.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-sd-g]'); if (!b) return; const g = b.getAttribute('data-sd-g'), sel = root.querySelector('[data-sd="g"]'); const cur = sel ? sel.value : ''; if (D.groups[g] || cur === g) setG(cur === g ? '' : g); });
+}
+// the trend card for one unit (same drawing as sdRender's, isolated so the saved HTML can call it)
+function sdTrendOnly(D, g) { const d = document.createElement('div'); d.innerHTML = sdRender({ ...D, fc: [], y: D.groups[g] || D.y }); const box = d.querySelector('[data-sd="trend"]'); return box ? box.innerHTML.replace(/(<span><i style="background:[^"]+"><\/i>)فعلي<\/span>/, (m, a) => `${a}فعلي — ${String(g).replace(/</g, '&lt;')}</span>`) : ''; }
+
+/* ---------- open / save ---------- */
+let SD_D = null;
+const SD_TK = 'naiosh-sd-theme';
+function sdTheme() { try { const v = localStorage.getItem(SD_TK); if (v === 'light' || v === 'dark') return v; } catch (e) {} return 'dark'; }
+function sdThemeBtn(t) { return `<button type="button" class="btn" data-act="sd-theme" aria-label="${t === 'dark' ? 'الوضع الفاتح' : 'الوضع الغامق'}">${ic(t === 'dark' ? 'sun' : 'moon', 16)}${t === 'dark' ? 'فاتح' : 'غامق'}</button>`; }
+function sdPaint() { const ov = document.getElementById('sd-ov'); if (!ov || !SD_D) return; ov.classList.toggle('xlight', SD_D.theme === 'light'); const tb = ov.querySelector('[data-act="sd-theme"]'); if (tb) tb.outerHTML = sdThemeBtn(SD_D.theme); const old = ov.querySelector('#sd-root'), root = document.createElement('div'); root.id = 'sd-root'; root.innerHTML = sdRender(SD_D); old.replaceWith(root); sdWire(root, SD_D); }
+function sdOpen(ref) {
+  if (!sdHasData()) { toast('اللوحة الذكية تحتاج ملف بيانات محلَّلًا — حلّل ملفك أولًا.'); return; }
+  try { SD_D = sdData(ref); SD_D.theme = sdTheme(); } catch (e) { console.warn(e); toast('تعذّر إعداد اللوحة: ' + e.message); return; }
+  let ov = document.getElementById('sd-ov'); if (!ov) { ov = document.createElement('div'); ov.id = 'sd-ov'; ov.className = 'sd-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'اللوحة الذكية'); document.body.appendChild(ov); }
+  document.body.style.overflow = 'hidden';
+  if (!document.getElementById('sd-css')) { const st = document.createElement('style'); st.id = 'sd-css'; st.textContent = SD_CSS; document.head.appendChild(st); }
+  ov.innerHTML = `<div class="sd-bar"><b>${ic('chart', 16)} اللوحة الذكية</b><button type="button" class="btn primary" data-act="sd-html">${ic('reports', 16)}حفظ اللوحة (HTML)</button><button type="button" class="btn" data-act="sd-pbi">${ic('chart', 16)}Power BI</button>${sdThemeBtn(SD_D.theme)}<button type="button" class="btn" data-act="sd-close">إغلاق ✕</button></div><div id="sd-root"></div>`;
+  sdPaint();
+}
+function sdClose() { const ov = document.getElementById('sd-ov'); if (ov) ov.remove(); if (!document.getElementById('rv-ov')) document.body.style.overflow = ''; }
+function sdFileBase(D) { return ('NAIOSH-' + (D.ref && D.ref !== 'NAIOSH' ? D.ref : 'report') + '-' + D.date).replace(/[^\w؀-ۿ.-]+/g, '-'); }
+function sdSaveHtml() {
+  const D = SD_D; if (!D) return;
+  const data = JSON.stringify({ ...D, sections: undefined }).replace(/</g, '\\u003c');
+  const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${String(D.title).replace(/</g, '&lt;')} — لوحة ذكية</title><style>html,body{margin:0;background:#F6F7FB}body.xd{background:#0B0B0D}${SD_CSS}#xtg{position:fixed;bottom:16px;left:16px;z-index:50;font:700 13px Tajawal,system-ui,sans-serif;padding:8px 14px;border-radius:999px;border:1px solid #D8DCE6;background:#fff;color:#1F2A44;cursor:pointer;box-shadow:0 2px 8px #0002}body.xd #xtg{background:#FFCD11;border-color:#FFCD11;color:#111}@media print{#xtg{display:none}}</style></head><body><button id="xtg" type="button"></button><div id="root"></div><script>${sdRender.toString()}\n${sdTrendOnly.toString()}\n${sdWire.toString()}\nconst D=${data};const root=document.getElementById('root'),tg=document.getElementById('xtg');function paint(){document.body.classList.toggle('xd',D.theme==='dark');tg.textContent=D.theme==='dark'?'☀ فاتح':'☾ غامق';const n=document.createElement('div');n.innerHTML=sdRender(D);const el=n.firstElementChild;root.replaceChildren(el);sdWire(el,D);}tg.onclick=function(){D.theme=D.theme==='dark'?'light':'dark';paint();};paint();<\/script></body></html>`;
+  saveFile(sdFileBase(D) + '-dashboard.html', new Blob([html], { type: 'text/html;charset=utf-8' }));
+  toast('حُفظت اللوحة — ملف واحد يفتح في أي متصفح بدون إنترنت');
+}
+
+/* ---------- Power BI package ---------- */
+function sdTidy(cols, rows) {
+  // numeric columns become numbers («+21.1%» → 21.1 with «%» in the header) so Power BI types them correctly
+  const isN = cols.map((_, i) => { const v = rows.map(r => r[i]).filter(x => x !== '' && x != null && x !== '—'); return v.length > 0 && v.every(x => sdNum(x) != null); });
+  const pc = cols.map((_, i) => rows.some(r => /%$/.test(String(r[i] ?? ''))));
+  return [cols.map((c, i) => String(c).replace(/_/g, ' ') + (isN[i] && pc[i] && !/%/.test(c) ? ' %' : '')), ...rows.map(r => r.map((v, i) => isN[i] && v !== '' && v != null && v !== '—' ? sdNum(v) : (v === '—' ? '' : String(v ?? ''))))];
+}
+function sdXlsx(tables) {
+  const used = new Set(), nameOf = (n) => { let b = String(n).replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 28).trim() || 'Sheet', x = b, i = 2; while (used.has(x)) x = b.slice(0, 25) + ' ' + i++; used.add(x); return x; };
+  const sheets = tables.filter(t => t.rows.length > 1).map(t => ({ name: nameOf(t.name), xml: xlsxSheet(t.rows, t.rows[0].map((c, i) => Math.min(50, Math.max(10, ...t.rows.slice(0, 60).map(r => String(r[i] ?? '').length * 1.1)))), (r) => r === 0 ? 2 : 0) }));
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF1C2"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5"><xf fontId="0"/><xf fontId="0"/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/><xf fontId="0"/><xf fontId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const wb = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${xesc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`;
+  const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  const z = zipStore([{ name: '[Content_Types].xml', data: ct }, { name: '_rels/.rels', data: rels }, { name: 'xl/workbook.xml', data: wb }, { name: 'xl/_rels/workbook.xml.rels', data: wbRels }, { name: 'xl/styles.xml', data: styles }, ...sheets.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: s.xml }))]);
+  return { blob: z, sheets: sheets.map(s => s.name) };
+}
+const SD_PBI_THEME = { name: 'NAIOSH', dataColors: ['#1F2A44', '#E8B90C', '#D90F2C', '#2E9E6B', '#6B7FA0', '#F08A24', '#9A6B00', '#A3ADC2'], background: '#FFFFFF', foreground: '#22283A', tableAccent: '#E8B90C', good: '#2E9E6B', neutral: '#E8B90C', bad: '#D90F2C', maximum: '#2E9E6B', center: '#E8B90C', minimum: '#D90F2C',
+  textClasses: { title: { fontFace: 'Segoe UI Semibold', fontSize: 14, color: '#1F2A44' }, label: { fontFace: 'Segoe UI', fontSize: 10, color: '#5B6478' }, callout: { fontFace: 'Segoe UI Semibold', fontSize: 28, color: '#1F2A44' }, header: { fontFace: 'Segoe UI Semibold', fontSize: 12, color: '#3B2F00' } },
+  visualStyles: { '*': { '*': { background: [{ color: { solid: { color: '#FFFFFF' } }, transparency: 0 }], border: [{ show: true, color: { solid: { color: '#E6E8EF' } }, radius: 10 }] } }, page: { '*': { background: [{ color: { solid: { color: '#F6F7FB' } }, transparency: 0 }] } }, tableEx: { '*': { columnHeaders: [{ backColor: { solid: { color: '#FFF1C2' } }, fontColor: { solid: { color: '#3B2F00' } } }] } } } };
+async function sdPowerBI() {
+  const D = SD_D || (sdHasData() ? sdData('NAIOSH') : null); if (!D) { toast('حلّل ملف بيانات أولًا.'); return; }
+  const T = AN.T, tables = [];
+  tables.push({ name: 'البيانات', rows: sdTidy(T.cols.map(c => c.name), T.body.map(r => T.cols.map(c => r[c.i] ?? ''))) });
+  const ser = [['الفترة', 'المجموعة', 'القيمة', 'النوع', 'الحد الأدنى', 'الحد الأعلى', 'الترتيب']];
+  D.lab.forEach((l, i) => ser.push([l, 'الكل', D.y[i] ?? '', 'فعلي', '', '', i + 1]));
+  D.fc.forEach((f, j) => ser.push([f.p, 'الكل', f.v, 'متوقع', f.lo ?? '', f.hi ?? '', D.lab.length + j + 1]));
+  Object.entries(D.groups).forEach(([g, ys]) => ys.forEach((v, i) => { if (v != null) ser.push([D.lab[i], g, +v.toFixed(4), 'فعلي', '', '', i + 1]); }));
+  tables.push({ name: 'السلسلة الزمنية', rows: ser });
+  const pick = (p, name) => { const s = D.sections.find(x => x.h.startsWith(p) && x.cols); if (s) tables.push({ name, rows: sdTidy(s.cols, s.rows) }); };
+  pick('3. ', 'المؤشرات'); pick('4.1 ', 'الوحدات'); pick('5.1 ', 'العوامل'); pick('6.1 ', 'التوقعات'); pick('8.1 ', 'المخاطر'); pick('8.2 ', 'الفرص'); pick('9.1 ', 'البدائل'); pick('10. ', 'خطة التنفيذ');
+  tables.push({ name: 'معلومات التقرير', rows: [['البند', 'القيمة'], ['التقرير', D.title], ['المرجع', D.ref], ['المؤشر', D.tgt], ['الوحدة', D.unit], ['الفترة', D.period], ['معنى الفترة', D.p1], ['السجلات', D.n], ['جودة البيانات', D.quality ?? ''], ['مستوى الثقة', D.conf ?? ''], ['تاريخ الإصدار', D.date]] });
+  const x = sdXlsx(tables), base = sdFileBase(D);
+  const readme = `حزمة Power BI — ${D.title}
+${D.brand} · ${D.ref} · ${D.date}
+
+المحتوى:
+1) ${base}.xlsx — جداول جاهزة للنمذجة، كل جدول في ورقة، العناوين في الصف الأول والأرقام أرقام:
+   ${x.sheets.join(' · ')}
+2) NAIOSH-theme.json — ألوان نايوش للتقارير في Power BI.
+
+الخطوات في Power BI Desktop:
+1. Home ← Get data ← Excel workbook ← اختر ملف ${base}.xlsx.
+2. حدّد الأوراق كلها ← Load.
+3. View ← Themes ← Browse for themes ← اختر NAIOSH-theme.json.
+4. ابنِ الصفحة: بطاقات (Card) من «المؤشرات»، مخطط خطي من «السلسلة الزمنية» (المحور: الفترة مرتبة حسب «الترتيب»، القيمة، الأسطورة: النوع)، أعمدة من «الوحدات»، أعمدة أفقية من «العوامل»، دونات من «المخاطر» حسب المستوى، وجداول للبدائل وخطة التنفيذ.
+5. لربط المجموعات: علاقة بين «السلسلة الزمنية[المجموعة]» و«الوحدات[البند]».
+
+ملاحظة: القيم محسوبة بمحركات نايوش من الملف «${D.src}». لتحديث البيانات: حلّل الملف الجديد في نايوش ونزّل الحزمة مرة أخرى، ثم Refresh في Power BI.`;
+  const xbuf = new Uint8Array(await x.blob.arrayBuffer());
+  const zip = zipStore([{ name: base + '.xlsx', data: xbuf }, { name: 'NAIOSH-theme.json', data: JSON.stringify(SD_PBI_THEME, null, 2) }, { name: 'اقرأني - خطوات Power BI.txt', data: '﻿' + readme }]);
+  saveFile(base + '-PowerBI.zip', zip);
+  toast('نُزّلت حزمة Power BI: ملف Excel للنمذجة + ثيم نايوش + الخطوات');
+}
+
+/* ---------- buttons: next to every analysis report export, and inside «عرض التقرير» ---------- */
+function sdInject() {
+  if (!sdHasData()) return;
+  document.querySelectorAll('[data-act="rd-export"],[data-act="an-pdf"]').forEach(b => {
+    const host = b.parentNode; if (!host || host.querySelector('[data-act="sd-open"]')) return;
+    const small = /\bsm\b/.test(b.className), k = b.dataset.act === 'rd-export' ? (b.dataset.k || '') : '';
+    const mk = (act, label, icon) => { const v = document.createElement('button'); v.type = 'button'; v.className = 'btn' + (small ? ' sm' : ''); v.dataset.act = act; v.dataset.k = k; v.innerHTML = ic(icon, small ? 14 : 16) + label; return v; };
+    const last = host.lastElementChild; host.insertBefore(mk('sd-pbi', 'Power BI', 'chart'), last ? last.nextSibling : null); host.insertBefore(mk('sd-open', 'لوحة ذكية', 'chart'), host.querySelector('[data-act="sd-pbi"]'));
+  });
+  const bar = document.querySelector('#rv-ov .rv-bar');
+  if (bar && typeof RV !== 'undefined' && RV.open && ['rd-export', 'an-pdf', 'an-xlsx'].includes(RV.open.act) && bar.querySelector('[data-act="rv-export"]') && !bar.querySelector('[data-act="sd-open"]')) {
+    const close = bar.querySelector('[data-act="rv-close"]'), mk = (act, label) => { const v = document.createElement('button'); v.type = 'button'; v.className = 'btn sd-go'; v.dataset.act = act; v.dataset.k = RV.open.act === 'rd-export' ? RV.open.k : ''; v.innerHTML = ic('chart', 16) + label; return v; };
+    bar.insertBefore(mk('sd-open', 'لوحة ذكية'), close); bar.insertBefore(mk('sd-pbi', 'Power BI'), close);
+  }
+}
+let SD_Q = 0;
+new MutationObserver(() => { if (SD_Q) return; SD_Q = requestAnimationFrame(() => { SD_Q = 0; try { sdInject(); } catch (e) {} }); }).observe(document.documentElement, { childList: true, subtree: true });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('sd-ov')) { e.stopImmediatePropagation(); sdClose(); } }, true);
+const _sdH = analyticsHandle;
+analyticsHandle = function (act, k, el) {
+  if (act === 'sd-open') { sdOpen(k); return true; }
+  if (act === 'sd-close') { sdClose(); return true; }
+  if (act === 'sd-html') { sdSaveHtml(); return true; }
+  if (act === 'sd-theme') { if (SD_D) { SD_D.theme = SD_D.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem(SD_TK, SD_D.theme); } catch (e) {} sdPaint(); } return true; }
+  if (act === 'sd-pbi') { if (!document.getElementById('sd-ov')) { try { SD_D = sdData(k); } catch (e) { toast(e.message); return true; } } sdPowerBI().catch(e => toast('تعذّر إعداد الحزمة: ' + e.message)); return true; }
+  return _sdH(act, k, el);
+};
+</script>
 <script data-app="">
 /* ================= Server mode (active only when served by the NAIOSH backend) =================
    Sign-in, shared settings, per-user progress, real uploads, decision ledger and audit trail. */
@@ -11587,6 +11860,97 @@ analyticsHandle = function (act, k, el) {
     }
   }
   return true;
+};
+</script>
+<style>
+/* ================= الوضع الفاتح / الغامق — light / dark toggle for the whole system (Dec 2026) =================
+   Dark (NAIOSH black + yellow + red) stays the default. «فاتح» uses the report identity: light pages, white cards,
+   navy text, gold accents, red actions. Every colour goes through the :root variables; the few hard-coded dark
+   surfaces get light counterparts below. */
+:root[data-theme="light"]{
+  --bg:#F6F7FB; --surface:#FFFFFF; --raised:#FFFFFF; --sunk:#EEF0F5;
+  --line:#E6E8EF; --line2:#D8DCE6; --line3:#C5CAD6;
+  --fg:#1F2A44; --fg2:#2E3650; --soft:#465069; --muted:#566079; --faint:#6E7790; --ghost:#9AA1B2;
+  --red:#D90F2C; --action:#D90F2C; --redsoft:#B80D26; --redbg:#FDECEE; --redline:#F3C1C9;
+  --yellow:#946300; --yellowbg:#FFF6D6; --yellowline:#F0D27A;
+  --orange:#C25E00; --orangefg:#B35600; --orangebg:#FFF0E2; --orangeline:#F5C79B;
+  --green:#1E8A55; --greenfg:#18794A; --greenbg:#E6F6EE; --greenline:#A9DDC2;
+  --blue:#1F6FD1; --bluefg:#1B5FB3; --purple:#7A4FD1;
+  color-scheme:light;
+}
+:root[data-theme="light"] body{background:var(--bg)}
+/* surfaces that were hard-coded dark */
+:root[data-theme="light"] .side{background:#FFFFFF}
+:root[data-theme="light"] #top,:root[data-theme="light"] .topbar,:root[data-theme="light"] .tb{background:#FFFFFFf2}
+/* yellow as a FILL keeps the bright brand yellow with dark text */
+:root[data-theme="light"] [style*="background:var(--yellow)"],:root[data-theme="light"] .nav .cnt.y,:root[data-theme="light"] .nav .soon-tag,:root[data-theme="light"] .hm-pill.on,:root[data-theme="light"] .hm-mxg button[aria-pressed="true"],:root[data-theme="light"] .tour .bar i{background:#FFCD11!important;color:#1A1400!important}
+:root[data-theme="light"] .btn.y{background:#FFCD11;border-color:#FFCD11;color:#1A1400}
+:root[data-theme="light"] .btn.primary{color:#fff}
+:root[data-theme="light"] img.logo,:root[data-theme="light"] .brand img{box-shadow:0 1px 3px #1F2A4422}
+/* top bar, ticker, avatar */
+:root[data-theme="light"] .tb-row{background:#FFFFFFf0;border-bottom-color:#E8B90C66}
+:root[data-theme="light"] .tb-sub{background:#FFFFFFe8}
+:root[data-theme="light"] .tb-tick{background:linear-gradient(90deg,#FFF6D6,#FFF1C2 50%,#FFF6D6)}
+:root[data-theme="light"] .tb-tick button.tk-i,:root[data-theme="light"] .tk-run span{color:var(--fg2)}
+:root[data-theme="light"] .avatar{background:#FDECEE;border-color:#F3C1C9;color:#B80D26}
+:root[data-theme="light"] .tb-nav button{color:var(--fg)}
+:root[data-theme="light"] .tb-nav button[aria-current="page"]{color:#B80D26;background:#FDECEE}
+:root[data-theme="light"] .top .crumb h1{color:var(--fg)}
+/* selected tabs / chips / segments that used white text */
+:root[data-theme="light"] .tabs button[aria-selected="true"],:root[data-theme="light"] .rd-tabs button[aria-selected="true"],:root[data-theme="light"] .rd-seg button[aria-pressed="true"],:root[data-theme="light"] .hm-types .chip[aria-pressed="true"],:root[data-theme="light"] button.chip:hover{color:#B80D26}
+:root[data-theme="light"] .chip[aria-pressed="true"],:root[data-theme="light"] .chip.on{color:#B80D26}
+:root[data-theme="light"] .t-c{color:#B80D26;background:#FDECEE}
+:root[data-theme="light"] .t-h{color:#B35600}
+:root[data-theme="light"] .t-m{color:#8A5C00}
+:root[data-theme="light"] .t-s{color:#18794A}
+/* dark hero panels → soft red-tinted light panels */
+:root[data-theme="light"] .ex-heroc,:root[data-theme="light"] .hm-expert{background:radial-gradient(120% 140% at 100% 0%,#FFE3E8,#FFF7F8 70%);box-shadow:none}
+:root[data-theme="light"] .ex-heroc h1,:root[data-theme="light"] .ex-heroc .ex-st,:root[data-theme="light"] .hm-expert{color:var(--fg)}
+:root[data-theme="light"] .hi-t.sys{background:#FFF5F6;border-color:#F3C1C9}
+:root[data-theme="light"] .hm-q .bt{background:#E6E8EF}
+:root[data-theme="light"] .hm-mxg button{background:#FFFFFFdd;color:var(--fg)}
+/* any inline white text that is not sitting on a coloured fill */
+:root[data-theme="light"] [style*="color:#fff"]:not([style*="background:var(--red)"]):not([style*="background:var(--green)"]):not([style*="background:#"]):not(.btn):not(.primary){color:var(--fg)!important}
+:root[data-theme="light"] .stack > b{color:var(--fg)}
+:root[data-theme="light"] .ex-heroc .ex-st{background:#FFFFFFb0!important;color:var(--fg)!important}
+:root[data-theme="light"] .tb-tick .tk-run span{color:var(--soft)!important}
+:root[data-theme="light"] [style*="#10261a"]{background:#E6F6EE!important}
+:root[data-theme="light"] [style*="#0d1a2b"]{background:#EAF2FD!important;border-color:#BFD6F5!important}
+:root[data-theme="light"] .flow i{color:var(--faint)}
+:root[data-theme="light"] .btn.primary[aria-disabled="true"]{background:#E6E8EF;border-color:#E6E8EF;color:#8A92A6}
+/* dark gradient panels → light tinted panels */
+:root[data-theme="light"] .hm-join,:root[data-theme="light"] .rd-bal,:root[data-theme="light"] .rq-axis{background:radial-gradient(130% 180% at 100% 0%,#FFE3E8,#FFFFFF 65%)}
+:root[data-theme="light"] .rd-sys{background:linear-gradient(180deg,#FFF1F3,var(--surface) 140px)}
+:root[data-theme="light"] .hm-ask{background:radial-gradient(120% 140% at 50% 0%,#FFF6D6,#FFFFFF);color:#7A5200}
+:root[data-theme="light"] .hm-guest,:root[data-theme="light"] .val-big{background:radial-gradient(130% 170% at 100% 0%,#FFF1C2,#FFFFFF 65%)}
+:root[data-theme="light"] .mr-rec{background:radial-gradient(120% 140% at 50% 0%,#E6F6EE,#FFFFFF);color:#18794A}
+:root[data-theme="light"] .hm-join b,:root[data-theme="light"] .rd-bal b{color:var(--fg)}
+:root[data-theme="light"] .hm-join-link:hover{color:#B80D26}
+/* the off-canvas side drawer must not widen the page on phones */
+html,body{overflow-x:clip}
+.th-btn svg{transition:transform .25s}
+.th-btn:hover svg{transform:rotate(-20deg)}
+</style>
+<script data-app="">
+const TH_KEY = 'naiosh-theme';
+function thGet() { try { const v = localStorage.getItem(TH_KEY); return v === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; } }
+function thApply(t) { document.documentElement.setAttribute('data-theme', t); if (typeof applyTheme === 'function') applyTheme(); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', t === 'light' ? '#F6F7FB' : '#0B0B0D'); document.querySelectorAll('.th-btn').forEach(b => { b.innerHTML = ic(t === 'light' ? 'moon' : 'sun', 18); b.setAttribute('aria-label', t === 'light' ? 'الوضع الغامق' : 'الوضع الفاتح'); b.title = t === 'light' ? 'التبديل إلى الوضع الغامق' : 'التبديل إلى الوضع الفاتح'; }); }
+Object.assign(P, { sun: P.sun || 'M12 4V2 M12 22v-2 M4 12H2 M22 12h-2 M5.6 5.6 4.2 4.2 M19.8 19.8l-1.4-1.4 M5.6 18.4l-1.4 1.4 M19.8 4.2l-1.4 1.4 M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8z', moon: P.moon || 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z' });
+thApply(thGet());
+// the toggle sits in the top bar for everyone (visitors too)
+if (typeof renderTop === 'function') {
+  const _thTop = renderTop;
+  renderTop = function () {
+    _thTop.apply(this, arguments);
+    const end = document.querySelector('#top .tb-end'); if (!end || end.querySelector('.th-btn')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'icon-btn th-btn'; b.dataset.act = 'th-toggle';
+    end.insertBefore(b, end.firstChild); thApply(thGet());
+  };
+}
+const _thH = analyticsHandle;
+analyticsHandle = function (act, k, el) {
+  if (act === 'th-toggle') { const t = thGet() === 'light' ? 'dark' : 'light'; try { localStorage.setItem(TH_KEY, t); } catch (e) {} thApply(t); if (typeof render === 'function') try { render(); } catch (e) {} toast(t === 'light' ? 'الوضع الفاتح' : 'الوضع الغامق'); return true; }
+  return _thH(act, k, el);
 };
 </script>
 

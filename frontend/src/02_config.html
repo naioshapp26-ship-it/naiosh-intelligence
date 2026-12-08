@@ -132,6 +132,8 @@ function getPath(o, p) { return p.split('.').reduce((a, k) => (a == null ? a : a
 function setPath(o, p, v) { const ks = p.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; }
 function applyTheme() {
   const t = CFG.theme, r = document.documentElement.style;
+  // light mode owns its own palette: drop the inline brand overrides so the light variables apply
+  if (document.documentElement.getAttribute('data-theme') === 'light') { ['--red', '--action', '--yellow'].forEach(k => r.removeProperty(k)); return; }
   if (/^#[0-9a-f]{6}$/i.test(t.red)) r.setProperty('--red', t.red);
   if (/^#[0-9a-f]{6}$/i.test(t.action)) r.setProperty('--action', t.action);
   if (/^#[0-9a-f]{6}$/i.test(t.yellow)) r.setProperty('--yellow', t.yellow);
