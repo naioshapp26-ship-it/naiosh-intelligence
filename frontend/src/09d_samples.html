@@ -19,6 +19,38 @@
 .sp-drop{border:1.5px dashed var(--line2);border-radius:12px;padding:16px;text-align:center;font-size:13px;color:var(--soft);cursor:pointer}
 .sp-drop.has{border-color:var(--yellow);color:var(--fg)}
 .sp-img{max-width:min(900px,100%);border-radius:6px;background:#fff}
+.sp-ic{flex-direction:column;gap:2px;width:52px;height:60px}
+.sp-ic i{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.2px;white-space:nowrap}
+.sp-k-pdf{background:#d90f2c1a;color:#FF5A72;border-color:#d90f2c55}
+.sp-k-xlsx{background:#1e8a5520;color:#35D07F;border-color:#1e8a5566}
+.sp-k-zip{background:#c7770020;color:#FFB04D;border-color:#c7770066}
+.sp-k-img{background:#1f6fd120;color:#6FA8FF;border-color:#1f6fd166}
+:root[data-theme="light"] .sp-k-pdf{color:#B80D26}:root[data-theme="light"] .sp-k-xlsx{color:#18794A}:root[data-theme="light"] .sp-k-zip{color:#9A5B00}:root[data-theme="light"] .sp-k-img{color:#1B5FB3}:root[data-theme="light"] .sp-k-html{color:#7A5200}
+.sp-fl{display:flex;gap:6px;flex-wrap:wrap}
+.sp-fl .chip{min-height:36px;padding:0 12px;font-size:13px;cursor:pointer}
+.sp-fl .chip[aria-pressed="true"]{background:var(--yellow);border-color:var(--yellow);color:#111;font-weight:700}
+.sp-frame{width:min(1280px,100%);height:min(82vh,1100px);border-radius:12px;overflow:hidden;border:1px solid var(--line2);background:#0B0B0D}
+.sp-frame iframe{width:100%;height:100%;border:0;display:block}
+.sp-xl,.sp-zip{width:min(1180px,100%);display:flex;flex-direction:column;gap:10px}
+.sp-tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px}
+.sp-tabs button{flex:0 0 auto;min-height:36px;padding:0 12px;border-radius:9px 9px 0 0;border:1px solid #D8DCE6;border-bottom:0;background:#EEF0F5;color:#465069;font-size:12.5px;font-weight:700;white-space:nowrap}
+.sp-tabs button[aria-selected="true"]{background:#FFF1C2;color:#3B2F00;border-color:#E8B90C}
+.sp-xw{overflow:auto;max-height:70vh;background:#fff;border:1px solid #D8DCE6;border-radius:0 8px 8px 8px}
+.sp-xt{border-collapse:collapse;font-size:12.5px;color:#1F2A44;min-width:100%}
+.sp-xt td,.sp-xt th{border:1px solid #E6E8EF;padding:6px 10px;white-space:nowrap;text-align:right}
+.sp-xt th{background:#FFF1C2;color:#3B2F00;position:sticky;top:0;border-bottom:2px solid #E8B90C}
+.sp-xt tr.t td{background:#FFF8E1;font-weight:700;color:#1F2A44;border:0;white-space:normal;padding:0}
+.sp-note{position:sticky;right:0;max-width:min(860px,88vw);padding:7px 10px;line-height:1.7}
+.sp-xt tr:nth-child(even) td{background:#FAFAFC}
+.sp-zc{background:var(--raised);border:1px solid var(--line2);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.sp-zc h3{margin:0;font-size:15px;display:flex;gap:8px;align-items:center;color:var(--fg)}
+.sp-zl{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.sp-zf{display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.sp-zf b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sp-zf .faint{font-size:11.5px}
+.sp-zi{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:var(--yellowbg);color:var(--yellow);flex:0 0 auto}
+.sp-sw{display:flex;gap:8px;flex-wrap:wrap}.sp-sw span{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--f-mono);color:var(--soft);direction:ltr}.sp-sw i{width:22px;height:22px;border-radius:6px;border:1px solid var(--line2)}
+.sp-steps{white-space:pre-wrap;font:13px/1.9 inherit;font-family:inherit;margin:0;color:var(--fg2)}
+@media (max-width:640px){.sp-frame{height:75vh}}
 @media (max-width:640px){.sp-grid{grid-template-columns:1fr}.sp-dlg{padding:16px}}
 </style>
 <script data-app="">
@@ -27,7 +59,11 @@
    Built-in samples ship with the system (public/samples/*.pdf); the admin adds more (PDF or image), edits their title,
    axis and description, hides/shows them, reorders and deletes them. Each sample opens page by page on screen, or downloads.
    Live site: /api/public/samples (+ /api/samples for the admin). Demo: built-ins + additions kept in this browser. */
-Object.assign(P, { samples: P.samples || 'M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 16.5h6 M10 9.5h2' });
+Object.assign(P, { samples: P.samples || 'M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 16.5h6 M10 9.5h2',
+  table: P.table || 'M4 5h16v14H4z M4 10h16 M4 14.5h16 M10 5v14',
+  layers: P.layers || 'M12 3 3 8l9 5 9-5z M3 13l9 5 9-5 M3 17.5l9 5 9-5',
+  palette: P.palette || 'M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.9 1.8-1.8 0-1.3-1-1.6-1-2.6 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z M7.5 11.5h.01 M10 7.5h.01 M14.5 7.5h.01',
+  doc: P.doc || 'M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h4' });
 TITLES.samples = ['شاهد كيف تبدو تقارير نايوش', 'نماذج من التقارير'];
 (function () {
   const g = NAV[0]; if (!g.items.some(([id]) => id === 'samples')) g.items.splice(Math.max(0, g.items.findIndex(([id]) => id === 'myreqs')) + 1, 0, ['samples', 'نماذج من التقارير', 'SMP']);
@@ -43,6 +79,9 @@ const spAdmin = () => !rdGuest() && (window.NAIOSH_SERVER ? (typeof svCan === 'f
 /* ---------- demo store: built-ins + admin additions in this browser (IndexedDB for the files) ---------- */
 const SP_BUILTIN = [
   { id: 'b1', builtin: true, visible: true, title: 'تقرير التحليل الشامل', axis: 'تحليل البيانات', url: 'samples/analysis-report.pdf', mime: 'application/pdf', size: 3560378, description: 'تقرير كامل من 12 صفحة: لوحة قرار في الصفحة الأولى، جودة البيانات، المؤشرات بوحداتها، الأنماط، الأسباب، التوقعات، المخاطر والفرص، البدائل وخطة التنفيذ وقياس الأثر.' },
+  { id: 'b4', builtin: true, visible: true, title: 'التقرير بصيغة Excel', axis: 'تحليل البيانات', url: 'samples/analysis-report.xlsx', b64: 'samples/analysis-report.xlsx.b64.txt', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', size: 142689, description: 'نفس تقرير التحليل الشامل كملف Excel: كل قسم في ورقة مستقلة بجداول مرتبة وأرقام قابلة للحساب، مع شرح «ماذا يقيس» لكل عمود.' },
+  { id: 'b5', builtin: true, visible: true, title: 'اللوحة الذكية', axis: 'تحليل البيانات', url: 'samples/smart-dashboard.html', mime: 'text/html', size: 48082, description: 'لوحة تفاعلية بهوية نايوش: بطاقات المؤشرات، الاتجاه مع التوقع ونطاق الثقة، ترتيب الوحدات (اضغط على وحدة لعرض اتجاهها)، العوامل المرتبطة، المخاطر، والبدائل — غامقة مع زر للوضع الفاتح، وتعمل دون إنترنت.' },
+  { id: 'b6', builtin: true, visible: true, title: 'حزمة Power BI', axis: 'تحليل البيانات', url: 'samples/powerbi-package.zip', b64: 'samples/powerbi-package.zip.b64.txt', mime: 'application/zip', size: 139158, description: 'ملف مضغوط جاهز للاستيراد في Power BI: جداول Excel مهيأة للنمذجة (البيانات، السلسلة الزمنية، المؤشرات، الوحدات، التوقعات، المخاطر…) + ثيم نايوش + خطوات الاستيراد بالعربي.' },
   { id: 'b2', builtin: true, visible: true, title: 'تقرير الاستشارة', axis: 'مركز الاستشارات', url: 'samples/consultation-report.pdf', mime: 'application/pdf', size: 874620, description: 'تقرير استشارة لصاحب القرار: القرار المطلوب، الأسباب الأرجح، توقع الأداء حسب السيناريو، والحلول الموصى بها مع أثرها ومدتها.' },
   { id: 'b3', builtin: true, visible: true, title: 'التقرير التنفيذي', axis: 'للإدارة العليا', url: 'samples/executive-report.pdf', mime: 'application/pdf', size: 729766, description: 'ملخص تنفيذي مختصر للإدارة العليا: الوضع الحالي، أهم النتائج، والقرارات المقترحة.' }
 ];
@@ -68,7 +107,11 @@ const spLocal = {
     spMetaSave(m);
   },
   async del(id) { const m = spMeta(); if (m.items.some(x => x.id === id)) { m.items = m.items.filter(x => x.id !== id); spIdbDel(id); } else m.over[id] = { ...(m.over[id] || {}), deleted: true }; spMetaSave(m); },
-  async blob(s) { if (s.local) return spIdbGet(s.id); const r = await fetch(s.url); if (!r.ok) throw new Error('تعذّر تحميل النموذج'); return r.blob(); }
+  async blob(s) {
+    if (s.local) return spIdbGet(s.id);
+    // demo host serves only web file types, so Excel/zip built-ins ship as base64 text next to the page
+    if (s.b64) { const r = await fetch(s.b64); if (r.ok) { const t = (await r.text()).trim(), bin = atob(t), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: s.mime }); } }
+    const r = await fetch(s.url); if (!r.ok) throw new Error('تعذّر تحميل النموذج'); return r.blob(); }
 };
 const spSrv = {
   async list() { return spAdmin() ? api('GET', '/api/samples') : api('GET', '/api/public/samples'); },
@@ -80,12 +123,16 @@ const spSrv = {
 const spApi = () => (window.NAIOSH_SERVER ? spSrv : spLocal);
 
 /* ---------- page ---------- */
-const SP = { list: null, loading: false, err: '', dlg: null, file: null, busy: false };
+const SP = { f: '', list: null, loading: false, err: '', dlg: null, file: null, busy: false };
 async function spLoad() { SP.loading = true; try { SP.list = (await spApi().list()).samples || []; SP.err = ''; } catch (e) { SP.err = e.message; SP.list = SP.list || []; } SP.loading = false; if (effRoute() === 'samples') render(); }
 const spSize = (n) => !n ? '' : n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
-const spKind = (s) => /image\//.test(s.mime || '') || /\.(png|jpe?g|webp)$/i.test(s.name || s.url || '') ? 'صورة' : 'PDF';
+// format of a sample: pdf · xlsx (Excel) · html (smart dashboard) · zip (Power BI package) · img
+const SP_KINDS = { pdf: ['PDF', 'reports', '#D90F2C', '.pdf'], xlsx: ['Excel', 'table', '#1E8A55', '.xlsx'], html: ['لوحة ذكية', 'chart', '#E8B90C', '.html'], zip: ['Power BI', 'layers', '#C77700', '.zip'], img: ['صورة', 'image', '#1F6FD1', '.png'] };
+function spK(s) { const m = s.mime || '', n = (s.name || s.url || '').toLowerCase(); if (/image\//.test(m) || /\.(png|jpe?g|webp)$/.test(n)) return 'img'; if (/spreadsheet|excel/.test(m) || /\.xlsx$/.test(n)) return 'xlsx'; if (/html/.test(m) || /\.html?$/.test(n)) return 'html'; if (/zip/.test(m) || /\.zip$/.test(n)) return 'zip'; return 'pdf'; }
+const spKind = (s) => SP_KINDS[spK(s)][0];
+const spExt = (s) => { const k = spK(s); if (k === 'img') { const m = /\.(png|jpe?g|webp)$/i.exec(s.name || s.url || ''); return m ? '.' + m[1].toLowerCase() : '.png'; } return SP_KINDS[k][3]; };
 function spCard(s, i, n, adm) {
-  return `<article class="sp-card ${s.visible === false ? 'off' : ''}"><div class="sp-top"><span class="sp-ic" aria-hidden="true">${ic('samples', 24)}</span><div class="stack" style="gap:2px;min-width:0"><b>${esc(s.title)}</b>${s.axis ? `<span><span class="sp-ax">${esc(s.axis)}</span></span>` : ''}</div></div>
+  return `<article class="sp-card ${s.visible === false ? 'off' : ''}"><div class="sp-top"><span class="sp-ic sp-k-${spK(s)}" aria-hidden="true">${ic(SP_KINDS[spK(s)][1], 22)}<i>${SP_KINDS[spK(s)][0]}</i></span><div class="stack" style="gap:2px;min-width:0"><b>${esc(s.title)}</b>${s.axis ? `<span><span class="sp-ax">${esc(s.axis)}</span></span>` : ''}</div></div>
     ${s.description ? `<p class="sp-d">${esc(s.description)}</p>` : '<p class="sp-d"></p>'}
     <span class="sp-meta">${spKind(s)}${s.size ? ' · ' + spSize(s.size) : ''}${s.builtin ? ' · نموذج من النظام' : ''}${s.visible === false ? ' · <b style="color:var(--yellow)">مخفي عن المستخدمين</b>' : ''}</span>
     <div class="sp-acts"><button type="button" class="btn primary" data-act="sp-view" data-k="${s.id}">${ic('eye', 16)}معاينة</button><button type="button" class="btn" data-act="sp-dl" data-k="${s.id}">${ic('reports', 16)}تنزيل</button></div>
@@ -107,7 +154,7 @@ function spDialog() {
     <label class="stack" style="gap:6px"><span class="lbl">عنوان النموذج</span><input type="text" id="sp-title" maxlength="160" value="${esc(v.title)}" placeholder="مثال: تقرير تحليل الموارد البشرية"></label>
     <label class="stack" style="gap:6px"><span class="lbl">المحور (اختياري)</span><select id="sp-axis">${spAxisOptions(v.axis)}</select></label>
     <label class="stack" style="gap:6px"><span class="lbl">وصف مختصر يظهر للمستخدم (اختياري)</span><textarea id="sp-desc" maxlength="1000" placeholder="ماذا يحتوي هذا التقرير، ولمن هو">${esc(v.description || '')}</textarea></label>
-    ${d.type === 'new' ? `<label class="sp-drop ${SP.file ? 'has' : ''}" for="sp-file">${SP.file ? `${ic('check', 16)} ${esc(SP.file.name)} · ${spSize(SP.file.size)}` : `${ic('request', 18)}<br>اختر ملف النموذج — PDF أو صورة (PNG/JPG)`}</label><input type="file" id="sp-file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden>
+    ${d.type === 'new' ? `<label class="sp-drop ${SP.file ? 'has' : ''}" for="sp-file">${SP.file ? `${ic('check', 16)} ${esc(SP.file.name)} · ${spSize(SP.file.size)}` : `${ic('request', 18)}<br>اختر ملف النموذج — PDF أو Excel أو حزمة Power BI (zip) أو صورة`}</label><input type="file" id="sp-file" accept="application/pdf,image/png,image/jpeg,image/webp,.xlsx,.zip,application/zip,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
       <span class="faint" style="font-size:11.5px;line-height:1.7">تأكد أن النموذج لا يحتوي بيانات حقيقية لعميل — استخدم بيانات تجريبية أو أخفِ الأسماء والأرقام الحساسة.${window.NAIOSH_SERVER ? '' : ' (نسخة العرض: النموذج يُحفظ في هذا المتصفح فقط.)'}</span>` : ''}
     <p role="alert" style="color:#FF6B81;font-size:12.5px;margin:0;min-height:16px">${esc(SP.err || '')}</p>
     <div class="row" style="gap:8px"><button type="button" class="btn primary" data-act="sp-save" ${SP.busy ? 'aria-disabled="true"' : ''}>${ic('check', 16)}${SP.busy ? 'جارٍ الحفظ…' : d.type === 'new' ? 'إضافة النموذج' : 'حفظ'}</button><button type="button" class="btn" data-act="sp-close">إلغاء</button></div>
@@ -117,9 +164,11 @@ VIEWS.samples = function () {
   if (!SP.list && !SP.loading) spLoad();
   const adm = spAdmin(), L = SP.list || [];
   const head = `<section class="stack" style="gap:6px"><div class="row between" style="gap:10px;flex-wrap:wrap"><h2 class="pg-title">نماذج من التقارير</h2>${adm ? `<button type="button" class="btn primary" data-act="sp-new">${ic('plus', 16)}إضافة نموذج</button>` : ''}</div>
-    <p class="lead" style="margin:0">شاهد كيف تبدو تقارير نايوش قبل أن تطلب تحليلك: افتح أي نموذج صفحة صفحة، أو نزّله. النماذج مبنية على بيانات تجريبية.</p></section>`;
+    <p class="lead" style="margin:0">شاهد كيف تبدو تقارير نايوش قبل أن تطلب تحليلك — بكل صيغها: PDF، Excel، اللوحة الذكية، وحزمة Power BI. افتح أي نموذج للمعاينة أو نزّله. النماذج مبنية على بيانات تجريبية.</p></section>`;
   if (!SP.list) return head + `<section class="card"><p class="muted">جارٍ التحميل…</p></section>`;
-  const body = L.length ? `<div class="sp-grid">${L.map((s, i) => spCard(s, i, L.length, adm)).join('')}</div>` : `<section class="card"><p class="muted" style="margin:0">لا توجد نماذج معروضة حاليًا.</p></section>`;
+  const kinds = [...new Set(L.map(spK))], f = kinds.includes(SP.f) ? SP.f : '';
+  const chips = kinds.length > 1 ? `<div class="sp-fl" role="group" aria-label="صيغة التقرير"><button type="button" class="chip" data-act="sp-f" data-k="" aria-pressed="${!f}">الكل ${L.length}</button>${Object.keys(SP_KINDS).filter(k => kinds.includes(k)).map(k => `<button type="button" class="chip" data-act="sp-f" data-k="${k}" aria-pressed="${f === k}">${ic(SP_KINDS[k][1], 14)}${SP_KINDS[k][0]} ${L.filter(x => spK(x) === k).length}</button>`).join('')}</div>` : '';
+  const body = L.length ? chips + `<div class="sp-grid">${L.map((s, i) => !f || spK(s) === f ? spCard(s, i, L.length, adm) : '').join('')}</div>` : `<section class="card"><p class="muted" style="margin:0">لا توجد نماذج معروضة حاليًا.</p></section>`;
   const cta = rdGuest() ? '' : `<section class="card row between" style="gap:10px;flex-wrap:wrap"><span style="font-size:14px">جاهز لتقريرك الخاص؟</span><button type="button" class="btn y" data-go="axes">${ic('axes', 16)}اختر محور التحليل</button></section>`;
   return head + (SP.err ? `<div class="banner y" style="font-size:13px">${esc(SP.err)}</div>` : '') + body + cta + spDialog();
 };
@@ -127,8 +176,8 @@ VIEWS.samples = function () {
 /* ---------- preview (page by page) ---------- */
 async function spView(s, download) {
   if (download) {
-    if (!s.local) { const a = document.createElement('a'); a.href = s.url + (s.url.startsWith('/api/') ? '?dl=1' : ''); a.download = (s.title || 'نموذج') + (spKind(s) === 'PDF' ? '.pdf' : ''); document.body.appendChild(a); a.click(); a.remove(); return; }
-    const b = await spLocal.blob(s); if (b) saveFile((s.title || 'نموذج') + (spKind(s) === 'PDF' ? '.pdf' : '.png'), b); return;
+    // fetch then save, so the file always gets its title and the right extension (.pdf · .xlsx · .html · .zip)
+    const b = await spApi().blob(s); if (b) saveFile((s.title || 'نموذج').replace(/[\\/:*?"<>|]+/g, '-') + spExt(s), b); return;
   }
   RV.open = { act: 'sp', k: s.id, title: s.title }; RV.urls = [];
   const bar = (ready) => `<div class="rv-bar"><b>${ic('eye', 16)} نموذج — ${esc(s.title)}</b>${ready ? `<button type="button" class="btn primary" data-act="sp-dl" data-k="${s.id}">${ic('reports', 16)}تنزيل</button>` : ''}<button type="button" class="btn" data-act="rv-close">إغلاق ✕</button></div>`;
@@ -136,7 +185,11 @@ async function spView(s, download) {
   let blob; try { blob = await spApi().blob(s); } catch (e) { rvShow(bar(false) + `<div class="rv-body"><div class="rv-wait">${esc(e.message)}</div></div>`); return; }
   if (!RV.open || RV.open.k !== s.id) return;
   let body;
-  if (blob && /^image\//.test(blob.type || s.mime || '')) { const u = URL.createObjectURL(blob); RV.urls.push(u); body = `<img class="sp-img" src="${u}" alt="${esc(s.title)}">`; }
+  const K = spK(s);
+  if (blob && K === 'html') { const t = await blob.text(); body = `<div class="sp-frame"><iframe sandbox="allow-scripts allow-downloads" title="${esc(s.title)}" srcdoc="${esc(t)}"></iframe></div>`; }
+  else if (blob && K === 'xlsx') { try { body = spSheetsHtml(await spReadBook(await blob.arrayBuffer()), s.id); } catch (e) { body = `<div class="rv-wait">${esc(e.message)}</div>`; } }
+  else if (blob && K === 'zip') { try { body = await spZipHtml(await blob.arrayBuffer(), s); } catch (e) { body = `<div class="rv-wait">${esc(e.message)}</div>`; } }
+  else if (blob && /^image\//.test(blob.type || s.mime || '')) { const u = URL.createObjectURL(blob); RV.urls.push(u); body = `<img class="sp-img" src="${u}" alt="${esc(s.title)}">`; }
   else {
     const pages = blob ? await rvPdfPages(blob) : null;
     if (pages) { RV.urls = pages.slice(); body = pages.map((src, i) => `<img class="rv-page" src="${src}" alt="صفحة ${i + 1} من ${pages.length}"><span class="rv-pg">${i + 1} / ${pages.length}</span>`).join(''); }
@@ -145,8 +198,66 @@ async function spView(s, download) {
   rvShow(bar(true) + `<div class="rv-body">${body}</div>`);
 }
 
+/* ---------- Excel / Power BI previews ---------- */
+async function spReadBook(buf) {
+  const z = await anUnzip(buf), td = new TextDecoder();
+  const txt = async (n) => { const k = Object.keys(z).find(x => x.toLowerCase() === n.toLowerCase()); return k ? td.decode(await anInflate(z[k])) : null; };
+  const xml = (t) => new DOMParser().parseFromString(t, 'application/xml');
+  const wbT = await txt('xl/workbook.xml'); if (!wbT) throw new Error('لم يُعثر على أوراق داخل ملف Excel.');
+  const relsT = await txt('xl/_rels/workbook.xml.rels'), rels = relsT ? Array.from(xml(relsT).getElementsByTagName('Relationship')) : [];
+  const ssT = await txt('xl/sharedStrings.xml'), ss = ssT ? Array.from(xml(ssT).getElementsByTagName('si')).map(si => Array.from(si.getElementsByTagName('t')).map(t => t.textContent).join('')) : [];
+  const colIdx = (ref) => { let n = 0; for (const ch of ref.replace(/\d+/g, '')) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  const out = [];
+  for (const sh of Array.from(xml(wbT).getElementsByTagName('sheet'))) {
+    const rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+    const rel = rels.find(r => r.getAttribute('Id') === rid); const target = (rel ? rel.getAttribute('Target') : 'worksheets/sheet' + (out.length + 1) + '.xml').replace(/^\//, '').replace(/^xl\//, '');
+    const sT = await txt('xl/' + target); if (!sT) continue;
+    const rows = [];
+    for (const r of Array.from(xml(sT).getElementsByTagName('row'))) {
+      const arr = [];
+      for (const c of Array.from(r.getElementsByTagName('c'))) { const ref = c.getAttribute('r'), t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0]; arr[ref ? colIdx(ref) : arr.length] = t === 's' ? (v ? ss[+v.textContent] || '' : '') : t === 'inlineStr' ? Array.from(c.getElementsByTagName('t')).map(x => x.textContent).join('') : v ? v.textContent : ''; }
+      rows.push(Array.from(arr, x => x ?? ''));
+    }
+    out.push({ name: sh.getAttribute('name') || 'ورقة', rows });
+  }
+  if (!out.length) throw new Error('ملف Excel فارغ.');
+  return out;
+}
+const SP_BOOK = {};
+function spSheetHtml(sh) {
+  const R = sh.rows.filter(r => r.some(x => String(x).trim() !== '')), w = Math.max(1, ...R.map(r => r.length)), cut = R.slice(0, 300);
+  const fmt = (v) => { const n = typeof v === 'string' && /^-?\d+(\.\d+)?(e-?\d+)?$/i.test(v.trim()) ? +v : null; return n == null ? esc(v) : `<span class="mono">${Math.abs(n) >= 1000 ? Math.round(n).toLocaleString('en-US') : +n.toFixed(3)}</span>`; };
+  // the first row with ≥2 filled cells is the header
+  let h = R.findIndex(r => r.filter(x => String(x).trim()).length >= 2); if (h < 0) h = 0;
+  // title rows above the header and one-cell note rows below it span the table and wrap
+  const note = (r, i) => i < h || (i > h && r.filter(x => String(x).trim()).length === 1 && String(r[0] || '').length > 30);
+  return `<div class="sp-xw"><table class="sp-xt">${cut.map((r, i) => note(r, i) ? `<tr class="t"><td colspan="${w}"><div class="sp-note">${esc(r.find(x => String(x).trim()) || '')}</div></td></tr>` : `<tr class="${i === h ? 'h' : ''}">${Array.from({ length: w }, (_, j) => `<${i === h ? 'th' : 'td'}>${fmt(r[j] ?? '')}</${i === h ? 'th' : 'td'}>`).join('')}</tr>`).join('')}</table></div>${R.length > 300 ? `<p class="faint" style="font-size:12px">يُعرض أول 300 صف من ${R.length} — نزّل الملف لرؤية الكل.</p>` : ''}`;
+}
+function spSheetsHtml(book, id, i) {
+  SP_BOOK[id] = book; i = i || 0;
+  return `<div class="sp-xl" data-sp-book="${esc(String(id))}"><div class="sp-tabs" role="tablist">${book.map((sh, k) => `<button type="button" role="tab" aria-selected="${k === i}" data-act="sp-sheet" data-k="${esc(String(id))}|${k}">${esc(sh.name)}</button>`).join('')}</div><div class="sp-sheet">${spSheetHtml(book[i])}</div></div>`;
+}
+async function spZipHtml(buf, s) {
+  const z = await anUnzip(buf), names = Object.keys(z).filter(n => !/\/$/.test(n)), td = new TextDecoder();
+  const size = (n) => spSize(z[n].data.length) || '—';
+  const kindOf = (n) => /\.xlsx$/i.test(n) ? ['table', 'جداول البيانات للنمذجة'] : /theme.*\.json$/i.test(n) ? ['palette', 'ثيم الألوان'] : /\.txt$/i.test(n) ? ['doc', 'خطوات الاستيراد'] : ['samples', 'ملف'];
+  let theme = '', steps = '', book = '';
+  for (const n of names) {
+    try {
+      if (/theme.*\.json$/i.test(n)) { const t = JSON.parse(td.decode(await anInflate(z[n]))); const cols = [...new Set([...(t.dataColors || []), t.foreground, t.background, t.tableAccent].filter(c => /^#[0-9a-f]{6}$/i.test(c || '')))]; theme = `<div class="sp-sw">${cols.map(c => `<span title="${c}"><i style="background:${c}"></i>${c}</span>`).join('')}</div>`; }
+      else if (/\.txt$/i.test(n)) steps = `<pre class="sp-steps">${esc(td.decode(await anInflate(z[n])))}</pre>`;
+      else if (/\.xlsx$/i.test(n) && !book) { const d = await anInflate(z[n]); book = spSheetsHtml(await spReadBook(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength)), 'z' + s.id); }
+    } catch (e) {}
+  }
+  return `<div class="sp-zip"><section class="sp-zc"><h3>${ic('layers', 18)} محتويات الحزمة</h3><div class="sp-zl">${names.map(n => { const [i, l] = kindOf(n); return `<div class="sp-zf"><span class="sp-zi">${ic(i, 18)}</span><div class="stack" style="gap:1px;min-width:0"><b>${esc(n)}</b><span class="faint">${l} · ${size(n)}</span></div></div>`; }).join('')}</div>
+    <p class="faint" style="font-size:12.5px;margin:4px 0 0">في Power BI Desktop: «الحصول على البيانات ← Excel» ثم اختر الجداول، و«عرض ← السمات ← استعراض السمات» لتطبيق ثيم نايوش.</p></section>
+    ${theme ? `<section class="sp-zc"><h3>${ic('palette', 18)} ثيم نايوش</h3>${theme}</section>` : ''}
+    ${book ? `<section class="sp-zc"><h3>${ic('table', 18)} الجداول داخل الحزمة</h3>${book}</section>` : ''}
+    ${steps ? `<section class="sp-zc"><h3>${ic('doc', 18)} خطوات الاستيراد</h3>${steps}</section>` : ''}</div>`;
+}
+
 /* ---------- actions ---------- */
-document.addEventListener('change', (e) => { if (e.target && e.target.id === 'sp-file') { const f = e.target.files && e.target.files[0]; if (!f) return; if (!/^(application\/pdf|image\/(png|jpeg|webp))$/.test(f.type) && !/\.(pdf|png|jpe?g|webp)$/i.test(f.name)) { SP.err = 'النموذج يكون PDF أو صورة (PNG/JPG).'; SP.file = null; } else if (f.size > 25 * 1048576) { SP.err = 'الحد الأقصى 25 MB.'; SP.file = null; } else { SP.file = f; SP.err = ''; } const t = document.getElementById('sp-title'); if (t && !t.value.trim() && SP.file) t.value = SP.file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '); keepDlg(); render(); } });
+document.addEventListener('change', (e) => { if (e.target && e.target.id === 'sp-file') { const f = e.target.files && e.target.files[0]; if (!f) return; if (!/\.(pdf|png|jpe?g|webp|xlsx|zip)$/i.test(f.name)) { SP.err = 'النموذج يكون PDF أو Excel (.xlsx) أو حزمة Power BI (.zip) أو صورة (PNG/JPG).'; SP.file = null; } else if (f.size > 25 * 1048576) { SP.err = 'الحد الأقصى 25 MB.'; SP.file = null; } else { SP.file = f; SP.err = ''; } const t = document.getElementById('sp-title'); if (t && !t.value.trim() && SP.file) t.value = SP.file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '); keepDlg(); render(); } });
 let SP_DRAFT = null;
 function keepDlg() { const g = (id) => { const el = document.getElementById(id); return el ? el.value : undefined; }; SP_DRAFT = { title: g('sp-title'), axis: g('sp-axis'), description: g('sp-desc') }; }
 document.addEventListener('click', (e) => { if (e.target && e.target.matches && e.target.matches('[data-sp-ov]')) { SP.dlg = null; SP.err = ''; render(); } });
@@ -159,6 +270,8 @@ const _spH = analyticsHandle;
 analyticsHandle = function (act, k, el) {
   if (!act || !act.startsWith('sp-')) return _spH(act, k, el);
   switch (act) {
+    case 'sp-f': SP.f = k || ''; render(); return true;
+    case 'sp-sheet': { const [id, i] = String(k).split('|'), book = SP_BOOK[id], box = el && el.closest('.sp-xl'); if (book && box) box.outerHTML = spSheetsHtml(book, id, +i); return true; }
     case 'sp-view': { const s = spFind(k); if (s) spView(s, false); return true; }
     case 'sp-dl': { const s = spFind(k); if (s) spView(s, true).catch(e => toast(e.message)); return true; }
     case 'sp-new': SP_DRAFT = null; SP.dlg = { type: 'new' }; SP.file = null; SP.err = ''; render(); return true;

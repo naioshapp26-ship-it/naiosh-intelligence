@@ -9,11 +9,13 @@ const { requireUser, requirePerm } = require('../auth');
 const { send, readJson, clientIp, bad, HttpError, str } = require('../http');
 const { can } = require('../roles');
 
-const OK_EXT = /\.(pdf|png|jpe?g|webp)$/i;
+const OK_EXT = /\.(pdf|png|jpe?g|webp|xlsx|zip)$/i;
+const BUILTIN_MIME = { pdf: 'application/pdf', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', zip: 'application/zip', html: 'text/html' };
+const extOf = (n) => (String(n).toLowerCase().match(/\.([a-z0-9]{1,5})$/) || [])[1] || '';
 const row = (s) => ({
   id: s.id, title: s.title, axis: s.axis || '', description: s.description || '', visible: !!s.visible, sort: s.sort, builtin: !!s.builtin,
   url: s.builtin ? '/samples/' + s.builtin : `/api/public/samples/${s.id}/file`,
-  name: s.builtin || s.original_name || '', mime: s.builtin ? 'application/pdf' : (s.mime || ''), size: s.size || null, createdAt: s.created_at
+  name: s.builtin || s.original_name || '', mime: s.builtin ? (BUILTIN_MIME[extOf(s.builtin)] || 'application/octet-stream') : (s.mime || ''), size: s.size || null, createdAt: s.created_at
 });
 const SEL = `SELECT s.*, u.original_name, u.mime, u.size, u.stored_name FROM report_samples s LEFT JOIN uploads u ON u.id = s.upload_id`;
 function builtinSize(s) { try { return fs.statSync(path.join(config.publicDir, 'samples', s.builtin)).size; } catch (_) { return null; } }
@@ -38,7 +40,7 @@ module.exports = (r) => {
     const title = str(b.title, 160); if (!title) throw bad('validation', 'أدخل عنوان النموذج.');
     const u = db.get("SELECT * FROM uploads WHERE id = ? AND owner_id = ? AND request_id IS NULL AND kind = 'file'", str(b.uploadId, 64), me.id);
     if (!u) throw bad('validation', 'ارفع ملف النموذج أولًا.');
-    if (!OK_EXT.test(u.original_name)) throw bad('file_type', 'النموذج يكون PDF أو صورة (PNG/JPG).');
+    if (!OK_EXT.test(u.original_name)) throw bad('file_type', 'النموذج يكون PDF أو Excel أو حزمة Power BI (zip) أو صورة (PNG/JPG).');
     const sort = (db.get('SELECT MAX(sort) m FROM report_samples').m || 0) + 1;
     const info = db.tx(() => { db.run("UPDATE uploads SET kind = 'sample' WHERE id = ?", u.id); return db.run('INSERT INTO report_samples (title, axis, description, upload_id, sort, created_by) VALUES (?, ?, ?, ?, ?, ?)', title, str(b.axis, 120) || null, str(b.description, 1000) || null, u.id, sort, me.id); });
     audit.write({ user: me, action: 'sample.create', detail: `أضاف نموذج التقرير «${title}»`, ip: clientIp(req) });

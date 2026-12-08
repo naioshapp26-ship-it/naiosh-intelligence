@@ -76,13 +76,18 @@ function indexHtml() {
   INDEX = fs.existsSync(f) ? fs.readFileSync(f) : Buffer.from('<!doctype html><meta charset="utf-8"><p>Frontend not built. Run: npm run build:frontend</p>');
   return INDEX;
 }
-const STATIC_TYPES = { '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.pdf': 'application/pdf' };
+const STATIC_TYPES = { '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.pdf': 'application/pdf', '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.zip': 'application/zip' };
+// sample dashboards (public/samples/*.html) are served sandboxed: their script runs, but with no access to the app's origin
+const SAMPLE_HTML = /^\/samples\/[\w.-]+\.html$/;
 function serveStatic(req, res, pathname) {
   if (pathname !== '/' && !pathname.includes('..')) {
     const f = path.join(config.publicDir, pathname);
     const ext = path.extname(f);
-    if (STATIC_TYPES[ext] && f.startsWith(config.publicDir) && fs.existsSync(f) && fs.statSync(f).isFile()) {
-      res.writeHead(200, { 'Content-Type': STATIC_TYPES[ext], 'Cache-Control': 'public, max-age=86400' });
+    const html = SAMPLE_HTML.test(pathname);
+    if ((STATIC_TYPES[ext] || html) && f.startsWith(config.publicDir) && fs.existsSync(f) && fs.statSync(f).isFile()) {
+      res.writeHead(200, html
+        ? { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "sandbox allow-scripts allow-downloads allow-popups; default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:", 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=86400' }
+        : { 'Content-Type': STATIC_TYPES[ext], 'Cache-Control': 'public, max-age=86400' });
       return fs.createReadStream(f).pipe(res);
     }
   }

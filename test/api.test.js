@@ -322,6 +322,13 @@ test('نماذج من التقارير: built-in samples are public; admin adds,
   let r = await anon('GET', '/api/public/samples'); assert.equal(r.status, 200);
   assert.ok(r.body.samples.length >= 3); assert.ok(r.body.samples.every(x => x.url));
   const b0 = r.body.samples.find(x => x.builtin); assert.ok(/^\/samples\/.+\.pdf$/.test(b0.url));
+  // the other report formats ship as samples too: Excel, smart dashboard (sandboxed HTML) and the Power BI package
+  for (const [ext, mime] of [['xlsx', /spreadsheetml/], ['html', /text\/html/], ['zip', /zip/]]) {
+    const b = r.body.samples.find(x => x.builtin && x.url.endsWith('.' + ext)); assert.ok(b, ext); assert.match(b.mime, mime); assert.ok(b.size > 1000);
+    const f = await fetch(base + b.url); assert.equal(f.status, 200); assert.match(f.headers.get('content-type'), mime);
+    if (ext === 'html') assert.match(f.headers.get('content-security-policy') || '', /sandbox allow-scripts/);
+  }
+  assert.ok(r.body.samples.findIndex(x => x.url.endsWith('.xlsx')) < r.body.samples.findIndex(x => x.url.endsWith('consultation-report.pdf')));
   const up = await admin('POST', '/api/uploads', Buffer.from('%PDF-1.4 sample'), { 'X-File-Name': encodeURIComponent('نموذج.pdf'), 'X-Upload-Kind': 'file', 'Content-Type': 'application/octet-stream' });
   assert.equal((await analyst('POST', '/api/samples', { title: 'x', uploadId: up.body.id })).status, 403);
   assert.equal((await admin('POST', '/api/samples', { title: '', uploadId: up.body.id })).status, 400);
