@@ -3,6 +3,7 @@
 const db = require('./db');
 
 const DEFAULTS = { currency: 'JOD', welcomePoints: 300, requestCost: 50 };
+// «مجاني»: until points are priced, analysis is free — no charge, no welcome points, no top-ups (on unless Settings turns it off)
 const DEFAULT_PACKS = [
   { id: 'p100', name: 'باقة البداية', pts: 100, price: 9 },
   { id: 'p300', name: 'باقة الأعمال', pts: 300, price: 24 },
@@ -18,10 +19,12 @@ function settings() {
   const packs = (Array.isArray(cfg.packs) && cfg.packs.length ? cfg.packs : DEFAULT_PACKS)
     .map((p, i) => ({ id: String(p.id || 'p' + i).slice(0, 20), name: String(p.name || 'باقة').slice(0, 80), pts: int(p.pts, 0, 1e6), price: Number(p.price) || 0 }))
     .filter(p => p.pts > 0);
+  const free = c.free !== false;
   return {
+    free,
     currency: String(c.currency || DEFAULTS.currency).slice(0, 10),
-    welcomePoints: int(c.welcomePoints, DEFAULTS.welcomePoints, 1e5),
-    requestCost: int(c.requestCost, DEFAULTS.requestCost, 1e5),
+    welcomePoints: free ? 0 : int(c.welcomePoints, DEFAULTS.welcomePoints, 1e5),
+    requestCost: free ? 0 : int(c.requestCost, DEFAULTS.requestCost, 1e5),
     packs
   };
 }

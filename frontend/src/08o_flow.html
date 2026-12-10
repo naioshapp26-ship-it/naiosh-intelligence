@@ -151,7 +151,7 @@ NAV.forEach(g => { g.items = g.items.filter(([id]) => id !== 'request' && id !==
   const cur = (typeof RQ_CURRENCY !== 'undefined' ? RQ_CURRENCY : [['JOD', 'دينار أردني']]).map(([c, l]) => [c, c + ' — ' + l]);
   SECTIONS.splice(i < 0 ? SECTIONS.length : i, 0,
     { id: 'commerce', title: 'الاشتراك والنقاط', icon: 'wallet', kind: 'obj', desc: 'العملة، نقاط الترحيب للحساب الجديد، وتكلفة طلب التحليل بالنقاط. تنطبق على الخادم فور النشر.', fields: [
-      F('currency', 'العملة', 'select', cur), F('welcomePoints', 'نقاط الترحيب عند التحقق من الحساب', 'number'), F('requestCost', 'تكلفة طلب التحليل (نقطة)', 'number'),
+      F('free', 'النظام مجاني الآن — إخفاء النقاط والرصيد والشحن والعروض عن الجميع (إلى أن تُعتمد قيمة النقطة)', 'bool'), F('currency', 'العملة', 'select', cur), F('welcomePoints', 'نقاط الترحيب عند التحقق من الحساب', 'number'), F('requestCost', 'تكلفة طلب التحليل (نقطة)', 'number'),
       F('allowExcel', 'السماح بتنزيل التقرير بصيغة Excel أيضًا', 'bool'), F('promise', 'الوعد الذي يظهر للعميل بعد الإرسال', 'text', null, true)] },
     { id: 'packs', title: 'باقات الشحن', icon: 'gift', kind: 'list', item: 'باقة', sum: 'name', desc: 'الباقات في نايوش هوب ونافذة الشحن. السعر بالعملة المختارة في «الاشتراك والنقاط».', fields: [
       F('id', 'الرمز (بالإنجليزية)'), F('name', 'الاسم'), F('pts', 'النقاط', 'number'), F('price', 'السعر', 'number'), F('d', 'الوصف', 'text', null, true), F('best', 'الأكثر طلبًا', 'bool')],

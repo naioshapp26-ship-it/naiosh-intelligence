@@ -107,7 +107,7 @@ module.exports = (r) => {
   r.add('GET', '/api/wallet', async (req, res) => {
     const me = A.requireUser(req), c = commerce.settings();
     const tx = db.all('SELECT delta, balance_after, reason, ref, created_at FROM wallet_tx WHERE user_id = ? ORDER BY id DESC LIMIT 100', me.id);
-    send(res, 200, { balance: commerce.balance(me.id), exempt: can(me, 'requests.viewAll'), requestCost: c.requestCost, currency: c.currency, paymentMode: config.paymentMode,
+    send(res, 200, { free: c.free, balance: commerce.balance(me.id), exempt: can(me, 'requests.viewAll'), requestCost: c.requestCost, currency: c.currency, paymentMode: config.paymentMode,
       tx: tx.map(t => ({ t: t.reason, pts: t.delta, ref: t.ref, at: t.created_at })) });
   });
 
@@ -115,6 +115,7 @@ module.exports = (r) => {
     const me = A.requireUser(req);
     if (config.paymentMode !== 'demo') throw new HttpError(501, 'payment_not_configured', 'الدفع الإلكتروني غير مفعّل بعد.');
     const b = await readJson(req, 4 * 1024), c = commerce.settings();
+    if (c.free) throw new HttpError(403, 'free_mode', 'النظام مجاني حاليًا — لا حاجة لشحن النقاط.');
     const pk = c.packs.find(p => p.id === str(b.pack, 20));
     if (!pk) throw bad('invalid_pack', 'الباقة غير موجودة.');
     const bal = db.tx(() => {

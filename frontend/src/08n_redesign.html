@@ -248,7 +248,7 @@ const RD_CURS = { JOD: 'د.أ', SAR: 'ر.س', AED: 'د.إ', KWD: 'د.ك', QAR: '
 const rdCur = () => { const c = String((CFG.commerce || {}).currency || 'JOD'); return RD_CURS[c] || c; };
 const rdPacks = () => (CFG.packs || []).filter(p => p && +p.pts > 0).map((p, i) => ({ ...p, id: p.id || 'p' + i, pts: +p.pts, price: +p.price || 0 }));
 const rdOffers = () => (CFG.offers || []).filter(o => o && o.code).map(o => ({ ...o, code: String(o.code).toUpperCase(), pct: +o.pct || 0 }));
-const rdCost = () => Math.max(0, Math.round(+((CFG.commerce || {}).requestCost) || 0));
+const rdCost = () => (typeof rdFree === 'function' && rdFree()) ? 0 : Math.max(0, Math.round(+((CFG.commerce || {}).requestCost) || 0));
 const RD_PROMO = [['offer', 'خصومات على الخدمات', 'hub|offers'], ['play', 'ابدأ الآن', 'home|start'], ['flag', 'عروض محدودة', 'hub|offers'], ['gift', '300 نقطة هدية لكل حساب جديد', 'hub|wallet'], ['bulb', 'أرسل مقترحك وساعدنا نتحسن', 'contact|suggestion']];
 const RD_SERVICES = [
   ['results', 'chart', 'تحليل ملف بيانات', 'ارفع ملفك واحصل على 10 أنواع تحليل ولوحة تحكم', 50],

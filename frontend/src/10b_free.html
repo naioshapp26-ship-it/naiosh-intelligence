@@ -1,0 +1,81 @@
+<script>
+/* ================= v62 «مجاني»: points, balance, top-ups and offers stay hidden until the point is priced =================
+   Settings ← «الاشتراك والنقاط» ← «النظام مجاني الآن» (on by default). The server applies the same switch:
+   no charge per request, no welcome points, top-ups refused. Turning it off brings everything back as it was. */
+const rdFree = () => !CFG.commerce || CFG.commerce.free !== false;
+
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `
+.free-mode .tb-pts,.free-mode .tb-top,.free-mode [data-act="rd-topup"],
+.free-mode [data-act="rd-hub"][data-k="wallet"],.free-mode [data-act="rd-hub"][data-k="packs"],.free-mode [data-act="rd-hub"][data-k="offers"],
+.free-mode .fr-gone{display:none!important}
+.rq-cost.fr-cost{border-color:#1e8a5566}
+.fr-tag{display:inline-flex;align-items:center;gap:4px}`;
+  document.head.appendChild(st);
+})();
+
+// the promo ticker keeps only items that are not about points or offers
+const _frTicker = rdTicker;
+rdTicker = function () {
+  if (!rdFree()) return _frTicker();
+  const keep = RD_PROMO.slice(); RD_PROMO.splice(0, RD_PROMO.length, ...keep.filter(([, , k]) => !/^hub\|(wallet|offers|packs)$/.test(k)));
+  try { return RD_PROMO.length ? _frTicker() : ''; } finally { RD_PROMO.splice(0, RD_PROMO.length, ...keep); }
+};
+
+// the request form says the analysis is free instead of showing cost and balance
+const _frCostLine = rdCostLine;
+rdCostLine = function () {
+  if (!rdFree()) return _frCostLine();
+  if (rdGuest()) return '';
+  return `<div class="rq-cost fr-cost">${ic('check', 18, 'style="color:var(--green)"')}<span>التحليل <b style="color:var(--green)">مجاني</b> حاليًا — أرسل طلبك وسيصلك التقرير الموثّق.</span><button type="button" class="btn link sm" data-act="rd-privacy">سياسة الخصوصية</button></div>`;
+};
+
+// no top-up window and no wallet/packs/offers tabs while it is free
+const _frHandle = handle;
+handle = function (act, k, el) {
+  if (rdFree()) {
+    if (act === 'rd-topup') { toast('التحليل مجاني حاليًا — لا حاجة لشحن الرصيد.'); return; }
+    if (act === 'rd-hub' && /^(wallet|packs|offers)$/.test(k || '')) { S.hubTab = 'services'; if (S.route !== 'hub') go('hub'); else render(); return; }
+    if (act === 'rd-promo' && /^hub\|(wallet|offers|packs)$/.test(k || '')) { S.hubTab = 'services'; go('hub'); return; }
+  }
+  return _frHandle(act, k, el);
+};
+
+// welcome-points toasts lose their points part
+const _frToast = toast;
+toast = function (msg) {
+  if (rdFree() && typeof msg === 'string') msg = msg.replace(/\s*—\s*أُضيفت\s+[\d,٬]+\s+نقطة ترحيب/, '').replace(/^أُضيفت\s+[\d,٬]+\s+نقطة.*$/, 'تم');
+  return _frToast(msg);
+};
+
+// texts that quote points become «مجاني»; runs after every render
+const FR_TEXT = [
+  [/أنشئ حسابك واحصل على\s*[\d,٬]+\s*نقطة/g, 'أنشئ حسابك مجانًا'],
+  [/^\s*[\d,٬]+\s*نقطة ترحيب\s*$/g, 'تحليل مجاني'],
+  [/^تُضاف بعد التحقق من البريد والجوال\.?$/g, 'كل التحليلات مجانية حاليًا.'],
+  [/^\s*[\d,٬]+\s*نقطة\s*$/g, 'مجاني'],
+  [/[\d,٬]+\s*نقطة هدية لكل حساب جديد/g, 'التحليل مجاني لكل حساب جديد']
+];
+function frApply() {
+  const free = rdFree();
+  document.body.classList.toggle('free-mode', free);
+  if (!free) return;
+  const root = document.getElementById('app'); if (!root) return;
+  // «طلباتي وتقاريري»: the balance / cost line
+  root.querySelectorAll('.lead').forEach(p => { if (/رصيدك\s*[\d,٬]*\s*نقطة\s*·\s*تكلفة الطلب/.test(p.textContent) && !p.dataset.fr) { p.dataset.fr = '1'; p.textContent = 'التحليل مجاني حاليًا — اطلب ما تحتاجه من التحليلات.'; } });
+  // نايوش هوب: subtitle and the points-price note
+  root.querySelectorAll('.lead').forEach(p => { if (/^خدمات المنظومة، رصيدك، الباقات والعروض/.test(p.textContent) && !p.dataset.fr) { p.dataset.fr = '1'; p.textContent = 'خدمات المنظومة في مكان واحد — كلها مجانية حاليًا.'; } });
+  root.querySelectorAll('p.faint').forEach(p => { if (/أسعار النقاط استرشادية/.test(p.textContent)) p.classList.add('fr-gone'); });
+  // service tags «50 نقطة» → «مجاني»
+  root.querySelectorAll('.tag').forEach(t => { if (/^\s*[\d,٬]+\s*نقطة\s*$/.test(t.textContent)) { t.textContent = 'مجاني'; t.classList.remove('t-m'); t.classList.add('t-s'); } });
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    const v = n.nodeValue; if (!v || !/نقط/.test(v)) continue;
+    let o = v; for (const [re, to] of FR_TEXT) { re.lastIndex = 0; o = o.replace(re, to); }
+    if (o !== v) n.nodeValue = o;
+  }
+}
+new MutationObserver(() => { clearTimeout(frApply.t); frApply.t = setTimeout(frApply, 0); }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+setTimeout(frApply, 0);
+</script>

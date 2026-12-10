@@ -259,6 +259,8 @@ test('contact messages: visitors send, validation, honeypot, staff manage, other
 
 test('sign-up: real name, unique email and phone, both codes verified, welcome points, costs and sealed report', async () => {
   const v = client();
+  // points are priced in this test (the system ships «مجاني» by default)
+  assert.equal((await admin('PUT', '/api/config', { cfg: { commerce: { free: false } } })).status, 200);
   let r = await v('POST', '/api/public/register', { name: 'سعد', email: 'bad', phone: '12', password: 'short', accept: false });
   assert.equal(r.status, 400); assert.ok(r.body.errors.name && r.body.errors.email && r.body.errors.phone && r.body.errors.password && r.body.errors.accept);
   r = await v('POST', '/api/public/register', { name: 'سعد الخطيب', email: 'saad@example.com', phone: '+962 79 555 1234', password: 'SaadPass2026', accept: true });
@@ -302,6 +304,7 @@ test('sign-up: real name, unique email and phone, both codes verified, welcome p
   // not enough points
   for (let i = 0; i < 8; i++) await v('POST', '/api/requests', { payload, summary: { suff: 50 }, uploads: [] });
   r = await v('POST', '/api/requests', { payload, summary: { suff: 50 }, uploads: [] }); assert.equal(r.status, 402);
+  await admin('PUT', '/api/config', { cfg: { commerce: { free: true } } });
 });
 
 test('تغذية البيانات: admin trains answers, users ask, unmatched questions are kept', async () => {
@@ -596,4 +599,15 @@ test('password change and login throttling', async () => {
   let last;
   for (let i = 0; i < 9; i++) last = await t('POST', '/api/auth/login', { email: 'a@test.local', password: 'bad-guess-' + i });
   assert.equal(last.status, 429);
+});
+
+test('«مجاني»: by default analysis costs nothing — no welcome points, no charge, no top-ups', async () => {
+  assert.equal((await admin('PUT', '/api/config', { cfg: { commerce: { free: true, requestCost: 50, welcomePoints: 300 } } })).status, 200);
+  const v = client();
+  let r = await v('POST', '/api/public/register', { name: 'ليلى الحسن', email: 'laila@example.com', phone: '+962 79 777 4321', password: 'LailaPass2026', accept: true });
+  assert.equal(r.status, 201);
+  r = await v('POST', '/api/public/register/verify', { id: r.body.id, emailCode: r.body.demo.email, smsCode: r.body.demo.sms });
+  assert.equal(r.status, 201); assert.equal(r.body.welcomePoints, 0);
+  r = await v('GET', '/api/wallet'); assert.equal(r.status, 200); assert.equal(r.body.free, true); assert.equal(r.body.requestCost, 0); assert.equal(r.body.balance, 0);
+  r = await v('POST', '/api/wallet/topup', { pack: 'p100' }); assert.equal(r.status, 403); assert.equal(r.body.error, 'free_mode');
 });

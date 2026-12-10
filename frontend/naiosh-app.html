@@ -265,7 +265,7 @@ const CFG_DEFAULT = {
   modules: {},
   // analysis topics clients can see and request on «محاور التحليل»; every other topic is a system tool for the NAIOSH team
   clientAxes: ['bench', 'compete', 'eco', 'valuation', 'supply', 'sustain', 'safety', 'facility', 'pmo', 'tqg', 'legal', 'ebiz', 'career', 'edu', 'cv', 'skills', 'employ', 'initiative', 'self', 'psf', 'marriage'],
-  commerce: { currency: 'JOD', welcomePoints: 300, requestCost: 50, allowExcel: true, promise: 'يكتمل التحليل الآلي خلال دقائق من استلام ملف البيانات' },
+  commerce: { free: true, currency: 'JOD', welcomePoints: 300, requestCost: 50, allowExcel: true, promise: 'يكتمل التحليل الآلي خلال دقائق من استلام ملف البيانات' },
   packs: [
     { id: 'p100', name: 'باقة البداية', pts: 100, price: 9, d: 'تكفي لطلبَي تحليل', best: false },
     { id: 'p300', name: 'باقة الأعمال', pts: 300, price: 24, d: '6 طلبات تحليل بتقارير موثّقة', best: true },
@@ -7202,7 +7202,7 @@ const RD_CURS = { JOD: 'د.أ', SAR: 'ر.س', AED: 'د.إ', KWD: 'د.ك', QAR: '
 const rdCur = () => { const c = String((CFG.commerce || {}).currency || 'JOD'); return RD_CURS[c] || c; };
 const rdPacks = () => (CFG.packs || []).filter(p => p && +p.pts > 0).map((p, i) => ({ ...p, id: p.id || 'p' + i, pts: +p.pts, price: +p.price || 0 }));
 const rdOffers = () => (CFG.offers || []).filter(o => o && o.code).map(o => ({ ...o, code: String(o.code).toUpperCase(), pct: +o.pct || 0 }));
-const rdCost = () => Math.max(0, Math.round(+((CFG.commerce || {}).requestCost) || 0));
+const rdCost = () => (typeof rdFree === 'function' && rdFree()) ? 0 : Math.max(0, Math.round(+((CFG.commerce || {}).requestCost) || 0));
 const RD_PROMO = [['offer', 'خصومات على الخدمات', 'hub|offers'], ['play', 'ابدأ الآن', 'home|start'], ['flag', 'عروض محدودة', 'hub|offers'], ['gift', '300 نقطة هدية لكل حساب جديد', 'hub|wallet'], ['bulb', 'أرسل مقترحك وساعدنا نتحسن', 'contact|suggestion']];
 const RD_SERVICES = [
   ['results', 'chart', 'تحليل ملف بيانات', 'ارفع ملفك واحصل على 10 أنواع تحليل ولوحة تحكم', 50],
@@ -7826,7 +7826,7 @@ NAV.forEach(g => { g.items = g.items.filter(([id]) => id !== 'request' && id !==
   const cur = (typeof RQ_CURRENCY !== 'undefined' ? RQ_CURRENCY : [['JOD', 'دينار أردني']]).map(([c, l]) => [c, c + ' — ' + l]);
   SECTIONS.splice(i < 0 ? SECTIONS.length : i, 0,
     { id: 'commerce', title: 'الاشتراك والنقاط', icon: 'wallet', kind: 'obj', desc: 'العملة، نقاط الترحيب للحساب الجديد، وتكلفة طلب التحليل بالنقاط. تنطبق على الخادم فور النشر.', fields: [
-      F('currency', 'العملة', 'select', cur), F('welcomePoints', 'نقاط الترحيب عند التحقق من الحساب', 'number'), F('requestCost', 'تكلفة طلب التحليل (نقطة)', 'number'),
+      F('free', 'النظام مجاني الآن — إخفاء النقاط والرصيد والشحن والعروض عن الجميع (إلى أن تُعتمد قيمة النقطة)', 'bool'), F('currency', 'العملة', 'select', cur), F('welcomePoints', 'نقاط الترحيب عند التحقق من الحساب', 'number'), F('requestCost', 'تكلفة طلب التحليل (نقطة)', 'number'),
       F('allowExcel', 'السماح بتنزيل التقرير بصيغة Excel أيضًا', 'bool'), F('promise', 'الوعد الذي يظهر للعميل بعد الإرسال', 'text', null, true)] },
     { id: 'packs', title: 'باقات الشحن', icon: 'gift', kind: 'list', item: 'باقة', sum: 'name', desc: 'الباقات في نايوش هوب ونافذة الشحن. السعر بالعملة المختارة في «الاشتراك والنقاط».', fields: [
       F('id', 'الرمز (بالإنجليزية)'), F('name', 'الاسم'), F('pts', 'النقاط', 'number'), F('price', 'السعر', 'number'), F('d', 'الوصف', 'text', null, true), F('best', 'الأكثر طلبًا', 'bool')],
@@ -12344,4 +12344,125 @@ function handle(act, k, el) {
 if (window.NAIOSH_SERVER && typeof serverBoot === 'function') serverBoot();
 else { load(); render(); detectEditor(); }
 try { if (sessionStorage.getItem('naiosh-published') === '1') { sessionStorage.removeItem('naiosh-published'); toast('نُشرت الإعدادات — يراها الآن كل من يفتح الرابط'); } } catch (e) {}
+</script>
+<script>
+/* ================= v62 «مجاني»: points, balance, top-ups and offers stay hidden until the point is priced =================
+   Settings ← «الاشتراك والنقاط» ← «النظام مجاني الآن» (on by default). The server applies the same switch:
+   no charge per request, no welcome points, top-ups refused. Turning it off brings everything back as it was. */
+const rdFree = () => !CFG.commerce || CFG.commerce.free !== false;
+
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `
+.free-mode .tb-pts,.free-mode .tb-top,.free-mode [data-act="rd-topup"],
+.free-mode [data-act="rd-hub"][data-k="wallet"],.free-mode [data-act="rd-hub"][data-k="packs"],.free-mode [data-act="rd-hub"][data-k="offers"],
+.free-mode .fr-gone{display:none!important}
+.rq-cost.fr-cost{border-color:#1e8a5566}
+.fr-tag{display:inline-flex;align-items:center;gap:4px}`;
+  document.head.appendChild(st);
+})();
+
+// the promo ticker keeps only items that are not about points or offers
+const _frTicker = rdTicker;
+rdTicker = function () {
+  if (!rdFree()) return _frTicker();
+  const keep = RD_PROMO.slice(); RD_PROMO.splice(0, RD_PROMO.length, ...keep.filter(([, , k]) => !/^hub\|(wallet|offers|packs)$/.test(k)));
+  try { return RD_PROMO.length ? _frTicker() : ''; } finally { RD_PROMO.splice(0, RD_PROMO.length, ...keep); }
+};
+
+// the request form says the analysis is free instead of showing cost and balance
+const _frCostLine = rdCostLine;
+rdCostLine = function () {
+  if (!rdFree()) return _frCostLine();
+  if (rdGuest()) return '';
+  return `<div class="rq-cost fr-cost">${ic('check', 18, 'style="color:var(--green)"')}<span>التحليل <b style="color:var(--green)">مجاني</b> حاليًا — أرسل طلبك وسيصلك التقرير الموثّق.</span><button type="button" class="btn link sm" data-act="rd-privacy">سياسة الخصوصية</button></div>`;
+};
+
+// no top-up window and no wallet/packs/offers tabs while it is free
+const _frHandle = handle;
+handle = function (act, k, el) {
+  if (rdFree()) {
+    if (act === 'rd-topup') { toast('التحليل مجاني حاليًا — لا حاجة لشحن الرصيد.'); return; }
+    if (act === 'rd-hub' && /^(wallet|packs|offers)$/.test(k || '')) { S.hubTab = 'services'; if (S.route !== 'hub') go('hub'); else render(); return; }
+    if (act === 'rd-promo' && /^hub\|(wallet|offers|packs)$/.test(k || '')) { S.hubTab = 'services'; go('hub'); return; }
+  }
+  return _frHandle(act, k, el);
+};
+
+// welcome-points toasts lose their points part
+const _frToast = toast;
+toast = function (msg) {
+  if (rdFree() && typeof msg === 'string') msg = msg.replace(/\s*—\s*أُضيفت\s+[\d,٬]+\s+نقطة ترحيب/, '').replace(/^أُضيفت\s+[\d,٬]+\s+نقطة.*$/, 'تم');
+  return _frToast(msg);
+};
+
+// texts that quote points become «مجاني»; runs after every render
+const FR_TEXT = [
+  [/أنشئ حسابك واحصل على\s*[\d,٬]+\s*نقطة/g, 'أنشئ حسابك مجانًا'],
+  [/^\s*[\d,٬]+\s*نقطة ترحيب\s*$/g, 'تحليل مجاني'],
+  [/^تُضاف بعد التحقق من البريد والجوال\.?$/g, 'كل التحليلات مجانية حاليًا.'],
+  [/^\s*[\d,٬]+\s*نقطة\s*$/g, 'مجاني'],
+  [/[\d,٬]+\s*نقطة هدية لكل حساب جديد/g, 'التحليل مجاني لكل حساب جديد']
+];
+function frApply() {
+  const free = rdFree();
+  document.body.classList.toggle('free-mode', free);
+  if (!free) return;
+  const root = document.getElementById('app'); if (!root) return;
+  // «طلباتي وتقاريري»: the balance / cost line
+  root.querySelectorAll('.lead').forEach(p => { if (/رصيدك\s*[\d,٬]*\s*نقطة\s*·\s*تكلفة الطلب/.test(p.textContent) && !p.dataset.fr) { p.dataset.fr = '1'; p.textContent = 'التحليل مجاني حاليًا — اطلب ما تحتاجه من التحليلات.'; } });
+  // نايوش هوب: subtitle and the points-price note
+  root.querySelectorAll('.lead').forEach(p => { if (/^خدمات المنظومة، رصيدك، الباقات والعروض/.test(p.textContent) && !p.dataset.fr) { p.dataset.fr = '1'; p.textContent = 'خدمات المنظومة في مكان واحد — كلها مجانية حاليًا.'; } });
+  root.querySelectorAll('p.faint').forEach(p => { if (/أسعار النقاط استرشادية/.test(p.textContent)) p.classList.add('fr-gone'); });
+  // service tags «50 نقطة» → «مجاني»
+  root.querySelectorAll('.tag').forEach(t => { if (/^\s*[\d,٬]+\s*نقطة\s*$/.test(t.textContent)) { t.textContent = 'مجاني'; t.classList.remove('t-m'); t.classList.add('t-s'); } });
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    const v = n.nodeValue; if (!v || !/نقط/.test(v)) continue;
+    let o = v; for (const [re, to] of FR_TEXT) { re.lastIndex = 0; o = o.replace(re, to); }
+    if (o !== v) n.nodeValue = o;
+  }
+}
+new MutationObserver(() => { clearTimeout(frApply.t); frApply.t = setTimeout(frApply, 0); }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+setTimeout(frApply, 0);
+</script>
+<script>
+/* ================= v62 settings: unsaved changes are impossible to miss =================
+   Edits in «الإعدادات» are only a draft in this browser until «حفظ ونشر للجميع» is pressed. The button sat at the top
+   of the page, out of sight while editing lower down, so changes were left unpublished. Now a bar stays pinned at the
+   bottom while there are unsaved edits, and leaving the page (or the site) asks first. */
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `
+.sv-dock{position:fixed;inset-inline:0;bottom:0;z-index:950;display:none;justify-content:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
+.sv-dock.on{display:flex}
+.sv-dock>div{pointer-events:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:860px;width:100%;padding:10px 14px;border-radius:16px;background:var(--raised);border:1px solid var(--yellow);box-shadow:0 10px 30px #0007}
+.sv-dock b{flex:1;min-width:180px;font-size:14px;display:flex;align-items:center;gap:8px;color:var(--fg)}
+.sv-dock b i{width:9px;height:9px;border-radius:50%;background:var(--yellow);flex:0 0 auto;box-shadow:0 0 0 4px var(--yellowbg)}
+.sv-dock .btn{min-height:42px}
+body.sv-docked #main{padding-bottom:96px}`;
+  document.head.appendChild(st);
+  const dock = document.createElement('div'); dock.className = 'sv-dock'; dock.setAttribute('role', 'region'); dock.setAttribute('aria-label', 'تغييرات غير محفوظة');
+  dock.innerHTML = `<div><b><i aria-hidden="true"></i>عندك تغييرات لم تُحفظ بعد — لن يراها أحد حتى تنشرها.</b><button type="button" class="btn" data-act="cfg-discard">تراجع عن التغييرات</button><button type="button" class="btn primary" data-act="cfg-publish" data-dock="1">حفظ ونشر للجميع</button></div>`;
+  document.body.appendChild(dock);
+  function sync() {
+    const on = S.route === 'settings' && CFG_DIRTY && CAN_EDIT && !READONLY;
+    dock.classList.toggle('on', on); document.body.classList.toggle('sv-docked', on);
+    const b = dock.querySelector('[data-act="cfg-publish"]'); b.setAttribute('aria-disabled', String(!!PUBLISHING)); b.textContent = PUBLISHING ? 'جارٍ النشر…' : 'حفظ ونشر للجميع';
+  }
+  const _md = markDirty; markDirty = function () { _md(); sync(); };
+  new MutationObserver(() => { clearTimeout(sync.t); sync.t = setTimeout(sync, 0); }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+  setTimeout(sync, 0);
+  // leaving «الإعدادات» with unsaved edits asks first
+  const _go = go;
+  go = function (r) {
+    if (S.route === 'settings' && r !== 'settings' && CFG_DIRTY && CAN_EDIT && !READONLY && !go.ok) {
+      if (!confirm('عندك تغييرات في الإعدادات لم تُنشر بعد. هل تريد المغادرة بدونها؟\n(ستبقى محفوظة كمسودة في هذا المتصفح)')) { sync(); return; }
+    }
+    return _go(r);
+  };
+  // these hooks load after boot: repaint once so the first screen already follows them
+  try { render(); } catch (e) {}
+  window.addEventListener('beforeunload', (e) => { if (CFG_DIRTY && CAN_EDIT && !READONLY && !PUBLISHING) { e.preventDefault(); e.returnValue = ''; } });
+})();
 </script>

@@ -1,0 +1,40 @@
+<script>
+/* ================= v62 settings: unsaved changes are impossible to miss =================
+   Edits in «الإعدادات» are only a draft in this browser until «حفظ ونشر للجميع» is pressed. The button sat at the top
+   of the page, out of sight while editing lower down, so changes were left unpublished. Now a bar stays pinned at the
+   bottom while there are unsaved edits, and leaving the page (or the site) asks first. */
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `
+.sv-dock{position:fixed;inset-inline:0;bottom:0;z-index:950;display:none;justify-content:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
+.sv-dock.on{display:flex}
+.sv-dock>div{pointer-events:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:860px;width:100%;padding:10px 14px;border-radius:16px;background:var(--raised);border:1px solid var(--yellow);box-shadow:0 10px 30px #0007}
+.sv-dock b{flex:1;min-width:180px;font-size:14px;display:flex;align-items:center;gap:8px;color:var(--fg)}
+.sv-dock b i{width:9px;height:9px;border-radius:50%;background:var(--yellow);flex:0 0 auto;box-shadow:0 0 0 4px var(--yellowbg)}
+.sv-dock .btn{min-height:42px}
+body.sv-docked #main{padding-bottom:96px}`;
+  document.head.appendChild(st);
+  const dock = document.createElement('div'); dock.className = 'sv-dock'; dock.setAttribute('role', 'region'); dock.setAttribute('aria-label', 'تغييرات غير محفوظة');
+  dock.innerHTML = `<div><b><i aria-hidden="true"></i>عندك تغييرات لم تُحفظ بعد — لن يراها أحد حتى تنشرها.</b><button type="button" class="btn" data-act="cfg-discard">تراجع عن التغييرات</button><button type="button" class="btn primary" data-act="cfg-publish" data-dock="1">حفظ ونشر للجميع</button></div>`;
+  document.body.appendChild(dock);
+  function sync() {
+    const on = S.route === 'settings' && CFG_DIRTY && CAN_EDIT && !READONLY;
+    dock.classList.toggle('on', on); document.body.classList.toggle('sv-docked', on);
+    const b = dock.querySelector('[data-act="cfg-publish"]'); b.setAttribute('aria-disabled', String(!!PUBLISHING)); b.textContent = PUBLISHING ? 'جارٍ النشر…' : 'حفظ ونشر للجميع';
+  }
+  const _md = markDirty; markDirty = function () { _md(); sync(); };
+  new MutationObserver(() => { clearTimeout(sync.t); sync.t = setTimeout(sync, 0); }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+  setTimeout(sync, 0);
+  // leaving «الإعدادات» with unsaved edits asks first
+  const _go = go;
+  go = function (r) {
+    if (S.route === 'settings' && r !== 'settings' && CFG_DIRTY && CAN_EDIT && !READONLY && !go.ok) {
+      if (!confirm('عندك تغييرات في الإعدادات لم تُنشر بعد. هل تريد المغادرة بدونها؟\n(ستبقى محفوظة كمسودة في هذا المتصفح)')) { sync(); return; }
+    }
+    return _go(r);
+  };
+  // these hooks load after boot: repaint once so the first screen already follows them
+  try { render(); } catch (e) {}
+  window.addEventListener('beforeunload', (e) => { if (CFG_DIRTY && CAN_EDIT && !READONLY && !PUBLISHING) { e.preventDefault(); e.returnValue = ''; } });
+})();
+</script>
