@@ -12479,6 +12479,214 @@ body.sv-docked #main{padding-bottom:96px}`;
   window.addEventListener('beforeunload', (e) => { if (CFG_DIRTY && CAN_EDIT && !READONLY && !PUBLISHING) { e.preventDefault(); e.returnValue = ''; } });
 })();
 </script>
+<style>
+.vg-btn{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:49;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border:0;border-radius:24px;background:var(--action);color:#fff;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.vg{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:51;width:min(380px,calc(100vw - 32px));max-height:calc(100dvh - 120px);overflow:auto;box-sizing:border-box;background:var(--surface);color:var(--fg);border:1px solid var(--line2);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.vg h2{margin:0;font-size:16px;line-height:1.5}
+.vg-text{margin:0;font-size:14px;line-height:1.9;color:var(--fg2);max-height:30vh;overflow:auto}
+.vg-text .on{color:var(--fg);background:var(--redbg);border-radius:4px}
+.vg-note{margin:0;font-size:13px;line-height:1.7;color:var(--fg2)}
+.vg-ctl{display:flex;gap:8px}
+.vg-ctl .btn{min-height:44px;flex:1;justify-content:center}
+.vg details summary{cursor:pointer;font-size:13px;min-height:32px;display:flex;align-items:center;color:var(--fg2)}
+.vg label{display:flex;align-items:center;gap:10px;font-size:13px;min-height:40px}
+.vg label input{flex:1;accent-color:var(--action)}
+.vg label output{min-width:44px;text-align:left;direction:ltr}
+[hidden].vg-btn,[hidden].vg,.vg-note[hidden],#app.open~.vg-btn,#app.open~.vg{display:none}
+@media print{.vg-btn,.vg{display:none!important}}
+</style>
+<script src="/naiosh-voice/naiosh-voice-engine.js?v=1"></script>
+<script>
+/* ================= الدليل الصوتي: زر واحد يقرأ شرح الصفحة الحالية =================
+   النص هنا معتمد وثابت لكل صفحة. إذا وُجد له تسجيل بصوت نايوش في /naiosh-voice/recordings.json يُشغَّل، وإلا يُقرأ بصوت الجهاز. */
+const VOICE_GUIDE = {
+  'home:guest': 'أهلًا بك في نايوش إنتليجنس، منظومة تساعدك على فهم المشكلة واتخاذ القرار بناءً على البيانات. ما تراه الآن بيانات نموذجية توضح طريقة العمل. لتبدأ، افتح محاور التحليل واختر موضوعك، ثم أنشئ حسابك وأرسل طلبك وتابع تقريرك. وإذا لم تعرف نوع التحليل المناسب، فاختر استعن بخبير.',
+  home: 'أهلًا بك في نايوش إنتليجنس. ابدأ بالمشكلة التي تريد فهمها. اختر محور التحليل إذا كنت تعرف موضوعك، أو استعن بخبير إذا كنت تحتاج إلى من يرشدك. ومن طلباتي وتقاريري تتابع ما طلبته وتفتح تقاريرك.',
+  axes: 'هذه صفحة محاور التحليل. اطلب تحليلك في ثلاث خطوات. اختر الموضوع، ثم املأ الطلب، ثم استلم تقريرك. القسم الأول لتحليل بيانات أنظمتك، مثل الموارد البشرية والمالية والمبيعات. والقسم الثاني للمحاور المتخصصة، مثل تحليل المنافسين والتقييم المالي والتحليل القانوني.',
+  hub: 'نايوش هوب يجمع خدمات المنظومة في مكان واحد. من هنا تحلل ملف بيانات، أو تطلب تحليلًا مع محلل، أو تبدأ استشارة متكاملة، أو تطلب دراسة جدوى أو تقريرًا تنفيذيًا. اضغط ابدأ على الخدمة التي تناسبك.',
+  info: 'مركز المعلومات يشرح لك ما هي نايوش وكيف تعمل. ستجد خطوات تحليل البيانات، ورحلة الاستشارة من المشكلة إلى التعلم، ومبادئ المنظومة. وأهم هذه المبادئ أن الذكاء يقترح والإنسان يقرر. وفي الأسفل إجابات الأسئلة الشائعة.',
+  contact: 'من هنا ترسل شكوى أو مقترحًا أو استفسارًا إلى فريق نايوش. اختر نوع الرسالة، واكتب اسمك والتفاصيل، ثم اضغط إرسال. ستحصل على رقم مرجعي تتابع به رسالتك.',
+  register: 'من هنا تنشئ حسابك في نايوش أو تسجل الدخول. اكتب اسمك وبريدك ورقم جوالك، واختر كلمة مرور من عشرة أحرف على الأقل، فيها حروف وأرقام. اقرأ سياسة الخصوصية ثم وافق عليها، واضغط إرسال رمزي التحقق.',
+  verify: 'هذه الصفحة تتحقق من أصالة التقارير. كل تقرير يصدر عن نايوش يحمل رمز تحقق أسفل كل صفحة. اكتب الرمز هنا واضغط تحقق لتتأكد أن التقرير أصلي.',
+  myreqs: 'هنا كل التقارير التي طلبتها أو أصدرتها، في مكان واحد. تابع حالة كل طلب، وافتح التقرير عندما يجهز. ولطلب جديد اضغط طلب تحليل جديد.',
+  samples: 'شاهد كيف تبدو تقارير نايوش قبل أن تطلب تحليلك. ستجد نماذج بصيغة بي دي إف وإكسل ولوحة ذكية وباور بي آي. افتح أي نموذج للمعاينة أو نزّله. وكل النماذج مبنية على بيانات تجريبية.',
+  expert: 'في خدمة استعن بخبير لا تحتاج إلى معرفة طريقة التحليل. صف لنا ما تواجهه بلغتك، وسنساعدك في تحديد المعلومات المطلوبة. ثم يعد الخبير تحليلًا منظمًا، وتستلم تقريرًا معتمدًا يمكنك تقييمه أو طلب تعديله. ويمكنك حفظ طلبك وإكماله لاحقًا.',
+  exfile: 'هذا ملف طلبك مع الخبير. هنا تكمل المعلومات والملفات المطلوبة وتتابع مراحل العمل حتى تستلم التقرير. إذا لم يظهر ملف، فابدأ طلبًا جديدًا من صفحة استعن بخبير.',
+  exjoin: 'هل أنت خبير في مجالك؟ عبّئ هذا النموذج ببياناتك وموقعك ومؤهلاتك ومحاور التحليل التي تتقنها. تراجع الإدارة طلبك، وبعد الموافقة يُفعَّل حسابك وتبدأ باستقبال الطلبات في تخصصك.',
+  account: 'هذه صفحة حسابك. تعرض اسمك وبريدك ودورك في المنظومة. ومن هنا تغيّر كلمة المرور أو تسجل الخروج.',
+  ask: 'في هذه الصفحة تسأل نايوش بلغتك الطبيعية. اكتب سؤالك عن المنظومة أو الطلبات أو التقارير، ثم اضغط اسأل.',
+  consult: 'مركز الاستشارات يجمع كل الاستشارات ومراحلها. لبدء استشارة جديدة اختر الهدف، مثل فهم مشكلة أو تقييم خطر أو دعم قرار. ولمتابعة استشارة قائمة اضغط عليها في الجدول.',
+  data: 'مركز تحليل البيانات يعرض مصادر البيانات المتصلة وجودة كل مصدر. اضغط على أي مصدر لترى تفاصيل جودته. وإذا كانت البيانات ناقصة، فإن بوابة الجودة تنبهك قبل أن يبدأ التحليل.',
+  quality: 'هذه بوابة جودة البيانات. تفحص كل مصدر بحثًا عن البيانات المفقودة والمكررة والقيم الشاذة والتعارضات والبيانات القديمة. راجع نتيجة البوابة أمام كل مصدر قبل أن تعتمد على تحليله.',
+  context: 'محرك السياق يجيب عن الأسئلة التي تسبق التحليل. من المعني، وماذا حدث، ومتى بدأ. فالرقم وحده لا يكفي، ولا تحليل بلا سياق.',
+  questionnaire: 'الاستبيان الذكي يسأل فقط عما ينقص من معلومات. اختر إجابة ثم انتقل إلى السؤال التالي. وإذا لم تعرف الإجابة فاختر لا أعرف، وسيسجلها النظام كفجوة بدل أن يخمّن.',
+  analysis: 'هذه صفحة التحليل والأنماط. تعرض ما اكتشفه النظام في البيانات من اتجاهات وتغيرات مفاجئة ومقارنات وعلاقات. اقرأ النمط أولًا، ثم انتقل إلى تحليل الأسباب لتفهم لماذا حدث.',
+  diagnosis: 'تحليل الأسباب يجيب عن سؤال لماذا حدث. الأسباب مرتبة بحسب الاحتمال، ومع كل سبب أدلته. وهي أسباب محتملة وليست حقائق نهائية، فاضغط على السبب لترى أدلته قبل أن تحكم.',
+  rootcause: 'صفحة السبب الجذري تتتبع المشكلة خطوة بخطوة، من المؤشر إلى الأعراض ثم إلى السبب الأعمق. انتبه إلى درجة الثقة، فلا يُعرض أي استنتاج على أنه حقيقة مؤكدة.',
+  foresight: 'التنبؤ والاستشراف يعرض ما قد يحدث لاحقًا في عدة سيناريوهات، منها الأساسي والمتفائل. اضغط على أي سيناريو لإبرازه في الرسم. والمنطقة المظللة تبين مدى التوقع.',
+  whatif: 'في مختبر ماذا لو تجرب القرار قبل أن تتخذه. اختر سؤالًا، مثل خفض التكلفة أو زيادة الطلب، وشاهد الأثر المتوقع والمخاطر والفرص والنتائج المحتملة.',
+  risks: 'هذه مصفوفة المخاطر والفرص. كلما زاد الاحتمال والأثر زادت أهمية الخطر. اضغط على أي خطر لترى تفاصيله وضوابطه والمعالجة المقترحة.',
+  solutions: 'استوديو الحلول يقارن بين البدائل بدل أن يعرض حلًا واحدًا. لكل حل درجة ملاءمة ودرجة ثقة منفصلتان. راجع الأثر والتكلفة والمخاطر، ثم اختر الحل الذي تريد رفعه للقرار.',
+  decision: 'في مركز القرار يوصي النظام والإنسان يقرر. اقرأ التوصية وأسبابها ودرجة الثقة فيها. ثم اختر قرارك واكتب مبرره، لأن القرار لا يُسجل دون مبرر.',
+  execution: 'مركز التنفيذ يحول القرار المعتمد إلى خطة، فيها الإجراءات والمالكون والمواعيد والمؤشرات. إذا لم تظهر خطة، فسجّل القرار أولًا من مركز القرار.',
+  impact: 'قياس الأثر يجيب عن سؤال هل نجح الحل. يقارن النتيجة المتوقعة بالنتيجة الفعلية، ويشرح سبب الفرق وما يجب أن يتغير. ويبدأ القياس بعد تنفيذ القرار.',
+  learning: 'هنا تتعلم المؤسسة من نتائجها. بعد قياس الأثر يقترح النظام درسًا مستفادًا، ولا يدخل الذاكرة المؤسسية إلا بعد اجتياز بوابة الحوكمة.',
+  memory: 'الذاكرة المؤسسية تحفظ القرارات والخبرات والدروس السابقة. وتعرض لك الحالات المشابهة للحالة الحالية، وما الحل الذي طُبق فيها وما نتيجته.',
+  ledger: 'سجل القرارات يتتبع رحلة كل نتيجة تحليلية، من التشخيص إلى التنبؤ ثم التوصية. ومع كل نتيجة نوعها ودرجة الثقة فيها ومصدرها.',
+  results: 'حلل بياناتك في ثلاث خطوات. اختر النظام الذي جاءت منه البيانات، ثم اختر نوع التحليل، ثم ارفع ملفك. وستظهر لوحة التحليل من بياناتك مباشرة.',
+  request: 'من هنا تطلب تحليل بياناتك. اختر محور التحليل أولًا، حتى يصل طلبك بموضوعه الصحيح. ثم املأ النموذج وأرفق ملفاتك وأرسله.',
+  bench: 'المقارنة المعيارية تساعدك على فهم الفجوة بين أدائك وأداء غيرك، ومعرفة أسبابها، وتحديد ما يجب تغييره. الهدف ليس معرفة الأفضل فقط، بل إثبات أن التغيير حقق أثرًا حقيقيًا.',
+  compete: 'تحليل المنافسين يوضح أين تقف، ومع من تقارن، ولماذا توجد فجوة، وما الذي ينبغي فعله. والمقارنة موثقة المصادر، وتفصل بين الأداء ودرجة الثقة في البيانات.',
+  eco: 'هذا محور التحليل الاقتصادي للمشاريع الجانبية وخفض التكاليف. يبدأ بفهم المشكلة الاقتصادية، ثم يدرس المشروع أو التوفير المقترح وأثره. راجع البيانات والافتراضات قبل أن تعتمد أي توقع.',
+  valuation: 'التقييم المالي يقدر قيمة الشركة بثلاث طرق مستقلة. وهي التدفقات النقدية المخصومة، والمضاعفات السوقية، وصافي الأصول المعدل. ثم يجمع بينها بأوزان واضحة، ويبين حساسية النتيجة.',
+  supply: 'تحليل سلاسل الإمداد لا يكتفي بإخبارك أن هناك خطرًا. بل يوضح ما الذي قد يتأثر، ومتى، وبأي تكلفة محتملة، وما البدائل المتاحة، وما الأدلة التي تدعم التوصية.',
+  sustain: 'محور الاستدامة يحلل واقع المؤسسة أو المشروع، ويستكشف المخاطر والفرص التي تؤثر في استمراريته. ثم يقترح استراتيجيات قابلة للتنفيذ والقياس.',
+  safety: 'محور تحليل المخاطر يساعدك على اكتشاف الخطر والتحقق من أدلته واختيار وسيلة السيطرة الأنسب. وما يظهر هنا تشخيص أولي، وليس حكمًا نهائيًا على سلامة المشروع.',
+  facility: 'هذا المحور لتحليل المطاعم والفنادق والإسكان والفعاليات والمرافق والعقارات. يوثق حالة المنشأة ويحلل أداءها. اختر القطاع الذي يناسب منشأتك.',
+  pmo: 'مكتب إدارة المشاريع مركز قيادة موحد للمحافظ والبرامج والمشاريع. يبين هل تسير المشاريع وفق الجدول والميزانية، وأين الانحرافات وأسبابها، ومن يملك القرار.',
+  tqg: 'محور الجودة الشاملة والحوكمة يحول سياسات الجودة إلى منظومة مترابطة. لكل سياسة متطلبات ومالك وأدلة ومؤشرات ومواعيد مراجعة. ولا امتثال بلا تحقق، ولا تحسين بلا قياس.',
+  legal: 'محور التحليل القانوني يرافق القضية من استقبالها إلى تقريرها النهائي. يعرض سير العملية خطوة بخطوة، وسجل حركات كل قضية، ومخططًا لمسارها.',
+  ebiz: 'هذا المحور يساعد صاحب الشركة على فهم الوضع الحقيقي لمؤسسته، قانونيًا وإداريًا وماليًا وتشغيليًا وبشريًا وسوقيًا. ثم يحدد المخاطر والفجوات.',
+  career: 'المستشار الذكي للمسار الجامعي والمهني يساعد الطالب على اختيار تخصصه. المعدل وحده لا يكفي، والميول وحدها لا تكفي. القرار الجيد يجمع بين الرغبة والقدرة ومتطلبات الدراسة والظروف والفرص.',
+  edu: 'محور التعليم والتدريب يحول البيانات التعليمية إلى قرارات قابلة للقياس. يبدأ بخط أساس ومقارنة وتشخيص، ثم يقيس النتائج بعد التنفيذ.',
+  cv: 'محور السيرة الذاتية يكتشف قدراتك ويوثق إنجازاتك ويربط مهاراتك باحتياجات العمل. يمكنك تحليل السيرة مقابل وظيفة محددة، أو طلب تحليل عام.',
+  skills: 'محور المهارات لا يكتفي بما تقول إنك تستطيع فعله. بل يبحث عما تستطيع إثباته، وما يمكنك تعلمه، وأين يمكن أن تحقق قيمة حقيقية في سوق العمل.',
+  employ: 'منظومة التوظيف تربط الباحثين عن العمل بأصحاب العمل بناءً على الملاءمة الحقيقية. وتحلل فجوات المهارات، وتقترح التدريب، وتتابع رحلة التوظيف، دون رفض آلي.',
+  initiative: 'هذا المحور يدرس المبادرة المجتمعية من الفكرة إلى قرار دعمها. هل تستجيب لحاجة حقيقية؟ وما الناقص؟ وهل رأس المال كافٍ؟ وما المخاطر والفرص؟',
+  self: 'محور تحليل الذات يساعدك على فهم نفسك واكتشاف قدراتك وتحدياتك. لا يدرس المشكلات وحدها، بل النجاح والعلاقات الداعمة أيضًا. ويبدأ بموافقتك واختيار هدفك من التحليل.',
+  knowledge: 'قاعدة المعرفة تبحث في السياسات والإجراءات والاستشارات السابقة والدروس. اكتب سؤالك، وستظهر النتائج بحسب صلاحياتك، ومع كل نتيجة مصدرها ومستوى موثوقيتها.',
+  agents: 'هذه الصفحة تعرض الوكلاء المتخصصين الذين يقودهم منسق واحد. لكل وكيل هوية وصلاحية ونطاق ومساءلة. والوكيل المضيء شارك في الاستشارة الحالية.',
+  reports: 'من هنا تصدر التقارير. اختر التقرير الشامل أو التنفيذي أو تقرير قسم محدد، ثم اعرضه أو نزّله بصيغة بي دي إف أو إكسل. وكل تصدير يُسجل في سجل التدقيق.',
+  integration: 'مركز التكامل يعرض الأنظمة المرتبطة بنواة الذكاء وحالة اتصال كل منها. يمر كل نظام بموصل قياسي وعقد بيانات وبوابة تكامل قبل أن تُستخدم بياناته.',
+  governance: 'صفحة الحوكمة والتدقيق تعرض القواعد الحاكمة والأدوار والصلاحيات وسجل التدقيق. والقاعدة الذهبية أنه لا تحليل بلا بيانات موثوقة، ولا قرار بلا صلاحية، ولا نتيجة بلا قياس.',
+  architecture: 'هذه خريطة المنظومة ووثائقها. تنقل بين التبويبات لترى الخريطة الكاملة والقاموس والهندسة ونموذج الأعمال وفهرس الوثائق.',
+  inbox: 'هنا تصل طلبات التحليل. افتح الطلب لترى تفاصيله ومرفقاته، ثم حدّث حالته.',
+  feed: 'صفحة تغذية البيانات مخصصة للإدارة. أضف الأسئلة وإجاباتها، وراجع ما سأل عنه المستخدمون ولم يجدوا له إجابة. وحدد أولًا إلى أين تذهب التغذية.',
+  system: 'حالة النظام صفحة للإدارة. تبين هل البيانات محفوظة، ومتى كانت آخر نسخة احتياطية، وهل يعمل الذكاء الاصطناعي وكم أنفق هذا الشهر.',
+  experts: 'من هنا تدير الإدارة الخبراء وطلباتهم. راجع الخبراء المسجلين واعتمد المناسب منهم، ثم عيّن خبيرًا لكل طلب.',
+  users: 'صفحة الأعضاء والصلاحيات. من هنا تنشئ الحسابات وتعدلها وتوقفها، وتحدد ما يستطيعه كل دور. وكل تغيير يُسجل في سجل التدقيق.',
+  settings: 'من الإعدادات تتحكم في محتوى المنظومة وألوانها وما يظهر من أيقوناتها. يظهر التغيير عندك فورًا، ولا يصل إلى الجميع إلا بعد الضغط على حفظ ونشر للجميع.'
+};
+(function () {
+  const synth = window.speechSynthesis, NV = window.NaioshVoice, KEY = 'naiosh-voice-guide';
+  let set = { rate: 1, pitch: 1 };
+  try { set = Object.assign(set, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+  const svg = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const I = { say: 'M4 10v4h4l5 4V6L8 10H4z M16.5 9a4 4 0 0 1 0 6 M19 6.5a8 8 0 0 1 0 11', play: 'M7 4l13 8-13 8z', pause: 'M8 5v14 M16 5v14', stop: 'M6 6h12v12H6z', x: 'M6 6l12 12 M18 6L6 18' };
+  const split = (t) => NV ? NV.sentences(t) : t.split(/(?<=[.!?؟])\s+/);
+  // الأسماء الظاهرة قد يغيّرها المالك من الإعدادات، أما نص الدليل فثابت حتى يطابق التسجيل
+  const keyNow = () => {
+    if (S.guest && !RD_PUBLIC.includes(S.route)) return 'home:guest';
+    const r = effRoute();
+    if (!S.guest && typeof rdCanRoute === 'function' && !rdCanRoute(r)) return '';
+    return r === 'home' && S.guest ? 'home:guest' : r;
+  };
+  let key = '', parts = [], i = 0, state = 'idle', run = 0, note = '', timer = 0;
+
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'vg-btn'; btn.innerHTML = svg(I.say) + '<span>استمع للشرح</span>'; btn.hidden = true;
+  const box = document.createElement('section');
+  box.className = 'vg'; box.hidden = true; box.setAttribute('aria-label', 'الدليل الصوتي');
+  document.body.append(btn, box);
+
+  function arabicVoice() {
+    const v = synth ? synth.getVoices().filter(x => /^ar/i.test(x.lang)) : [];
+    return v.find(x => /^ar[-_]SA/i.test(x.lang)) || v[0] || null;
+  }
+  const recorded = (t) => !!(NV && NV.has(t));
+
+  function setState(s) { state = s; paint(); }
+  function halt() { run++; clearTimeout(timer); if (synth) synth.cancel(); }
+  function stop() { halt(); i = 0; setState('idle'); }
+
+  async function play() {
+    const my = ++run; clearTimeout(timer);
+    if (!synth) { note = 'هذا المتصفح لا يدعم القراءة الصوتية. النص مكتوب أمامك.'; return setState('idle'); }
+    synth.cancel(); note = ''; setState('playing');
+    if (NV) await NV.ready;
+    if (my !== run) return;
+    if (i >= parts.length) i = 0;
+    // تسجيل واحد للنص كله يُشغَّل كما هو
+    if (i === 0 && parts.length > 1 && !parts.every(recorded) && recorded(VOICE_GUIDE[key])) parts = [VOICE_GUIDE[key]];
+    say(my);
+  }
+  function say(my) {
+    if (my !== run) return;
+    if (i >= parts.length) { i = 0; return setState('idle'); }
+    paint();
+    const t = parts[i], rec = recorded(t), v = rec ? null : arabicVoice(), u = new SpeechSynthesisUtterance(t);
+    let started = false;
+    u.lang = v ? v.lang : 'ar-SA'; if (v) u.voice = v;
+    u.rate = set.rate; u.pitch = set.pitch;
+    const fail = () => { if (my !== run) return; halt(); note = 'لا يتوفر صوت عربي على هذا الجهاز الآن. النص مكتوب أمامك.'; setState('idle'); };
+    u.onstart = () => { started = true; clearTimeout(timer); };
+    u.onend = () => { if (my !== run) return; clearTimeout(timer); i++; say(my); };
+    u.onerror = (e) => { if (my !== run || e.error === 'canceled' || e.error === 'interrupted') return; clearTimeout(timer); fail(); };
+    play.u = u; // بعض المتصفحات تفقد أحداث النطق إن لم يبق مرجع
+    timer = setTimeout(() => { if (!started) fail(); }, 9000);
+    synth.speak(u);
+  }
+  // إيقاف مؤقت: التسجيل يكمل من مكانه، وصوت الجهاز يعيد الجملة الحالية لأن أندرويد لا يدعم إيقافه مؤقتًا
+  function pause() {
+    if (recorded(parts[i])) { clearTimeout(timer); synth.pause(); return setState('paused'); }
+    halt(); setState('paused');
+  }
+  function resume() {
+    if (recorded(parts[i]) && synth.paused) { synth.resume(); return setState('playing'); }
+    play();
+  }
+
+  function build() {
+    const title = (TITLES[key.split(':')[0]] || [])[1] || 'الدليل الصوتي';
+    box.innerHTML = `<div class="row between nowrap"><h2>${esc(title)}</h2><button type="button" class="icon-btn" data-vg="close" aria-label="إغلاق الدليل الصوتي">${svg(I.x)}</button></div>
+      <p class="vg-text"></p><p class="vg-note" role="status" hidden></p>
+      <div class="vg-ctl"><button type="button" class="btn primary" data-vg="toggle"></button><button type="button" class="btn" data-vg="stop">${svg(I.stop)}<span>إيقاف</span></button></div>
+      <details><summary>السرعة والنبرة</summary>
+        <label><span>السرعة</span><input type="range" data-vg-set="rate" min="0.6" max="1.8" step="0.1" value="${set.rate}"><output></output></label>
+        <label><span>النبرة</span><input type="range" data-vg-set="pitch" min="0.7" max="1.4" step="0.1" value="${set.pitch}"><output></output></label></details>`;
+  }
+  function paint() {
+    if (box.hidden) return;
+    const tx = box.querySelector('.vg-text'), n = box.querySelector('.vg-note'), tg = box.querySelector('[data-vg="toggle"]');
+    tx.innerHTML = parts.map((p, x) => `<span class="${x === i && state !== 'idle' ? 'on' : ''}">${esc(p)}</span>`).join(' ');
+    const on = tx.querySelector('.on'); if (on && parts.length > 1) tx.scrollTop = on.offsetTop - tx.offsetTop - 30;
+    n.textContent = note; n.hidden = !note;
+    tg.innerHTML = state === 'playing' ? svg(I.pause) + '<span>إيقاف مؤقت</span>' : svg(I.play) + `<span>${state === 'paused' ? 'متابعة' : 'تشغيل'}</span>`;
+    box.querySelector('[data-vg="stop"]').disabled = state === 'idle';
+    box.querySelectorAll('[data-vg-set]').forEach(el => { el.nextElementSibling.textContent = '×' + (+set[el.dataset.vgSet]).toFixed(1); });
+  }
+  function close() { stop(); box.hidden = true; btn.hidden = !VOICE_GUIDE[key]; }
+
+  btn.addEventListener('click', () => { btn.hidden = true; box.hidden = false; note = ''; build(); play(); box.querySelector('[data-vg="toggle"]').focus({ preventScroll: true }); });
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-vg]'); if (!b) return;
+    const a = b.dataset.vg;
+    if (a === 'close') { close(); if (!btn.hidden) btn.focus({ preventScroll: true }); }
+    else if (a === 'stop') stop();
+    else if (state === 'playing') pause(); else if (state === 'paused') resume(); else play();
+  });
+  box.addEventListener('input', (e) => {
+    const k = e.target.dataset.vgSet; if (!k) return;
+    set[k] = +e.target.value; try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (x) {}
+    paint();
+  });
+  box.addEventListener('change', (e) => { if (e.target.dataset.vgSet && state === 'playing') play(); }); // تعاد الجملة الحالية بالإعداد الجديد
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) close(); });
+
+  function sync() {
+    const k = keyNow(); if (k === key) return;
+    halt(); key = k; i = 0; note = ''; state = 'idle';
+    parts = VOICE_GUIDE[k] ? split(VOICE_GUIDE[k]) : [];
+    if (!parts.length) { box.hidden = true; btn.hidden = true; return; }
+    btn.hidden = !box.hidden;
+    if (!box.hidden) { build(); paint(); }
+  }
+  const _render = render;
+  render = function () { const r = _render.apply(this, arguments); sync(); return r; };
+  if (synth && synth.getVoices) synth.getVoices();
+  sync();
+})();
+</script>
 
 </body>
 </html>

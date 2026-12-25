@@ -76,7 +76,7 @@ function indexHtml() {
   INDEX = fs.existsSync(f) ? fs.readFileSync(f) : Buffer.from('<!doctype html><meta charset="utf-8"><p>Frontend not built. Run: npm run build:frontend</p>');
   return INDEX;
 }
-const STATIC_TYPES = { '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.pdf': 'application/pdf', '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.zip': 'application/zip' };
+const STATIC_TYPES = { '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.pdf': 'application/pdf', '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.zip': 'application/zip', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.mp3': 'audio/mpeg' };
 // sample dashboards (public/samples/*.html) are served sandboxed: their script runs, but with no access to the app's origin
 const SAMPLE_HTML = /^\/samples\/[\w.-]+\.html$/;
 function serveStatic(req, res, pathname) {
@@ -85,10 +85,18 @@ function serveStatic(req, res, pathname) {
     const ext = path.extname(f);
     const html = SAMPLE_HTML.test(pathname);
     if ((STATIC_TYPES[ext] || html) && f.startsWith(config.publicDir) && fs.existsSync(f) && fs.statSync(f).isFile()) {
-      res.writeHead(200, html
+      const headers = html
         ? { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "sandbox allow-scripts allow-downloads allow-popups; default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:", 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=86400' }
-        : { 'Content-Type': STATIC_TYPES[ext], 'Cache-Control': 'public, max-age=86400' });
-      return fs.createReadStream(f).pipe(res);
+        : { 'Content-Type': STATIC_TYPES[ext], 'Cache-Control': 'public, max-age=86400' };
+      if (ext !== '.mp3') { res.writeHead(200, headers); return fs.createReadStream(f).pipe(res); }
+      // audio: Safari plays only from servers that answer byte ranges
+      const size = fs.statSync(f).size, m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      headers['Accept-Ranges'] = 'bytes';
+      if (!m || (!m[1] && !m[2])) { res.writeHead(200, { ...headers, 'Content-Length': size }); return req.method === 'HEAD' ? res.end() : fs.createReadStream(f).pipe(res); }
+      const start = m[1] ? +m[1] : Math.max(0, size - +m[2]), end = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+      if (start > end || start >= size) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }); return res.end(); }
+      res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
+      return req.method === 'HEAD' ? res.end() : fs.createReadStream(f, { start, end }).pipe(res);
     }
   }
   // Single-page app: every other path gets the app shell.
