@@ -1,0 +1,173 @@
+<style>
+html:not(.rf-super) .ui-hidden{display:none!important}
+html.rf-super .ui-hidden{opacity:.35!important;filter:grayscale(1)}
+.rf-panel{display:flex;flex-direction:column;gap:10px;padding:12px 10px 2px}
+.rf-card,.rf-ref,.rf-btn{display:flex;align-items:center;gap:9px;border-radius:12px;border:1px solid var(--yellow);background:transparent;color:var(--fg);font:inherit;cursor:pointer}
+.rf-card{min-height:48px;padding:0 14px;color:var(--yellow);font-weight:700;font-size:15px;border-color:color-mix(in srgb,var(--yellow) 55%,transparent)}
+.rf-ref{width:100%;min-height:48px;padding:0 14px;font-weight:700;font-size:14.5px}
+.rf-ref b{font-size:18px}
+.rf-ref span{margin-inline-start:auto;font-weight:400;font-size:12px;opacity:.75;border-inline-start:1px solid currentColor;padding-inline-start:8px}
+.rf-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.rf-btn{justify-content:center;gap:6px;min-height:42px;padding:0 6px;border-radius:10px;font-size:12.5px;white-space:nowrap}
+.rf-ref.on,.rf-btn.on{background:var(--yellow);color:#1b1b1b;font-weight:700}
+.rf-link{width:100%;margin-top:6px;min-height:32px;background:none;border:0;color:inherit;opacity:.85;font:inherit;font-size:12.5px;cursor:pointer;text-decoration:underline}
+.rf-top{position:relative;flex:none}
+.rf-top .icon-btn{color:var(--yellow)}
+.rf-top .icon-btn.on{border-color:var(--yellow)}
+.rf-dd{position:absolute;top:calc(100% + 8px);inset-inline-end:0;width:290px;max-width:calc(100vw - 24px);z-index:60;background:var(--surface);border:1px solid var(--line2);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding-bottom:12px}
+html.rf-pick [data-ref]{outline:1px dashed var(--yellow);outline-offset:2px;cursor:crosshair}
+html.rf-pick [data-ref]:hover{outline:2px solid var(--yellow)}
+#rf-layer{position:fixed;inset:0;z-index:45;pointer-events:none;overflow:hidden;direction:ltr}
+#rf-layer i{position:absolute;background:#f5c542;color:#1b1b1b;font:700 9.5px/1 var(--f-mono);padding:3px 5px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+#rf-layer i.off{background:#9aa5b1}
+@media (max-width:560px){.rf-dd{position:fixed;top:64px;inset-inline:12px;width:auto}}
+@media print{#rf-layer,.rf-panel,.rf-top{display:none!important}}
+</style>
+<script data-app="">
+/* ================= الرقم المرجعي (same system as the Bosha platform) =================
+   Every part of the interface has a reference number: IC top icons · PM menu items · PG page · CL cards · BT buttons · TB tables.
+   The super admin alone can show the numbers, and with «اختيار وإخفاء» click any numbered part to hide it from everyone else
+   (it stays visible, faded, for the super admin, who clicks it again to bring it back). The server enforces the role.
+   An element is remembered by what it is (its page, action or heading) and not by its position, so adding a card
+   does not move the hiding to its neighbour. Only a hash of that identity is stored: no on-screen text leaves the page. */
+const RF = { show: false, pick: false, open: false, busy: false };
+try { RF.show = localStorage.getItem('naiosh-refs') === '1'; } catch (e) {}
+const rfSuper = () => rdServer() && !rdGuest() && typeof ME !== 'undefined' && !!ME && ME.perms.includes('*');
+// Page numbers are fixed by this order. Add new pages at the end only.
+const RF_PAGES = ['home', 'ask', 'request', 'results', 'consult', 'data', 'quality', 'context', 'questionnaire', 'analysis', 'diagnosis', 'rootcause', 'foresight', 'whatif', 'risks', 'solutions', 'decision', 'execution', 'impact', 'learning', 'memory', 'ledger', 'bench', 'compete', 'eco', 'supply', 'sustain', 'safety', 'facility', 'pmo', 'tqg', 'legal', 'ebiz', 'career', 'edu', 'cv', 'skills', 'employ', 'initiative', 'self', 'psf', 'marriage', 'governance', 'integration', 'knowledge', 'agents', 'reports', 'architecture', 'settings', 'axes', 'info', 'contact', 'wallet', 'myreqs', 'verify', 'register', 'denied', 'feed', 'system', 'inbox', 'users', 'account', 'samples', 'expert', 'exfile', 'exjoin', 'experts', 'valuation'];
+const rfPad = (n, w = 2) => String(n).padStart(w, '0');
+function rfHash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
+// identity text: no digits and no user name, so the same part gives the same key for every user and every count
+function rfText(s) {
+  let t = String(s || '');
+  if (typeof ME !== 'undefined' && ME && ME.name) t = t.split(ME.name).join('');
+  return t.replace(/[\d٠-٩.,٬٫%+−-]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+}
+function rfIdent(el, kind) {
+  const d = el.dataset;
+  if (d.go) return 'go:' + d.go;
+  if (d.act) return 'act:' + d.act + ':' + (d.k || '');
+  if (el.id) return 'id:' + el.id;
+  if (kind === 'CL') { const h = el.querySelector('h1,h2,h3,h4,.h-sec,.eyebrow,.lbl,b'); const t = rfText(h ? h.textContent : ''); if (t) return 'h:' + t; }
+  if (kind === 'TB') { const t = rfText([...el.querySelectorAll('thead th')].map(x => x.textContent).join('|')); if (t) return 'th:' + t; }
+  const t = rfText(el.getAttribute('aria-label') || (kind === 'BT' || kind === 'IC' ? el.textContent : ''));
+  return t ? 't:' + t : 'c:' + String(el.className).replace(/\b(on|off|open|ui-hidden|active)\b/g, '').trim();
+}
+function rfNumber() {
+  const seen = new Set(), used = {};
+  const set = (el, code, page, kind, ident) => {
+    if (!el || seen.has(el) || el.closest('.rf-keep')) return; seen.add(el);
+    let key = `${page}|${kind}|${rfHash(ident)}`; used[key] = (used[key] || 0) + 1; if (used[key] > 1) key += '~' + used[key];
+    el.dataset.ref = code; el.dataset.refKey = key;
+  };
+  const top = document.getElementById('top'), side = document.getElementById('side'), view = document.getElementById('view');
+  if (!top || !side || !view) return;
+  let n = 0;
+  top.querySelectorAll('.menu-btn,.tb-logo,.tb-end > :is(button,a),.tb-sub > :is(button,.gs)').forEach(el => set(el, 'IC-' + rfPad(++n), 'top', 'IC', rfIdent(el, 'IC')));
+  top.querySelectorAll('.tb-nav > button').forEach(el => { const i = RD_TOP.findIndex(x => el.dataset.go ? x[0] === el.dataset.go : x[2] === el.dataset.act && x[3] === el.dataset.k); set(el, 'PM-00-' + rfPad(i + 1), 'top', 'PM', rfIdent(el, 'PM')); });
+  side.querySelectorAll('.nav [data-go]').forEach(el => {
+    const id = el.dataset.go, g = NAV.findIndex(x => x.items.some(y => y[0] === id));
+    set(el, g < 0 ? 'PM-01-00' : `PM-${rfPad(g + 1)}-${rfPad(NAV[g].items.findIndex(y => y[0] === id) + 1)}`, 'side', 'PM', 'go:' + id);
+  });
+  set(side.querySelector('.side-foot [data-go]'), 'PM-99-01', 'side', 'PM', 'go:settings-foot');
+  const R = effRoute(), page = String(R).toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'home', pi = RF_PAGES.indexOf(R);
+  set(top.querySelector('.crumb h1') || view.querySelector('h1,h2'), 'PG-' + (pi < 0 ? String(900 + parseInt(rfHash(R), 36) % 100) : rfPad(pi + 1, 3)), page, 'PG', 'page');
+  const local = (sel, kind) => { let c = 0; view.querySelectorAll(sel).forEach(el => { if (seen.has(el) || el.closest('tbody')) return; set(el, `${kind}-${rfPad(++c)}`, page, kind, rfIdent(el, kind)); }); };
+  local('.card,.rd-card,.rd-bal,.vis-grp,[data-act="ax-req"]', 'CL');
+  local('button,a.btn,label.btn', 'BT');
+  local('table', 'TB');
+}
+function rfApply() {
+  const sup = rfSuper(), h = document.documentElement;
+  h.classList.toggle('rf-super', sup); h.classList.toggle('rf-pick', sup && RF.pick);
+  if (!sup) { RF.pick = false; RF.open = false; }
+  if (!sup && !UI_HIDDEN.length) { rfDraw(); return; }
+  if (sup) rfMount();
+  rfNumber();
+  const off = new Set(UI_HIDDEN);
+  document.querySelectorAll('[data-ref-key]').forEach(el => { const hid = off.has(el.dataset.refKey); if (el.classList.contains('ui-hidden') !== hid) el.classList.toggle('ui-hidden', hid); });
+  rfDraw();
+}
+
+/* ---------- the numbers: drawn on a layer above the page, so they never move the layout ---------- */
+function rfDraw() {
+  let L = document.getElementById('rf-layer');
+  if (!(rfSuper() && (RF.show || RF.pick))) { if (L) L.remove(); return; }
+  if (!L) { L = document.createElement('div'); L.id = 'rf-layer'; L.setAttribute('aria-hidden', 'true'); document.body.appendChild(L); }
+  const top = document.getElementById('top').getBoundingClientRect(), W = innerWidth, H = innerHeight, out = [];
+  // menus scroll on their own, and the open panel covers what is under it: no numbers outside or over them
+  const box = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; }, navBox = box('#top .tb-nav'), sideBox = box('#side'), dd = box('.rf-dd');
+  const inside = (b, x, y) => b && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
+  document.querySelectorAll('[data-ref]').forEach(el => {
+    const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) return;
+    if (el.closest('#view') && r.top < top.bottom - 6) return;
+    const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    if (el.closest('.tb-nav') && !inside(navBox, cx, cy) || el.closest('#side') && !inside(sideBox, cx, cy) || inside(dd, r.left + 20, r.top)) return;
+    const hid = el.classList.contains('ui-hidden');
+    out.push(`<i class="${hid ? 'off' : ''}" style="left:${Math.max(0, Math.round(r.left - 3))}px;top:${Math.max(0, Math.round(r.top - 6))}px">${el.dataset.ref}${hid ? ' · مخفي' : ''}</i>`);
+  });
+  L.innerHTML = out.join('');
+}
+let RF_Q = 0, RF_D = 0;
+const rfQueue = () => { if (!RF_Q) RF_Q = requestAnimationFrame(() => { RF_Q = 0; try { rfApply(); } catch (e) { console.error(e); } }); };
+const rfRedraw = () => { if (!RF_D && document.getElementById('rf-layer')) RF_D = requestAnimationFrame(() => { RF_D = 0; rfDraw(); }); };
+new MutationObserver((ms) => { if (ms.some(m => !(m.target.id === 'rf-layer' || (m.target.closest && m.target.closest('.rf-keep'))))) rfQueue(); }).observe(document.getElementById('app'), { childList: true, subtree: true });
+addEventListener('scroll', rfRedraw, { capture: true, passive: true }); addEventListener('resize', rfRedraw);
+rfQueue();
+
+/* ---------- لوحة السوبر أدمن ---------- */
+const RF_SLIDERS = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>';
+const RF_SHIELD = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>';
+function rfPanel() {
+  const n = UI_HIDDEN.length;
+  return `<button type="button" class="rf-card" data-act="rf-home">${RF_SHIELD}<span>لوحة السوبر أدمن</span></button>
+    <div><button type="button" class="rf-ref ${RF.show ? 'on' : ''}" data-act="rf-show" aria-pressed="${RF.show}"><b>#</b> الرقم المرجعي <span>${RF.show ? 'ظاهرة' : 'مخفية'}</span></button>
+    <div class="rf-tools"><button type="button" class="rf-btn ${RF.pick ? 'on' : ''}" data-act="rf-pick" aria-pressed="${RF.pick}">${RF_SLIDERS}${RF.pick ? 'إنهاء الاختيار' : 'اختيار وإخفاء'}</button><button type="button" class="rf-btn" data-act="rf-none">✕ إخفاء الكل</button></div>
+    ${n ? `<button type="button" class="rf-link" data-act="rf-restore">إظهار العناصر المخفية (${n})</button>` : ''}</div>`;
+}
+function rfMount() {
+  const nav = document.querySelector('#side .nav'), end = document.querySelector('#top .tb-end');
+  if (nav && !document.querySelector('#side .rf-panel')) { const p = document.createElement('div'); p.className = 'rf-panel rf-keep'; p.innerHTML = rfPanel(); nav.before(p); }
+  if (end && !end.querySelector('.rf-top')) { const t = document.createElement('div'); t.className = 'rf-top rf-keep'; end.prepend(t); rfTop(t); }
+}
+function rfTop(t) {
+  t.innerHTML = `<button type="button" class="icon-btn ${RF.open || RF.show || RF.pick ? 'on' : ''}" data-act="rf-open" aria-expanded="${RF.open}" aria-label="لوحة السوبر أدمن والرقم المرجعي" title="لوحة السوبر أدمن والرقم المرجعي">${RF_SHIELD}</button>${RF.open ? `<div class="rf-dd rf-panel">${rfPanel()}</div>` : ''}`;
+}
+function rfRefresh() {
+  const p = document.querySelector('#side .rf-panel'), t = document.querySelector('#top .rf-top');
+  if (p) p.innerHTML = rfPanel(); if (t) rfTop(t);
+  rfApply();
+}
+function rfSetShow(v) { RF.show = v; try { localStorage.setItem('naiosh-refs', v ? '1' : '0'); } catch (e) {} }
+async function rfToggle(el) {
+  if (RF.busy) return; RF.busy = true;
+  const key = el.dataset.refKey, code = el.dataset.ref, hide = !UI_HIDDEN.includes(key);
+  try { UI_HIDDEN = (await api('POST', '/api/ui/hidden', { key, code, hidden: hide })).hidden; toast(hide ? `أُخفي العنصر ${code} عن المستخدمين` : `أُظهر العنصر ${code}`); }
+  catch (e) { toast(e.message); }
+  RF.busy = false; rfRefresh();
+}
+const _rfHandle = handle;
+handle = function (act, k, el) {
+  if (!/^rf-/.test(act || '')) return _rfHandle(act, k, el);
+  if (!rfSuper()) return;
+  switch (act) {
+    case 'rf-open': RF.open = !RF.open; break;
+    case 'rf-home': RF.open = false; RF.pick = false; go('settings'); break;
+    case 'rf-show': RF.pick = false; rfSetShow(!RF.show); break;
+    case 'rf-pick': RF.pick = !RF.pick; RF.open = false; if (RF.pick) toast('انقر أي عنصر مرقّم لإخفائه عن المستخدمين أو إظهاره. للخروج اضغط Esc.'); break;
+    case 'rf-none': RF.pick = false; rfSetShow(false); break;
+    case 'rf-restore': api('DELETE', '/api/ui/hidden').then(d => { UI_HIDDEN = d.hidden; toast('أُظهرت كل العناصر المخفية'); rfRefresh(); }).catch(e => toast(e.message)); return;
+  }
+  rfRefresh();
+};
+// while picking, a click on a numbered part hides or shows it instead of doing its job
+window.addEventListener('click', (e) => {
+  if (!e.target.closest) return;
+  if (RF.pick && rfSuper() && !e.target.closest('.rf-keep')) {
+    const el = e.target.closest('[data-ref-key]'); if (el) { e.preventDefault(); e.stopPropagation(); rfToggle(el); }
+    return;
+  }
+  if (RF.open && !e.target.closest('.rf-top')) { RF.open = false; rfRefresh(); }
+}, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (RF.pick || RF.open)) { RF.pick = false; RF.open = false; rfRefresh(); } });
+</script>

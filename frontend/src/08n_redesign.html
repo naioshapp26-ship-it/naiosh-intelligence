@@ -213,9 +213,9 @@ button.rd-card:hover{border-color:var(--line3);transform:translateY(-2px)}
 </style>
 <script data-app="">
 /* ================= v28 redesign =================
-   • top navigation (الرئيسية · محاور التحليل · طلب تحليل · نايوش هوب · مركز المعلومات · اتصل بنا · أنا 360) above the page; the side menu stays.
+   • top navigation (الرئيسية · محاور التحليل · طلب تحليل · مركز المعلومات · اتصل بنا · أنا 360) above the page; the side menu stays.
    • a promo ticker, a new home laid out like the vision video, a public version of it for visitors (sample data).
-   • نايوش هوب with wallet, points, packages and offers (demo only: no real payment), اتصل بنا (complaints, suggestions,
+   • a wallet page with points, packages and offers (demo only: no real payment; closed while the system is free), اتصل بنا (complaints, suggestions,
      inquiries — stored on the server when there is one), مركز المعلومات, and محاور التحليل as its own page. */
 Object.assign(P, {
   hub: 'M12 2l8.5 5v10L12 22l-8.5-5V7z M12 22V12 M20.5 7L12 12 3.5 7',
@@ -238,26 +238,18 @@ Object.assign(P, {
 });
 Object.assign(TITLES, {
   axes: ['كل محاور التحليل في المنظومة', 'محاور التحليل'],
-  hub: ['الخدمات · المحفظة · العروض', 'نايوش هوب'],
+  wallet: ['الرصيد · الباقات · العروض', 'المحفظة والنقاط'],
   info: ['ما هي نايوش وكيف تعمل', 'مركز المعلومات'],
   contact: ['الشكاوى · المقترحات · الاستفسارات', 'اتصل بنا']
 });
-const RD_PUBLIC = ['home', 'axes', 'hub', 'info', 'contact', 'register', 'verify'];
-const RD_TOP = [['home', 'الرئيسية'], ['axes', 'محاور التحليل', null, null, 'axes'], ['feed', 'تغذية النظام', null, null, 'feed'], ['myreqs', 'طلباتي وتقاريري'], ['hub', 'نايوش هوب'], ['sug', 'المقترحات', 'rd-contact', 'suggestion', 'bulb'], ['cmp', 'الشكاوى', 'rd-contact', 'complaint', 'risks'], ['info', 'مركز المعلومات'], ['contact', 'اتصل بنا'], ['self', 'أنا 360']];
+const RD_PUBLIC = ['home', 'axes', 'wallet', 'info', 'contact', 'register', 'verify'];
+const RD_TOP = [['home', 'الرئيسية'], ['axes', 'محاور التحليل', null, null, 'axes'], ['feed', 'تغذية النظام', null, null, 'feed'], ['myreqs', 'طلباتي وتقاريري'], ['sug', 'المقترحات', 'rd-contact', 'suggestion', 'bulb'], ['cmp', 'الشكاوى', 'rd-contact', 'complaint', 'risks'], ['info', 'مركز المعلومات'], ['contact', 'اتصل بنا'], ['self', 'أنا 360']];
 const RD_CURS = { JOD: 'د.أ', SAR: 'ر.س', AED: 'د.إ', KWD: 'د.ك', QAR: 'ر.ق', BHD: 'د.ب', OMR: 'ر.ع', EGP: 'ج.م', USD: '$', CAD: 'CAD', EUR: '€', GBP: '£' };
 const rdCur = () => { const c = String((CFG.commerce || {}).currency || 'JOD'); return RD_CURS[c] || c; };
 const rdPacks = () => (CFG.packs || []).filter(p => p && +p.pts > 0).map((p, i) => ({ ...p, id: p.id || 'p' + i, pts: +p.pts, price: +p.price || 0 }));
 const rdOffers = () => (CFG.offers || []).filter(o => o && o.code).map(o => ({ ...o, code: String(o.code).toUpperCase(), pct: +o.pct || 0 }));
 const rdCost = () => (typeof rdFree === 'function' && rdFree()) ? 0 : Math.max(0, Math.round(+((CFG.commerce || {}).requestCost) || 0));
-const RD_PROMO = [['offer', 'خصومات على الخدمات', 'hub|offers'], ['play', 'ابدأ الآن', 'home|start'], ['flag', 'عروض محدودة', 'hub|offers'], ['gift', '300 نقطة هدية لكل حساب جديد', 'hub|wallet'], ['bulb', 'أرسل مقترحك وساعدنا نتحسن', 'contact|suggestion']];
-const RD_SERVICES = [
-  ['results', 'chart', 'تحليل ملف بيانات', 'ارفع ملفك واحصل على 10 أنواع تحليل ولوحة تحكم', 50],
-  ['request', 'request', 'طلب تحليل مع محلل', 'نموذج كامل يصل لفريق التحليل مع المرفقات', 120],
-  ['consult', 'consult', 'استشارة متكاملة', 'من المشكلة إلى القرار وقياس الأثر (13 مرحلة)', 250],
-  ['eco', 'coin', 'دراسة جدوى مشروع جانبي', 'التكاليف والعائد ونقطة التعادل والمخاطر', 200],
-  ['reports', 'reports', 'تقرير تنفيذي', 'PDF و Excel جاهز للعرض على الإدارة', 80],
-  ['self', 'self', 'تحليل الذات أنا 360', 'نقاط القوة والقيم والمسار المهني', 60]
-];
+const RD_PROMO = [['offer', 'خصومات على الخدمات', 'wallet|offers'], ['play', 'ابدأ الآن', 'home|start'], ['flag', 'عروض محدودة', 'wallet|offers'], ['gift', '300 نقطة هدية لكل حساب جديد', 'wallet|wallet'], ['bulb', 'أرسل مقترحك وساعدنا نتحسن', 'contact|suggestion']];
 const RD_JOURNEY = [['البيانات المستخدمة', 'data'], ['الاستلام', 'request'], ['التحليل', 'analysis'], ['النموذج', 'agents'], ['الافتراضات', 'context'], ['النتيجة', 'diagnosis'], ['درجة الثقة', 'quality'], ['المستخدم', 'governance'], ['التوصية', 'solutions'], ['القرار', 'decision'], ['التنفيذ', 'execution'], ['الأثر', 'impact']];
 const RD_DIMS = ['الاكتمال', 'الدقة', 'الاتساق', 'الحداثة', 'التفرّد', 'الصلاحية', 'الموثوقية'];
 const RD_LV = { c: ['t-c', 'حرج'], h: ['t-h', 'مرتفع'], m: ['t-m', 'متوسط'], l: ['t-s', 'منخفض'], s: ['t-s', 'منخفض'] };
@@ -275,7 +267,7 @@ const rdGreet = () => (!CFG.identity.greeting || /^(مساء|صباح) الخي�
 const rdNum = (n) => Number(n).toLocaleString('en-US');
 function rdNavActive(r) {
   if (r === 'home') return 'home';
-  if (['axes', 'request', 'hub', 'info', 'contact', 'self', 'feed'].includes(r)) return r;
+  if (['axes', 'request', 'info', 'contact', 'self', 'feed'].includes(r)) return r;
   if (r === 'knowledge' || r === 'architecture') return 'info';
   if (NAV.some(g => g.items.some(([id]) => id === r)) && !['settings', 'inbox', 'users', 'account', 'governance'].includes(r)) return 'axes';
   return '';
@@ -301,7 +293,7 @@ renderTop = function () {
   const me = typeof rdAcct === 'function' ? rdAcct() : { name: 'د. عدنان' };
   const end = guest
     ? `<button type="button" class="tb-login" data-act="rd-signup">${ic('star', 16)}<span>إنشاء حساب</span></button><button type="button" class="btn sm" data-act="rd-login" style="height:40px">${ic('login', 16)}<span class="hide-sm">دخول</span></button>`
-    : `<button type="button" class="tb-pts" data-act="rd-hub" data-k="wallet" title="نقاطك — المحفظة">${ic('wallet', 16)}<span class="tb-pts-l">نقاطك</span><b>${rdNum(rdWal().bal)}</b></button>
+    : `<button type="button" class="tb-pts" data-act="rd-wallet" data-k="wallet" title="نقاطك — المحفظة">${ic('wallet', 16)}<span class="tb-pts-l">نقاطك</span><b>${rdNum(rdWal().bal)}</b></button>
        <button type="button" class="tb-top" data-act="rd-topup">${ic('plus', 15)}<span>اشحن رصيدك</span></button>
        ${admin && (!rdServer() || (typeof svCan === 'function' && svCan('config.edit'))) ? `<button type="button" class="icon-btn" data-go="feed" aria-label="تغذية البيانات" title="تغذية البيانات">${ic('feed', 18)}</button>` : ''}
        ${admin ? `<button type="button" class="icon-btn" data-go="governance" aria-label="سجل الأحداث">${ic('bell', 18)}<span class="dot"></span></button>
@@ -523,23 +515,19 @@ VIEWS.home = rdHome;
 /* ---------- محاور التحليل ---------- */
 VIEWS.axes = () => homeLauncher(); // replaced by the two-group page in 08o_flow
 
-/* ---------- نايوش هوب ---------- */
-VIEWS.hub = () => {
-  const tab = S.hubTab || 'services', w = rdWal(), guest = rdGuest();
-  const tabs = [['services', 'الخدمات', 'hub'], ['wallet', 'المحفظة والنقاط', 'wallet'], ['packs', 'الباقات', 'gift'], ['offers', 'العروض', 'offer']];
+/* ---------- المحفظة والنقاط (نايوش هوب نفسه منصة مستقلة: يُدخل منها إلى هنا، ولا رابط من هنا إليها) ---------- */
+VIEWS.wallet = () => {
+  const tab = ['packs', 'offers'].includes(S.walTab) ? S.walTab : 'wallet', w = rdWal(), guest = rdGuest();
+  const tabs = [['wallet', 'المحفظة والنقاط', 'wallet'], ['packs', 'الباقات', 'gift'], ['offers', 'العروض', 'offer']];
   let body = '';
-  if (tab === 'services') body = `<div class="rd-cards">${RD_SERVICES.map(([r, i, t, d, pts]) => `<button type="button" class="rd-card" data-go="${r}"><span class="ri" style="background:rgba(255,46,77,.1);color:var(--red)">${ic(i, 22)}</span><b>${t}</b><p>${d}</p><span class="row between" style="margin-top:auto"><span class="tag t-m">${pts} نقطة</span><span class="faint" style="font-size:12px">ابدأ ←</span></span></button>`).join('')}
-      <button type="button" class="rd-card" data-act="rd-app"><span class="ri" style="background:#10261a;color:var(--green)">${ic('phone', 22)}</span><b>تطبيق نايوش</b><p>استخدم المنظومة من جوالك وأضفها إلى الشاشة الرئيسية.</p></button>
-      <button type="button" class="rd-card" data-act="rd-contact" data-k="suggestion"><span class="ri" style="background:var(--yellowbg);color:var(--yellow)">${ic('bulb', 22)}</span><b>الشكاوى والمقترحات</b><p>رأيك يصل مباشرة لفريق نايوش ويُتابع برقم مرجعي.</p></button></div>
-      <p class="faint" style="font-size:12px;margin:0">أسعار النقاط استرشادية في هذه النسخة، وتُضبط عند تفعيل الدفع.</p>`;
   if (tab === 'wallet') body = guest ? `<div class="rd-bal"><span class="n">300</span><div class="stack" style="gap:4px;flex:1"><b style="font-size:17px">نقطة هدية عند إنشاء حسابك</b><span class="soft" style="font-size:13px">استخدمها في تحليل ملفاتك وطلب الاستشارات.</span></div><button type="button" class="btn primary" data-act="rd-login">تسجيل الدخول</button></div>`
     : `<div class="rd-bal"><div class="stack" style="gap:6px"><span class="lbl" style="color:#ffb3be">رصيدك الحالي</span><span class="n">${rdNum(w.bal)}<small style="font-size:16px;color:#ffb3be"> نقطة</small></span></div><div class="stack" style="gap:4px;flex:1;min-width:200px"><b style="font-size:15px">استشارة بلا قيود</b><span class="soft" style="font-size:13px">الرصيد لا ينتهي بمدة — استخدمه متى احتجت.</span></div><button type="button" class="btn primary" data-act="rd-topup">${ic('plus', 16)}إشحن رصيد</button></div>
       <section class="card" style="gap:8px"><h2 class="h-sec">سجل الحركات</h2>
       ${w.tx.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>العملية</th><th>النقاط</th><th>التاريخ</th></tr></thead><tbody>${w.tx.map(t => `<tr><td>${esc(t.t)}</td><td class="num" style="color:${t.pts >= 0 ? 'var(--green)' : 'var(--red)'};direction:ltr;text-align:right">${t.pts >= 0 ? '+' : ''}${rdNum(t.pts)}</td><td class="faint">${esc(t.at)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="faint">لا حركات بعد.</p>'}</section>`;
   if (tab === 'packs') body = `<div class="rd-cards">${rdPacks().map(p => `<div class="rd-card rd-pk ${p.best ? 'best' : ''}">${p.best ? '<span class="tag t-m rib">الأكثر طلبًا</span>' : ''}<span class="ri" style="background:var(--yellowbg);color:var(--yellow)">${ic('gift', 22)}</span><b>${p.name}</b><span class="rd-price">${rdNum(p.pts)} <small style="font-size:13px;color:var(--faint)">نقطة</small></span><p>${p.d}</p><span class="soft" style="font-size:14px;font-weight:700">${rdNum(p.price)} ${rdCur()}</span><button type="button" class="btn ${p.best ? 'primary' : ''}" data-act="${guest ? 'rd-login' : 'rd-topup'}" data-k="${p.id}">اختيار الباقة</button></div>`).join('')}</div>`;
   if (tab === 'offers') body = `<div class="rd-cards">${rdOffers().map(o => `<div class="rd-card"><span class="ri" style="background:rgba(255,46,77,.1);color:var(--red)">${ic('offer', 22)}</span><b>${o.t}</b><p>${o.d} · ${o.until}</p><span class="row between"><code style="font:700 14px var(--f-mono);color:var(--yellow);border:1px dashed var(--yellowline);padding:4px 10px;border-radius:8px;direction:ltr">${o.code}</code><button type="button" class="btn sm" data-act="${guest ? 'rd-login' : 'rd-topup'}" data-k="${o.pack || 'p300'}|${o.code}">استخدم العرض</button></span></div>`).join('')}</div>`;
-  return `<section class="stack" style="gap:6px"><h2 class="pg-title">نايوش هوب</h2><p class="lead" style="margin:0">خدمات المنظومة، رصيدك، الباقات والعروض في مكان واحد.</p></section>
-    <div class="rd-tabs" role="tablist">${tabs.map(([id, l, i]) => `<button type="button" role="tab" data-act="rd-hub" data-k="${id}" aria-selected="${tab === id}">${ic(i, 16)}${l}</button>`).join('')}</div>${body}
+  return `<section class="stack" style="gap:6px"><h2 class="pg-title">المحفظة والنقاط</h2><p class="lead" style="margin:0">رصيدك والباقات والعروض في مكان واحد.</p></section>
+    <div class="rd-tabs" role="tablist">${tabs.map(([id, l, i]) => `<button type="button" role="tab" data-act="rd-wallet" data-k="${id}" aria-selected="${tab === id}">${ic(i, 16)}${l}</button>`).join('')}</div>${body}
     <div class="banner y">${ic('info', 18, 'style="color:var(--yellow)"')}<span style="flex:1">الدفع في هذه النسخة تجريبي: لا تُطلب بيانات بطاقة ولا يُخصم أي مبلغ. يُربط الدفع الفعلي لاحقًا ببوابة دفع معتمدة.</span></div>`;
 };
 
@@ -670,7 +658,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && RD_MOD) 
 function rdHandle(act, k, el) {
   switch (act) {
     case 'rd-tick-x': S.tkHide = true; render(); return true;
-    case 'rd-promo': { const [r, t] = String(k).split('|'); if (r === 'hub') S.hubTab = t; if (r === 'contact') { (S.cform || (S.cform = { kind: 'inquiry' })).kind = t; } if (r === 'home' && t === 'start') { S.hmStep = 1; go('home'); setTimeout(() => { const c = document.getElementById('hm-3'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 30); return true; } go(r); return true; }
+    case 'rd-promo': { const [r, t] = String(k).split('|'); if (r === 'wallet') S.walTab = t; if (r === 'contact') { (S.cform || (S.cform = { kind: 'inquiry' })).kind = t; } if (r === 'home' && t === 'start') { S.hmStep = 1; go('home'); setTimeout(() => { const c = document.getElementById('hm-3'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 30); return true; } go(r); return true; }
     case 'rd-login': rdLogin(); return true;
     case 'rd-logout': if (rdServer()) { if (typeof svLogout === 'function') svLogout(); return true; } S.guest = true; S.tour.on = false; RD_MOD = null; rdModal(null); go('home'); toast('خرجت من الحساب — تشاهد الآن الصفحة العامة'); return true;
     case 'rd-demo-in': { const nx = RD_MOD && RD_MOD.next; S.guest = false; RD_MOD = null; rdModal(null); toast('مرحبا د. عدنان'); go(nx || 'home'); return true; }
@@ -678,7 +666,7 @@ function rdHandle(act, k, el) {
     case 'rd-close-bg': if (el && el.classList.contains('rd-ov')) { RD_MOD = null; rdModal(null); } return true;
     case 'rd-bot': go('ask'); return true;
     case 'rd-app': rdModal('app'); return true;
-    case 'rd-hub': S.hubTab = k || 'services'; if (S.route !== 'hub') go('hub'); else render(); return true;
+    case 'rd-wallet': S.walTab = k || 'wallet'; if (S.route !== 'wallet') go('wallet'); else render(); return true;
     case 'rd-topup': { const [p, c] = String(k || '').split('|'); rdModal('topup', { pack: p || ((rdPacks().find(x => x.best) || rdPacks()[0] || {}).id), code: c || '', pay: 'mada' }); return true; }
     case 'rd-pk': RD_MOD.pack = k; rdModal('topup', RD_MOD); return true;
     case 'rd-paym': RD_MOD.pay = k; rdModal('topup', RD_MOD); return true;

@@ -3,6 +3,7 @@
 const db = require('../db');
 const audit = require('../audit');
 const { requireUser, requirePerm } = require('../auth');
+const { hiddenList } = require('./ui_refs');
 const { send, readJson, clientIp, bad, HttpError } = require('../http');
 
 function readCfg() {
@@ -15,12 +16,12 @@ module.exports = (r) => {
   r.add('GET', '/api/public/identity', async (req, res) => {
     const { cfg } = readCfg();
     const i = cfg.identity || {}, t = cfg.theme || {};
-    send(res, 200, { brandAr: i.brandAr || null, brandEn: i.brandEn || null, brandSub: i.brandSub || null, theme: { red: t.red || null, action: t.action || null, yellow: t.yellow || null }, clientAxes: Array.isArray(cfg.clientAxes) ? cfg.clientAxes : null });
+    send(res, 200, { brandAr: i.brandAr || null, brandEn: i.brandEn || null, brandSub: i.brandSub || null, theme: { red: t.red || null, action: t.action || null, yellow: t.yellow || null }, clientAxes: Array.isArray(cfg.clientAxes) ? cfg.clientAxes : null, uiHidden: hiddenList() });
   });
 
   r.add('GET', '/api/config', async (req, res) => {
     requireUser(req);
-    send(res, 200, readCfg());
+    send(res, 200, { ...readCfg(), uiHidden: hiddenList() });
   });
 
   r.add('PUT', '/api/config', async (req, res) => {

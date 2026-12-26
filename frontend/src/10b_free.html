@@ -8,7 +8,7 @@ const rdFree = () => !CFG.commerce || CFG.commerce.free !== false;
   const st = document.createElement('style');
   st.textContent = `
 .free-mode .tb-pts,.free-mode .tb-top,.free-mode [data-act="rd-topup"],
-.free-mode [data-act="rd-hub"][data-k="wallet"],.free-mode [data-act="rd-hub"][data-k="packs"],.free-mode [data-act="rd-hub"][data-k="offers"],
+.free-mode [data-act="rd-wallet"][data-k="wallet"],.free-mode [data-act="rd-wallet"][data-k="packs"],.free-mode [data-act="rd-wallet"][data-k="offers"],
 .free-mode .fr-gone{display:none!important}
 .rq-cost.fr-cost{border-color:#1e8a5566}
 .fr-tag{display:inline-flex;align-items:center;gap:4px}`;
@@ -19,7 +19,7 @@ const rdFree = () => !CFG.commerce || CFG.commerce.free !== false;
 const _frTicker = rdTicker;
 rdTicker = function () {
   if (!rdFree()) return _frTicker();
-  const keep = RD_PROMO.slice(); RD_PROMO.splice(0, RD_PROMO.length, ...keep.filter(([, , k]) => !/^hub\|(wallet|offers|packs)$/.test(k)));
+  const keep = RD_PROMO.slice(); RD_PROMO.splice(0, RD_PROMO.length, ...keep.filter(([, , k]) => !/^wallet\|(wallet|offers|packs)$/.test(k)));
   try { return RD_PROMO.length ? _frTicker() : ''; } finally { RD_PROMO.splice(0, RD_PROMO.length, ...keep); }
 };
 
@@ -36,11 +36,15 @@ const _frHandle = handle;
 handle = function (act, k, el) {
   if (rdFree()) {
     if (act === 'rd-topup') { toast('التحليل مجاني حاليًا — لا حاجة لشحن الرصيد.'); return; }
-    if (act === 'rd-hub' && /^(wallet|packs|offers)$/.test(k || '')) { S.hubTab = 'services'; if (S.route !== 'hub') go('hub'); else render(); return; }
-    if (act === 'rd-promo' && /^hub\|(wallet|offers|packs)$/.test(k || '')) { S.hubTab = 'services'; go('hub'); return; }
+    if (act === 'rd-wallet') { toast('التحليل مجاني حاليًا — لا حاجة للمحفظة.'); return; }
+    if (act === 'rd-promo' && /^wallet\|(wallet|offers|packs)$/.test(k || '')) { go('axes'); return; }
   }
   return _frHandle(act, k, el);
 };
+
+// the wallet page is closed while the system is free
+const _frEff = effRoute;
+effRoute = function () { const r = _frEff(); return r === 'wallet' && rdFree() ? 'home' : r; };
 
 // welcome-points toasts lose their points part
 const _frToast = toast;
@@ -64,9 +68,6 @@ function frApply() {
   const root = document.getElementById('app'); if (!root) return;
   // «طلباتي وتقاريري»: the balance / cost line
   root.querySelectorAll('.lead').forEach(p => { if (/رصيدك\s*[\d,٬]*\s*نقطة\s*·\s*تكلفة الطلب/.test(p.textContent) && !p.dataset.fr) { p.dataset.fr = '1'; p.textContent = 'التحليل مجاني حاليًا — اطلب ما تحتاجه من التحليلات.'; } });
-  // نايوش هوب: subtitle and the points-price note
-  root.querySelectorAll('.lead').forEach(p => { if (/^خدمات المنظومة، رصيدك، الباقات والعروض/.test(p.textContent) && !p.dataset.fr) { p.dataset.fr = '1'; p.textContent = 'خدمات المنظومة في مكان واحد — كلها مجانية حاليًا.'; } });
-  root.querySelectorAll('p.faint').forEach(p => { if (/أسعار النقاط استرشادية/.test(p.textContent)) p.classList.add('fr-gone'); });
   // service tags «50 نقطة» → «مجاني»
   root.querySelectorAll('.tag').forEach(t => { if (/^\s*[\d,٬]+\s*نقطة\s*$/.test(t.textContent)) { t.textContent = 'مجاني'; t.classList.remove('t-m'); t.classList.add('t-s'); } });
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
