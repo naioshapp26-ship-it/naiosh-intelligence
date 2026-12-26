@@ -21,7 +21,7 @@ const FD_SCOPE = {
 };
 const FD_INFO = [['about', 'عن نايوش'], ['how', 'كيف تعمل نايوش — رحلة التحليل'], ['principles', 'مبادئ المنظومة'], ['privacy', 'الخصوصية وحماية البيانات'], ['terms', 'الشروط والأحكام'], ['faq', 'الأسئلة الشائعة'], ['verify', 'التحقق من التقارير'], ['points', 'النقاط والدفع'], ['contact', 'التواصل والشكاوى والمقترحات']];
 const FD_HUB = [['services', 'الخدمات'], ['wallet', 'المحفظة والنقاط'], ['packs', 'الباقات'], ['offers', 'العروض'], ['payment', 'طرق الدفع وأكواد الخصم']];
-const FD_NOT_AXIS = ['home', 'ask', 'request', 'results', 'myreqs', 'settings', 'feed', 'system', 'governance', 'integration', 'knowledge', 'agents', 'reports', 'architecture', 'axes', 'hub', 'info', 'contact', 'register', 'verify', 'denied'];
+const FD_NOT_AXIS = ['home', 'ask', 'request', 'results', 'myreqs', 'settings', 'feed', 'system', 'governance', 'integration', 'knowledge', 'agents', 'reports', 'architecture', 'axes', 'wallet', 'info', 'contact', 'register', 'verify', 'denied'];
 function fdAxisGroups() {
   const tops = (typeof DASH_TOPICS !== 'undefined' ? DASH_TOPICS : []).map(t => ['t:' + t.id, 'تحليل ' + t.name]);
   const items = NAV.flatMap(g => g.items.map(([id, l]) => [id, l, g.t])).filter(([id]) => !FD_NOT_AXIS.includes(id) && !String(id).startsWith('t:'));

@@ -7167,9 +7167,9 @@ button.rd-card:hover{border-color:var(--line3);transform:translateY(-2px)}
 </style>
 <script data-app="">
 /* ================= v28 redesign =================
-   • top navigation (الرئيسية · محاور التحليل · طلب تحليل · نايوش هوب · مركز المعلومات · اتصل بنا · أنا 360) above the page; the side menu stays.
+   • top navigation (الرئيسية · محاور التحليل · طلب تحليل · مركز المعلومات · اتصل بنا · أنا 360) above the page; the side menu stays.
    • a promo ticker, a new home laid out like the vision video, a public version of it for visitors (sample data).
-   • نايوش هوب with wallet, points, packages and offers (demo only: no real payment), اتصل بنا (complaints, suggestions,
+   • a wallet page with points, packages and offers (demo only: no real payment; closed while the system is free), اتصل بنا (complaints, suggestions,
      inquiries — stored on the server when there is one), مركز المعلومات, and محاور التحليل as its own page. */
 Object.assign(P, {
   hub: 'M12 2l8.5 5v10L12 22l-8.5-5V7z M12 22V12 M20.5 7L12 12 3.5 7',
@@ -7192,26 +7192,18 @@ Object.assign(P, {
 });
 Object.assign(TITLES, {
   axes: ['كل محاور التحليل في المنظومة', 'محاور التحليل'],
-  hub: ['الخدمات · المحفظة · العروض', 'نايوش هوب'],
+  wallet: ['الرصيد · الباقات · العروض', 'المحفظة والنقاط'],
   info: ['ما هي نايوش وكيف تعمل', 'مركز المعلومات'],
   contact: ['الشكاوى · المقترحات · الاستفسارات', 'اتصل بنا']
 });
-const RD_PUBLIC = ['home', 'axes', 'hub', 'info', 'contact', 'register', 'verify'];
-const RD_TOP = [['home', 'الرئيسية'], ['axes', 'محاور التحليل', null, null, 'axes'], ['feed', 'تغذية النظام', null, null, 'feed'], ['myreqs', 'طلباتي وتقاريري'], ['hub', 'نايوش هوب'], ['sug', 'المقترحات', 'rd-contact', 'suggestion', 'bulb'], ['cmp', 'الشكاوى', 'rd-contact', 'complaint', 'risks'], ['info', 'مركز المعلومات'], ['contact', 'اتصل بنا'], ['self', 'أنا 360']];
+const RD_PUBLIC = ['home', 'axes', 'wallet', 'info', 'contact', 'register', 'verify'];
+const RD_TOP = [['home', 'الرئيسية'], ['axes', 'محاور التحليل', null, null, 'axes'], ['feed', 'تغذية النظام', null, null, 'feed'], ['myreqs', 'طلباتي وتقاريري'], ['sug', 'المقترحات', 'rd-contact', 'suggestion', 'bulb'], ['cmp', 'الشكاوى', 'rd-contact', 'complaint', 'risks'], ['info', 'مركز المعلومات'], ['contact', 'اتصل بنا'], ['self', 'أنا 360']];
 const RD_CURS = { JOD: 'د.أ', SAR: 'ر.س', AED: 'د.إ', KWD: 'د.ك', QAR: 'ر.ق', BHD: 'د.ب', OMR: 'ر.ع', EGP: 'ج.م', USD: '$', CAD: 'CAD', EUR: '€', GBP: '£' };
 const rdCur = () => { const c = String((CFG.commerce || {}).currency || 'JOD'); return RD_CURS[c] || c; };
 const rdPacks = () => (CFG.packs || []).filter(p => p && +p.pts > 0).map((p, i) => ({ ...p, id: p.id || 'p' + i, pts: +p.pts, price: +p.price || 0 }));
 const rdOffers = () => (CFG.offers || []).filter(o => o && o.code).map(o => ({ ...o, code: String(o.code).toUpperCase(), pct: +o.pct || 0 }));
 const rdCost = () => (typeof rdFree === 'function' && rdFree()) ? 0 : Math.max(0, Math.round(+((CFG.commerce || {}).requestCost) || 0));
-const RD_PROMO = [['offer', 'خصومات على الخدمات', 'hub|offers'], ['play', 'ابدأ الآن', 'home|start'], ['flag', 'عروض محدودة', 'hub|offers'], ['gift', '300 نقطة هدية لكل حساب جديد', 'hub|wallet'], ['bulb', 'أرسل مقترحك وساعدنا نتحسن', 'contact|suggestion']];
-const RD_SERVICES = [
-  ['results', 'chart', 'تحليل ملف بيانات', 'ارفع ملفك واحصل على 10 أنواع تحليل ولوحة تحكم', 50],
-  ['request', 'request', 'طلب تحليل مع محلل', 'نموذج كامل يصل لفريق التحليل مع المرفقات', 120],
-  ['consult', 'consult', 'استشارة متكاملة', 'من المشكلة إلى القرار وقياس الأثر (13 مرحلة)', 250],
-  ['eco', 'coin', 'دراسة جدوى مشروع جانبي', 'التكاليف والعائد ونقطة التعادل والمخاطر', 200],
-  ['reports', 'reports', 'تقرير تنفيذي', 'PDF و Excel جاهز للعرض على الإدارة', 80],
-  ['self', 'self', 'تحليل الذات أنا 360', 'نقاط القوة والقيم والمسار المهني', 60]
-];
+const RD_PROMO = [['offer', 'خصومات على الخدمات', 'wallet|offers'], ['play', 'ابدأ الآن', 'home|start'], ['flag', 'عروض محدودة', 'wallet|offers'], ['gift', '300 نقطة هدية لكل حساب جديد', 'wallet|wallet'], ['bulb', 'أرسل مقترحك وساعدنا نتحسن', 'contact|suggestion']];
 const RD_JOURNEY = [['البيانات المستخدمة', 'data'], ['الاستلام', 'request'], ['التحليل', 'analysis'], ['النموذج', 'agents'], ['الافتراضات', 'context'], ['النتيجة', 'diagnosis'], ['درجة الثقة', 'quality'], ['المستخدم', 'governance'], ['التوصية', 'solutions'], ['القرار', 'decision'], ['التنفيذ', 'execution'], ['الأثر', 'impact']];
 const RD_DIMS = ['الاكتمال', 'الدقة', 'الاتساق', 'الحداثة', 'التفرّد', 'الصلاحية', 'الموثوقية'];
 const RD_LV = { c: ['t-c', 'حرج'], h: ['t-h', 'مرتفع'], m: ['t-m', 'متوسط'], l: ['t-s', 'منخفض'], s: ['t-s', 'منخفض'] };
@@ -7229,7 +7221,7 @@ const rdGreet = () => (!CFG.identity.greeting || /^(مساء|صباح) الخي�
 const rdNum = (n) => Number(n).toLocaleString('en-US');
 function rdNavActive(r) {
   if (r === 'home') return 'home';
-  if (['axes', 'request', 'hub', 'info', 'contact', 'self', 'feed'].includes(r)) return r;
+  if (['axes', 'request', 'info', 'contact', 'self', 'feed'].includes(r)) return r;
   if (r === 'knowledge' || r === 'architecture') return 'info';
   if (NAV.some(g => g.items.some(([id]) => id === r)) && !['settings', 'inbox', 'users', 'account', 'governance'].includes(r)) return 'axes';
   return '';
@@ -7255,7 +7247,7 @@ renderTop = function () {
   const me = typeof rdAcct === 'function' ? rdAcct() : { name: 'د. عدنان' };
   const end = guest
     ? `<button type="button" class="tb-login" data-act="rd-signup">${ic('star', 16)}<span>إنشاء حساب</span></button><button type="button" class="btn sm" data-act="rd-login" style="height:40px">${ic('login', 16)}<span class="hide-sm">دخول</span></button>`
-    : `<button type="button" class="tb-pts" data-act="rd-hub" data-k="wallet" title="نقاطك — المحفظة">${ic('wallet', 16)}<span class="tb-pts-l">نقاطك</span><b>${rdNum(rdWal().bal)}</b></button>
+    : `<button type="button" class="tb-pts" data-act="rd-wallet" data-k="wallet" title="نقاطك — المحفظة">${ic('wallet', 16)}<span class="tb-pts-l">نقاطك</span><b>${rdNum(rdWal().bal)}</b></button>
        <button type="button" class="tb-top" data-act="rd-topup">${ic('plus', 15)}<span>اشحن رصيدك</span></button>
        ${admin && (!rdServer() || (typeof svCan === 'function' && svCan('config.edit'))) ? `<button type="button" class="icon-btn" data-go="feed" aria-label="تغذية البيانات" title="تغذية البيانات">${ic('feed', 18)}</button>` : ''}
        ${admin ? `<button type="button" class="icon-btn" data-go="governance" aria-label="سجل الأحداث">${ic('bell', 18)}<span class="dot"></span></button>
@@ -7477,23 +7469,19 @@ VIEWS.home = rdHome;
 /* ---------- محاور التحليل ---------- */
 VIEWS.axes = () => homeLauncher(); // replaced by the two-group page in 08o_flow
 
-/* ---------- نايوش هوب ---------- */
-VIEWS.hub = () => {
-  const tab = S.hubTab || 'services', w = rdWal(), guest = rdGuest();
-  const tabs = [['services', 'الخدمات', 'hub'], ['wallet', 'المحفظة والنقاط', 'wallet'], ['packs', 'الباقات', 'gift'], ['offers', 'العروض', 'offer']];
+/* ---------- المحفظة والنقاط (نايوش هوب نفسه منصة مستقلة: يُدخل منها إلى هنا، ولا رابط من هنا إليها) ---------- */
+VIEWS.wallet = () => {
+  const tab = ['packs', 'offers'].includes(S.walTab) ? S.walTab : 'wallet', w = rdWal(), guest = rdGuest();
+  const tabs = [['wallet', 'المحفظة والنقاط', 'wallet'], ['packs', 'الباقات', 'gift'], ['offers', 'العروض', 'offer']];
   let body = '';
-  if (tab === 'services') body = `<div class="rd-cards">${RD_SERVICES.map(([r, i, t, d, pts]) => `<button type="button" class="rd-card" data-go="${r}"><span class="ri" style="background:rgba(255,46,77,.1);color:var(--red)">${ic(i, 22)}</span><b>${t}</b><p>${d}</p><span class="row between" style="margin-top:auto"><span class="tag t-m">${pts} نقطة</span><span class="faint" style="font-size:12px">ابدأ ←</span></span></button>`).join('')}
-      <button type="button" class="rd-card" data-act="rd-app"><span class="ri" style="background:#10261a;color:var(--green)">${ic('phone', 22)}</span><b>تطبيق نايوش</b><p>استخدم المنظومة من جوالك وأضفها إلى الشاشة الرئيسية.</p></button>
-      <button type="button" class="rd-card" data-act="rd-contact" data-k="suggestion"><span class="ri" style="background:var(--yellowbg);color:var(--yellow)">${ic('bulb', 22)}</span><b>الشكاوى والمقترحات</b><p>رأيك يصل مباشرة لفريق نايوش ويُتابع برقم مرجعي.</p></button></div>
-      <p class="faint" style="font-size:12px;margin:0">أسعار النقاط استرشادية في هذه النسخة، وتُضبط عند تفعيل الدفع.</p>`;
   if (tab === 'wallet') body = guest ? `<div class="rd-bal"><span class="n">300</span><div class="stack" style="gap:4px;flex:1"><b style="font-size:17px">نقطة هدية عند إنشاء حسابك</b><span class="soft" style="font-size:13px">استخدمها في تحليل ملفاتك وطلب الاستشارات.</span></div><button type="button" class="btn primary" data-act="rd-login">تسجيل الدخول</button></div>`
     : `<div class="rd-bal"><div class="stack" style="gap:6px"><span class="lbl" style="color:#ffb3be">رصيدك الحالي</span><span class="n">${rdNum(w.bal)}<small style="font-size:16px;color:#ffb3be"> نقطة</small></span></div><div class="stack" style="gap:4px;flex:1;min-width:200px"><b style="font-size:15px">استشارة بلا قيود</b><span class="soft" style="font-size:13px">الرصيد لا ينتهي بمدة — استخدمه متى احتجت.</span></div><button type="button" class="btn primary" data-act="rd-topup">${ic('plus', 16)}إشحن رصيد</button></div>
       <section class="card" style="gap:8px"><h2 class="h-sec">سجل الحركات</h2>
       ${w.tx.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>العملية</th><th>النقاط</th><th>التاريخ</th></tr></thead><tbody>${w.tx.map(t => `<tr><td>${esc(t.t)}</td><td class="num" style="color:${t.pts >= 0 ? 'var(--green)' : 'var(--red)'};direction:ltr;text-align:right">${t.pts >= 0 ? '+' : ''}${rdNum(t.pts)}</td><td class="faint">${esc(t.at)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="faint">لا حركات بعد.</p>'}</section>`;
   if (tab === 'packs') body = `<div class="rd-cards">${rdPacks().map(p => `<div class="rd-card rd-pk ${p.best ? 'best' : ''}">${p.best ? '<span class="tag t-m rib">الأكثر طلبًا</span>' : ''}<span class="ri" style="background:var(--yellowbg);color:var(--yellow)">${ic('gift', 22)}</span><b>${p.name}</b><span class="rd-price">${rdNum(p.pts)} <small style="font-size:13px;color:var(--faint)">نقطة</small></span><p>${p.d}</p><span class="soft" style="font-size:14px;font-weight:700">${rdNum(p.price)} ${rdCur()}</span><button type="button" class="btn ${p.best ? 'primary' : ''}" data-act="${guest ? 'rd-login' : 'rd-topup'}" data-k="${p.id}">اختيار الباقة</button></div>`).join('')}</div>`;
   if (tab === 'offers') body = `<div class="rd-cards">${rdOffers().map(o => `<div class="rd-card"><span class="ri" style="background:rgba(255,46,77,.1);color:var(--red)">${ic('offer', 22)}</span><b>${o.t}</b><p>${o.d} · ${o.until}</p><span class="row between"><code style="font:700 14px var(--f-mono);color:var(--yellow);border:1px dashed var(--yellowline);padding:4px 10px;border-radius:8px;direction:ltr">${o.code}</code><button type="button" class="btn sm" data-act="${guest ? 'rd-login' : 'rd-topup'}" data-k="${o.pack || 'p300'}|${o.code}">استخدم العرض</button></span></div>`).join('')}</div>`;
-  return `<section class="stack" style="gap:6px"><h2 class="pg-title">نايوش هوب</h2><p class="lead" style="margin:0">خدمات المنظومة، رصيدك، الباقات والعروض في مكان واحد.</p></section>
-    <div class="rd-tabs" role="tablist">${tabs.map(([id, l, i]) => `<button type="button" role="tab" data-act="rd-hub" data-k="${id}" aria-selected="${tab === id}">${ic(i, 16)}${l}</button>`).join('')}</div>${body}
+  return `<section class="stack" style="gap:6px"><h2 class="pg-title">المحفظة والنقاط</h2><p class="lead" style="margin:0">رصيدك والباقات والعروض في مكان واحد.</p></section>
+    <div class="rd-tabs" role="tablist">${tabs.map(([id, l, i]) => `<button type="button" role="tab" data-act="rd-wallet" data-k="${id}" aria-selected="${tab === id}">${ic(i, 16)}${l}</button>`).join('')}</div>${body}
     <div class="banner y">${ic('info', 18, 'style="color:var(--yellow)"')}<span style="flex:1">الدفع في هذه النسخة تجريبي: لا تُطلب بيانات بطاقة ولا يُخصم أي مبلغ. يُربط الدفع الفعلي لاحقًا ببوابة دفع معتمدة.</span></div>`;
 };
 
@@ -7624,7 +7612,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && RD_MOD) 
 function rdHandle(act, k, el) {
   switch (act) {
     case 'rd-tick-x': S.tkHide = true; render(); return true;
-    case 'rd-promo': { const [r, t] = String(k).split('|'); if (r === 'hub') S.hubTab = t; if (r === 'contact') { (S.cform || (S.cform = { kind: 'inquiry' })).kind = t; } if (r === 'home' && t === 'start') { S.hmStep = 1; go('home'); setTimeout(() => { const c = document.getElementById('hm-3'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 30); return true; } go(r); return true; }
+    case 'rd-promo': { const [r, t] = String(k).split('|'); if (r === 'wallet') S.walTab = t; if (r === 'contact') { (S.cform || (S.cform = { kind: 'inquiry' })).kind = t; } if (r === 'home' && t === 'start') { S.hmStep = 1; go('home'); setTimeout(() => { const c = document.getElementById('hm-3'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 30); return true; } go(r); return true; }
     case 'rd-login': rdLogin(); return true;
     case 'rd-logout': if (rdServer()) { if (typeof svLogout === 'function') svLogout(); return true; } S.guest = true; S.tour.on = false; RD_MOD = null; rdModal(null); go('home'); toast('خرجت من الحساب — تشاهد الآن الصفحة العامة'); return true;
     case 'rd-demo-in': { const nx = RD_MOD && RD_MOD.next; S.guest = false; RD_MOD = null; rdModal(null); toast('مرحبا د. عدنان'); go(nx || 'home'); return true; }
@@ -7632,7 +7620,7 @@ function rdHandle(act, k, el) {
     case 'rd-close-bg': if (el && el.classList.contains('rd-ov')) { RD_MOD = null; rdModal(null); } return true;
     case 'rd-bot': go('ask'); return true;
     case 'rd-app': rdModal('app'); return true;
-    case 'rd-hub': S.hubTab = k || 'services'; if (S.route !== 'hub') go('hub'); else render(); return true;
+    case 'rd-wallet': S.walTab = k || 'wallet'; if (S.route !== 'wallet') go('wallet'); else render(); return true;
     case 'rd-topup': { const [p, c] = String(k || '').split('|'); rdModal('topup', { pack: p || ((rdPacks().find(x => x.best) || rdPacks()[0] || {}).id), code: c || '', pay: 'mada' }); return true; }
     case 'rd-pk': RD_MOD.pack = k; rdModal('topup', RD_MOD); return true;
     case 'rd-paym': RD_MOD.pay = k; rdModal('topup', RD_MOD); return true;
@@ -7828,7 +7816,7 @@ NAV.forEach(g => { g.items = g.items.filter(([id]) => id !== 'request' && id !==
     { id: 'commerce', title: 'الاشتراك والنقاط', icon: 'wallet', kind: 'obj', desc: 'العملة، نقاط الترحيب للحساب الجديد، وتكلفة طلب التحليل بالنقاط. تنطبق على الخادم فور النشر.', fields: [
       F('free', 'النظام مجاني الآن — إخفاء النقاط والرصيد والشحن والعروض عن الجميع (إلى أن تُعتمد قيمة النقطة)', 'bool'), F('currency', 'العملة', 'select', cur), F('welcomePoints', 'نقاط الترحيب عند التحقق من الحساب', 'number'), F('requestCost', 'تكلفة طلب التحليل (نقطة)', 'number'),
       F('allowExcel', 'السماح بتنزيل التقرير بصيغة Excel أيضًا', 'bool'), F('promise', 'الوعد الذي يظهر للعميل بعد الإرسال', 'text', null, true)] },
-    { id: 'packs', title: 'باقات الشحن', icon: 'gift', kind: 'list', item: 'باقة', sum: 'name', desc: 'الباقات في نايوش هوب ونافذة الشحن. السعر بالعملة المختارة في «الاشتراك والنقاط».', fields: [
+    { id: 'packs', title: 'باقات الشحن', icon: 'gift', kind: 'list', item: 'باقة', sum: 'name', desc: 'الباقات في صفحة المحفظة ونافذة الشحن. السعر بالعملة المختارة في «الاشتراك والنقاط».', fields: [
       F('id', 'الرمز (بالإنجليزية)'), F('name', 'الاسم'), F('pts', 'النقاط', 'number'), F('price', 'السعر', 'number'), F('d', 'الوصف', 'text', null, true), F('best', 'الأكثر طلبًا', 'bool')],
       tpl: { id: 'pNEW', name: 'باقة جديدة', pts: 500, price: 39, d: '', best: false } },
     { id: 'offers', title: 'العروض وأكواد الخصم', icon: 'offer', kind: 'list', item: 'عرضًا', sum: 'code', desc: 'أكواد الخصم وشريط العروض. اترك «الباقة» فارغة ليعمل الكود على كل الباقات.', fields: [
@@ -8217,7 +8205,7 @@ VIEWS.myreqs = () => {
   const list = rdMyReqs(), w = rdWal(), sel = S.myreqSel;
   const wp = rdServer() && w.exempt ? 'طلباتك معفاة من النقاط (فريق نايوش)' : `رصيدك <b style="color:var(--yellow)">${rdNum(w.bal)}</b> نقطة · تكلفة الطلب ${rdNum(rdCost())}`;
   const head = `<section class="row between" style="gap:12px;align-items:flex-end"><div class="stack" style="gap:6px"><h2 class="pg-title">طلباتي وتقاريري</h2><p class="lead" style="margin:0">${wp}</p></div>
-    <div class="row" style="gap:8px"><button type="button" class="btn" data-act="rd-hub" data-k="wallet">${ic('wallet', 16)}المحفظة</button><button type="button" class="btn primary" data-go="axes">${ic('plus', 16)}طلب تحليل جديد</button></div></section>`;
+    <div class="row" style="gap:8px"><button type="button" class="btn" data-act="rd-wallet" data-k="wallet">${ic('wallet', 16)}المحفظة</button><button type="button" class="btn primary" data-go="axes">${ic('plus', 16)}طلب تحليل جديد</button></div></section>`;
   if (!list.length) return head + `<section class="card" style="align-items:center;text-align:center;gap:12px;padding:40px 20px">${ic('myreqs', 40, 'style="color:var(--faint)"')}<h2 class="h-sec">لا طلبات بعد</h2><p class="muted" style="margin:0">اختر محور التحليل، املأ النموذج، ووافق على الخصوصية — ويبدأ التحليل فورًا.</p><button type="button" class="btn primary" data-go="axes">اختر محور التحليل</button></section>`;
   // requests that used to wait for a data file now get their report straight away
   list.forEach(q => { const j = rdJob(q.ref); if (j.state === 'wait' || j.state === 'manual') { j.state = 'run'; j.stage = 0; } if (j.state === 'run' && !RD_ACTIVE.has(q.ref)) setTimeout(() => rdRunJob(q.ref), 30); });
@@ -8363,7 +8351,7 @@ const _rd2H = analyticsHandle;
 analyticsHandle = function (act, k, el) { if (act && rd2Handle(act, k, el)) return true; return _rd2H(act, k, el); };
 
 /* ---------- side menu: hidden for everyone, opened from the menu icon by the NAIOSH team only ---------- */
-const RD_CLIENT_OK = ['home', 'ask', 'axes', 'request', 'myreqs', 'results', 'hub', 'info', 'contact', 'verify', 'self', 'account', 'denied', 'register'];
+const RD_CLIENT_OK = ['home', 'ask', 'axes', 'request', 'myreqs', 'results', 'wallet', 'info', 'contact', 'verify', 'self', 'account', 'denied', 'register'];
 function rdIsAdmin() {
   if (rdGuest()) return false;
   if (rdServer()) return typeof ME !== 'undefined' && !!ME && !['client', 'expert', 'expert_pending'].includes(ME.role);
@@ -8610,9 +8598,9 @@ function qaMatch(q, entries) {
   return { best: scored[0] || null, top: scored.slice(0, 3) };
 }
 const QA_TH = 0.42, QA_SUG = 0.22;
-const QA_SEED = [{"id": 1, "question": "ما هي نايوش؟", "variants": ["عرفني على نايوش", "شو هي منظومة نايوش", "ما هي منظومة نايوش للتحليل"], "answer": "نايوش منظومة تحليل تساعد المؤسسات والأفراد على فهم المشكلة واتخاذ القرار بناءً على البيانات: تختار محور التحليل، ترفع بياناتك، ويصلك تقرير موثّق بالنتائج والتوصيات. القرار دائمًا لك.", "category": "عن نايوش", "keywords": "نايوش,منظومة", "link": "info", "active": true, "uses": 0}, {"id": 2, "question": "كيف أطلب تحليلًا؟", "variants": ["كيف اطلب تحليل بيانات", "طريقة طلب التحليل", "بدي اعمل طلب تحليل"], "answer": "من «محاور التحليل» اختر الموضوع واضغط «طلب تحليل». يفتح النموذج جاهزًا بالموضوع؛ أرفق ملف بياناتك (Excel أو CSV أو غيره)، وافق على سياسة الخصوصية وأرسل. تتابع المراحل في «طلباتي وتقاريري».", "category": "الطلبات", "keywords": "طلب,تحليل,نموذج", "link": "axes", "active": true, "uses": 0}, {"id": 3, "question": "كم تكلفة طلب التحليل؟", "variants": ["كم سعر التحليل", "كم نقطة يحتاج الطلب", "تكلفة الطلب"], "answer": "يُخصم من رصيدك عدد النقاط المحدد للطلب عند الإرسال، ويُسترد تلقائيًا إذا رُفض الطلب. تظهر التكلفة ورصيدك قبل الإرسال مباشرة.", "category": "النقاط والدفع", "keywords": "تكلفة,سعر,نقاط", "link": "hub", "active": true, "uses": 0}, {"id": 4, "question": "كيف أشحن رصيدي؟", "variants": ["كيف اشحن نقاط", "شحن الرصيد", "اريد شراء نقاط"], "answer": "اضغط «اشحن رصيدك» أعلى الصفحة، اختر الباقة وطريقة الدفع، ويمكنك إدخال كود خصم إن وجد. الرصيد لا ينتهي بمدة.", "category": "النقاط والدفع", "keywords": "شحن,رصيد,باقة", "link": "hub", "active": true, "uses": 0}, {"id": 5, "question": "ما أنواع الملفات التي يمكنني رفعها؟", "variants": ["ما الملفات المقبولة", "هل اقدر ارفع صور او فيديو", "صيغ الملفات"], "answer": "يمكنك رفع أي ملف: Excel وCSV وPDF وWord وصور وفيديو. جداول البيانات (Excel وCSV) يبدأ تحليلها آليًا فورًا، وباقي الملفات يراجعها فريق التحليل ويُصدر تقريرك.", "category": "الطلبات", "keywords": "ملفات,رفع,صور,فيديو,اكسل", "link": "", "active": true, "uses": 0}, {"id": 6, "question": "كم يستغرق التحليل؟", "variants": ["متى يجهز التقرير", "مدة التحليل", "كم وقت ياخذ التحليل"], "answer": "التحليل الآلي لجداول البيانات يكتمل خلال دقائق من استلام الملف. الطلبات التي تحتوي صورًا أو مستندات فقط يراجعها فريق التحليل، ويصلك إشعار حين يجهز التقرير.", "category": "الطلبات", "keywords": "مدة,وقت,متى", "link": "myreqs", "active": true, "uses": 0}, {"id": 7, "question": "كيف أتحقق من أصالة التقرير؟", "variants": ["هل التقرير اصلي", "التحقق من التقرير", "رمز التحقق"], "answer": "كل تقرير يحمل رمز تحقق أسفل كل صفحة. افتح «التحقق من تقرير» واكتب الرمز، ويمكنك اختيار ملف PDF لمقارنة بصمته بالنسخة الأصلية المحفوظة لدى نايوش.", "category": "التقارير", "keywords": "تحقق,اصالة,رمز", "link": "verify", "active": true, "uses": 0}, {"id": 8, "question": "هل بياناتي آمنة؟", "variants": ["الخصوصية", "من يرى بياناتي", "هل تشاركون بياناتي"], "answer": "بياناتك لا يراها إلا أنت والمصرّح لهم من فريق نايوش حسب أدوارهم، وكل وصول مسجّل في سجل تدقيق لا يمكن تعديله. لا نبيع بياناتك ولا نشاركها دون موافقتك.", "category": "الخصوصية", "keywords": "خصوصيه,امان,بيانات", "link": "info", "active": true, "uses": 0}];
+const QA_SEED = [{"id": 1, "question": "ما هي نايوش؟", "variants": ["عرفني على نايوش", "شو هي منظومة نايوش", "ما هي منظومة نايوش للتحليل"], "answer": "نايوش منظومة تحليل تساعد المؤسسات والأفراد على فهم المشكلة واتخاذ القرار بناءً على البيانات: تختار محور التحليل، ترفع بياناتك، ويصلك تقرير موثّق بالنتائج والتوصيات. القرار دائمًا لك.", "category": "عن نايوش", "keywords": "نايوش,منظومة", "link": "info", "active": true, "uses": 0}, {"id": 2, "question": "كيف أطلب تحليلًا؟", "variants": ["كيف اطلب تحليل بيانات", "طريقة طلب التحليل", "بدي اعمل طلب تحليل"], "answer": "من «محاور التحليل» اختر الموضوع واضغط «طلب تحليل». يفتح النموذج جاهزًا بالموضوع؛ أرفق ملف بياناتك (Excel أو CSV أو غيره)، وافق على سياسة الخصوصية وأرسل. تتابع المراحل في «طلباتي وتقاريري».", "category": "الطلبات", "keywords": "طلب,تحليل,نموذج", "link": "axes", "active": true, "uses": 0}, {"id": 3, "question": "كم تكلفة طلب التحليل؟", "variants": ["كم سعر التحليل", "كم نقطة يحتاج الطلب", "تكلفة الطلب"], "answer": "يُخصم من رصيدك عدد النقاط المحدد للطلب عند الإرسال، ويُسترد تلقائيًا إذا رُفض الطلب. تظهر التكلفة ورصيدك قبل الإرسال مباشرة.", "category": "النقاط والدفع", "keywords": "تكلفة,سعر,نقاط", "link": "wallet", "active": true, "uses": 0}, {"id": 4, "question": "كيف أشحن رصيدي؟", "variants": ["كيف اشحن نقاط", "شحن الرصيد", "اريد شراء نقاط"], "answer": "اضغط «اشحن رصيدك» أعلى الصفحة، اختر الباقة وطريقة الدفع، ويمكنك إدخال كود خصم إن وجد. الرصيد لا ينتهي بمدة.", "category": "النقاط والدفع", "keywords": "شحن,رصيد,باقة", "link": "wallet", "active": true, "uses": 0}, {"id": 5, "question": "ما أنواع الملفات التي يمكنني رفعها؟", "variants": ["ما الملفات المقبولة", "هل اقدر ارفع صور او فيديو", "صيغ الملفات"], "answer": "يمكنك رفع أي ملف: Excel وCSV وPDF وWord وصور وفيديو. جداول البيانات (Excel وCSV) يبدأ تحليلها آليًا فورًا، وباقي الملفات يراجعها فريق التحليل ويُصدر تقريرك.", "category": "الطلبات", "keywords": "ملفات,رفع,صور,فيديو,اكسل", "link": "", "active": true, "uses": 0}, {"id": 6, "question": "كم يستغرق التحليل؟", "variants": ["متى يجهز التقرير", "مدة التحليل", "كم وقت ياخذ التحليل"], "answer": "التحليل الآلي لجداول البيانات يكتمل خلال دقائق من استلام الملف. الطلبات التي تحتوي صورًا أو مستندات فقط يراجعها فريق التحليل، ويصلك إشعار حين يجهز التقرير.", "category": "الطلبات", "keywords": "مدة,وقت,متى", "link": "myreqs", "active": true, "uses": 0}, {"id": 7, "question": "كيف أتحقق من أصالة التقرير؟", "variants": ["هل التقرير اصلي", "التحقق من التقرير", "رمز التحقق"], "answer": "كل تقرير يحمل رمز تحقق أسفل كل صفحة. افتح «التحقق من تقرير» واكتب الرمز، ويمكنك اختيار ملف PDF لمقارنة بصمته بالنسخة الأصلية المحفوظة لدى نايوش.", "category": "التقارير", "keywords": "تحقق,اصالة,رمز", "link": "verify", "active": true, "uses": 0}, {"id": 8, "question": "هل بياناتي آمنة؟", "variants": ["الخصوصية", "من يرى بياناتي", "هل تشاركون بياناتي"], "answer": "بياناتك لا يراها إلا أنت والمصرّح لهم من فريق نايوش حسب أدوارهم، وكل وصول مسجّل في سجل تدقيق لا يمكن تعديله. لا نبيع بياناتك ولا نشاركها دون موافقتك.", "category": "الخصوصية", "keywords": "خصوصيه,امان,بيانات", "link": "info", "active": true, "uses": 0}];
 const QA_CATS = ['عن نايوش', 'الطلبات', 'النقاط والدفع', 'التقارير', 'الخصوصية', 'محاور التحليل', 'الحساب', 'عام'];
-const QA_LINKS = [['', 'بدون رابط'], ['axes', 'محاور التحليل'], ['myreqs', 'طلباتي وتقاريري'], ['hub', 'نايوش هوب'], ['info', 'مركز المعلومات'], ['verify', 'التحقق من تقرير'], ['contact', 'اتصل بنا'], ['valuation', 'التقييم المالي للشركات']];
+const QA_LINKS = [['', 'بدون رابط'], ['axes', 'محاور التحليل'], ['myreqs', 'طلباتي وتقاريري'], ['wallet', 'المحفظة والنقاط'], ['info', 'مركز المعلومات'], ['verify', 'التحقق من تقرير'], ['contact', 'اتصل بنا'], ['valuation', 'التقييم المالي للشركات']];
 let QA_SV = null; // server copy { entries, unanswered }
 const qaData = () => {
   if (rdServer()) return QA_SV || { entries: [], unanswered: [] };
@@ -8750,7 +8738,7 @@ function qaScroll() { setTimeout(() => { const c = document.getElementById('qa-c
 function qaChatCard() {
   const H = S.qaChat || [];
   const msg = (m) => m.me ? `<div class="qa-msg me">${esc(m.t)}</div>` : m.r.found
-    ? `<div class="qa-msg bot">${esc(m.r.answer)}${m.r.link && TITLES[m.r.link] ? `<div style="margin-top:8px"><button type="button" class="btn sm" data-act="qa-ask-link" data-k="${esc(m.r.link)}">${esc(TITLES[m.r.link][1])}${ic('chev', 13)}</button></div>` : ''}${typeof qaAttachView === 'function' ? qaAttachView(m.r.attachments) : ''}<span class="meta">${m.r.ai ? 'إجابة مولّدة بالذكاء الاصطناعي من معلومات نايوش المعتمدة — تراجعها الإدارة' : `من الإجابات المدرّبة · «${esc(m.r.question)}» · تطابق ${m.r.score}%`}</span></div>`
+    ? `<div class="qa-msg bot">${esc(m.r.answer)}${m.r.link && TITLES[m.r.link] && !(m.r.link === 'wallet' && rdFree()) ? `<div style="margin-top:8px"><button type="button" class="btn sm" data-act="qa-ask-link" data-k="${esc(m.r.link)}">${esc(TITLES[m.r.link][1])}${ic('chev', 13)}</button></div>` : ''}${typeof qaAttachView === 'function' ? qaAttachView(m.r.attachments) : ''}<span class="meta">${m.r.ai ? 'إجابة مولّدة بالذكاء الاصطناعي من معلومات نايوش المعتمدة — تراجعها الإدارة' : `من الإجابات المدرّبة · «${esc(m.r.question)}» · تطابق ${m.r.score}%`}</span></div>`
     : `<div class="qa-msg bot">${m.r.err ? esc(m.r.err) : 'لم أتعلّم إجابة هذا السؤال بعد. سجّلته ليُضاف إلى تدريبي.'}${(m.r.suggestions || []).length ? `<div class="stack" style="gap:4px;margin-top:8px"><span class="faint" style="font-size:12px">هل تقصد:</span>${m.r.suggestions.map(sg => `<button type="button" class="btn sm" style="justify-content:flex-start" data-act="qa-sug" data-k="${sg.id}">${esc(sg.question)}</button>`).join('')}</div>` : ''}</div>`;
   const ideas = qaData().entries.filter(e => e.active).slice(0, 4).map(e => e.question);
   return `<section class="card" style="gap:12px"><div class="row between"><div class="stack" style="gap:2px"><span class="eyebrow">ASK NAIOSH · من الإجابات المدرّبة</span><h2 class="h-sec">اسأل نايوش</h2></div><span class="row nowrap" style="gap:6px">${H.length ? `<button type="button" class="btn sm" data-act="qa-new-chat">${ic('plus', 15)}محادثة جديدة</button>` : ''}${rdIsAdmin() ? `<button type="button" class="btn sm" data-go="feed">${ic('feed', 15)}تغذية الإجابات</button>` : ''}</span></div>
@@ -9111,7 +9099,7 @@ const FD_SCOPE = {
 };
 const FD_INFO = [['about', 'عن نايوش'], ['how', 'كيف تعمل نايوش — رحلة التحليل'], ['principles', 'مبادئ المنظومة'], ['privacy', 'الخصوصية وحماية البيانات'], ['terms', 'الشروط والأحكام'], ['faq', 'الأسئلة الشائعة'], ['verify', 'التحقق من التقارير'], ['points', 'النقاط والدفع'], ['contact', 'التواصل والشكاوى والمقترحات']];
 const FD_HUB = [['services', 'الخدمات'], ['wallet', 'المحفظة والنقاط'], ['packs', 'الباقات'], ['offers', 'العروض'], ['payment', 'طرق الدفع وأكواد الخصم']];
-const FD_NOT_AXIS = ['home', 'ask', 'request', 'results', 'myreqs', 'settings', 'feed', 'system', 'governance', 'integration', 'knowledge', 'agents', 'reports', 'architecture', 'axes', 'hub', 'info', 'contact', 'register', 'verify', 'denied'];
+const FD_NOT_AXIS = ['home', 'ask', 'request', 'results', 'myreqs', 'settings', 'feed', 'system', 'governance', 'integration', 'knowledge', 'agents', 'reports', 'architecture', 'axes', 'wallet', 'info', 'contact', 'register', 'verify', 'denied'];
 function fdAxisGroups() {
   const tops = (typeof DASH_TOPICS !== 'undefined' ? DASH_TOPICS : []).map(t => ['t:' + t.id, 'تحليل ' + t.name]);
   const items = NAV.flatMap(g => g.items.map(([id, l]) => [id, l, g.t])).filter(([id]) => !FD_NOT_AXIS.includes(id) && !String(id).startsWith('t:'));
@@ -10518,7 +10506,7 @@ function visGroups() {
   const nav = NAV.flatMap(g => g.items), has = (id) => nav.some(x => x[0] === id), lbl = (id) => (nav.find(x => x[0] === id) || RD_TOP.find(x => x[0] === id) || [id, (TITLES[id] || [])[1] || id])[1];
   const client = typeof rdClientAxes === 'function' ? rdClientAxes() : [];
   const panel = ['feed', 'system', 'users', 'governance', 'integration', 'knowledge', 'agents', 'reports', 'architecture', 'inbox', 'experts'];
-  const general = ['ask', 'myreqs', 'samples', 'consult', 'hub', 'sug', 'cmp', 'info', 'contact'];
+  const general = ['ask', 'myreqs', 'samples', 'consult', 'sug', 'cmp', 'info', 'contact'];
   const axesAll = nav.filter(([id]) => !['home', 'settings', 'axes'].includes(id) && !panel.includes(id) && !general.includes(id) && !(typeof RD_NOT_AXIS !== 'undefined' && RD_NOT_AXIS.includes(id)));
   return [
     { k: 'topics', t: 'محاور تحليل بيانات الأنظمة (ERP، الموارد البشرية، CRM…)', d: 'الجزء الأول في صفحة محاور التحليل', items: (typeof DASH_TOPICS !== 'undefined' ? DASH_TOPICS : []).map(t => ['t_' + t.id, t.name, t.icon]) },
@@ -11158,15 +11146,16 @@ async function serverSubmitRequest(r, c, dom) {
 /* ---------- boot ---------- */
 /* Visitors (not signed in) get the public pages with sample data; protected pages open the sign-in screen. */
 let SV_PUBLIC = false;
+let UI_HIDDEN = []; // elements the super admin hid with «اختيار وإخفاء» (see 10e_refs.html)
 window.addEventListener('hashchange', () => { if (SV_PUBLIC && /^#login/.test(location.hash)) { history.replaceState(null, '', location.pathname); showLogin(); } });
 async function publicBoot() {
   SV_PUBLIC = true;
-  try { const id = await api('GET', '/api/public/identity'); if (id && id.brandAr) CFG.identity.brandAr = id.brandAr; if (id && id.theme) Object.keys(id.theme).forEach(k => { if (id.theme[k]) CFG.theme[k] = id.theme[k]; }); if (id && Array.isArray(id.clientAxes)) CFG.clientAxes = id.clientAxes; } catch (e) {}
+  try { const id = await api('GET', '/api/public/identity'); if (id && id.brandAr) CFG.identity.brandAr = id.brandAr; if (id && id.theme) Object.keys(id.theme).forEach(k => { if (id.theme[k]) CFG.theme[k] = id.theme[k]; }); if (id && Array.isArray(id.clientAxes)) CFG.clientAxes = id.clientAxes; if (id && Array.isArray(id.uiHidden)) UI_HIDDEN = id.uiHidden; } catch (e) {}
   CAN_EDIT = false; READONLY = true;
   let keep = {}; try { const raw = localStorage.getItem('naiosh-public'); if (raw) keep = JSON.parse(raw) || {}; } catch (e) {}
   S = Object.assign(freshState(), keep, { guest: true, menu: false, route: RD_PUBLIC.includes(keep.route) ? keep.route : 'home' });
   S.tour.on = false;
-  save = function () { try { const { route, tkHide, msgs, hubTab, cform } = S; localStorage.setItem('naiosh-public', JSON.stringify({ route, tkHide, msgs, hubTab, cform })); } catch (e) {} };
+  save = function () { try { const { route, tkHide, msgs, walTab, cform } = S; localStorage.setItem('naiosh-public', JSON.stringify({ route, tkHide, msgs, walTab, cform })); } catch (e) {} };
   closeGate(); document.getElementById('app').style.visibility = ''; render();
 }
 async function serverBoot() {
@@ -11178,7 +11167,7 @@ async function serverBoot() {
   ME = me.user; ROLE_LABELS = me.roles || {};
   if (ME.mustChange) { showForcedPassword(); return; }
 
-  try { const c = await api('GET', '/api/config'); CFG = mergeCfg(CFG_DEFAULT, c.cfg || {}); } catch (e) {}
+  try { const c = await api('GET', '/api/config'); CFG = mergeCfg(CFG_DEFAULT, c.cfg || {}); UI_HIDDEN = Array.isArray(c.uiHidden) ? c.uiHidden : []; } catch (e) {}
   CFG_DIRTY = false; try { localStorage.removeItem('naiosh-cfg-draft'); } catch (e) {}
   try {
     const st = await api('GET', '/api/state');
@@ -12355,7 +12344,7 @@ const rdFree = () => !CFG.commerce || CFG.commerce.free !== false;
   const st = document.createElement('style');
   st.textContent = `
 .free-mode .tb-pts,.free-mode .tb-top,.free-mode [data-act="rd-topup"],
-.free-mode [data-act="rd-hub"][data-k="wallet"],.free-mode [data-act="rd-hub"][data-k="packs"],.free-mode [data-act="rd-hub"][data-k="offers"],
+.free-mode [data-act="rd-wallet"][data-k="wallet"],.free-mode [data-act="rd-wallet"][data-k="packs"],.free-mode [data-act="rd-wallet"][data-k="offers"],
 .free-mode .fr-gone{display:none!important}
 .rq-cost.fr-cost{border-color:#1e8a5566}
 .fr-tag{display:inline-flex;align-items:center;gap:4px}`;
@@ -12366,7 +12355,7 @@ const rdFree = () => !CFG.commerce || CFG.commerce.free !== false;
 const _frTicker = rdTicker;
 rdTicker = function () {
   if (!rdFree()) return _frTicker();
-  const keep = RD_PROMO.slice(); RD_PROMO.splice(0, RD_PROMO.length, ...keep.filter(([, , k]) => !/^hub\|(wallet|offers|packs)$/.test(k)));
+  const keep = RD_PROMO.slice(); RD_PROMO.splice(0, RD_PROMO.length, ...keep.filter(([, , k]) => !/^wallet\|(wallet|offers|packs)$/.test(k)));
   try { return RD_PROMO.length ? _frTicker() : ''; } finally { RD_PROMO.splice(0, RD_PROMO.length, ...keep); }
 };
 
@@ -12383,11 +12372,15 @@ const _frHandle = handle;
 handle = function (act, k, el) {
   if (rdFree()) {
     if (act === 'rd-topup') { toast('التحليل مجاني حاليًا — لا حاجة لشحن الرصيد.'); return; }
-    if (act === 'rd-hub' && /^(wallet|packs|offers)$/.test(k || '')) { S.hubTab = 'services'; if (S.route !== 'hub') go('hub'); else render(); return; }
-    if (act === 'rd-promo' && /^hub\|(wallet|offers|packs)$/.test(k || '')) { S.hubTab = 'services'; go('hub'); return; }
+    if (act === 'rd-wallet') { toast('التحليل مجاني حاليًا — لا حاجة للمحفظة.'); return; }
+    if (act === 'rd-promo' && /^wallet\|(wallet|offers|packs)$/.test(k || '')) { go('axes'); return; }
   }
   return _frHandle(act, k, el);
 };
+
+// the wallet page is closed while the system is free
+const _frEff = effRoute;
+effRoute = function () { const r = _frEff(); return r === 'wallet' && rdFree() ? 'home' : r; };
 
 // welcome-points toasts lose their points part
 const _frToast = toast;
@@ -12411,9 +12404,6 @@ function frApply() {
   const root = document.getElementById('app'); if (!root) return;
   // «طلباتي وتقاريري»: the balance / cost line
   root.querySelectorAll('.lead').forEach(p => { if (/رصيدك\s*[\d,٬]*\s*نقطة\s*·\s*تكلفة الطلب/.test(p.textContent) && !p.dataset.fr) { p.dataset.fr = '1'; p.textContent = 'التحليل مجاني حاليًا — اطلب ما تحتاجه من التحليلات.'; } });
-  // نايوش هوب: subtitle and the points-price note
-  root.querySelectorAll('.lead').forEach(p => { if (/^خدمات المنظومة، رصيدك، الباقات والعروض/.test(p.textContent) && !p.dataset.fr) { p.dataset.fr = '1'; p.textContent = 'خدمات المنظومة في مكان واحد — كلها مجانية حاليًا.'; } });
-  root.querySelectorAll('p.faint').forEach(p => { if (/أسعار النقاط استرشادية/.test(p.textContent)) p.classList.add('fr-gone'); });
   // service tags «50 نقطة» → «مجاني»
   root.querySelectorAll('.tag').forEach(t => { if (/^\s*[\d,٬]+\s*نقطة\s*$/.test(t.textContent)) { t.textContent = 'مجاني'; t.classList.remove('t-m'); t.classList.add('t-s'); } });
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -12467,210 +12457,175 @@ body.sv-docked #main{padding-bottom:96px}`;
 })();
 </script>
 <style>
-.vg-btn{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:49;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border:0;border-radius:24px;background:var(--action);color:#fff;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45)}
-.vg{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:51;width:min(380px,calc(100vw - 32px));max-height:calc(100dvh - 120px);overflow:auto;box-sizing:border-box;background:var(--surface);color:var(--fg);border:1px solid var(--line2);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
-.vg h2{margin:0;font-size:16px;line-height:1.5}
-.vg-text{margin:0;font-size:14px;line-height:1.9;color:var(--fg2);max-height:30vh;overflow:auto}
-.vg-text .on{color:var(--fg);background:var(--redbg);border-radius:4px}
-.vg-note{margin:0;font-size:13px;line-height:1.7;color:var(--fg2)}
-.vg-ctl{display:flex;gap:8px}
-.vg-ctl .btn{min-height:44px;flex:1;justify-content:center}
-.vg details summary{cursor:pointer;font-size:13px;min-height:32px;display:flex;align-items:center;color:var(--fg2)}
-.vg label{display:flex;align-items:center;gap:10px;font-size:13px;min-height:40px}
-.vg label input{flex:1;accent-color:var(--action)}
-.vg label output{min-width:44px;text-align:left;direction:ltr}
-[hidden].vg-btn,[hidden].vg,.vg-note[hidden],#app.open~.vg-btn,#app.open~.vg{display:none}
-@media print{.vg-btn,.vg{display:none!important}}
+html:not(.rf-super) .ui-hidden{display:none!important}
+html.rf-super .ui-hidden{opacity:.35!important;filter:grayscale(1)}
+.rf-panel{display:flex;flex-direction:column;gap:10px;padding:12px 10px 2px}
+.rf-card,.rf-ref,.rf-btn{display:flex;align-items:center;gap:9px;border-radius:12px;border:1px solid var(--yellow);background:transparent;color:var(--fg);font:inherit;cursor:pointer}
+.rf-card{min-height:48px;padding:0 14px;color:var(--yellow);font-weight:700;font-size:15px;border-color:color-mix(in srgb,var(--yellow) 55%,transparent)}
+.rf-ref{width:100%;min-height:48px;padding:0 14px;font-weight:700;font-size:14.5px}
+.rf-ref b{font-size:18px}
+.rf-ref span{margin-inline-start:auto;font-weight:400;font-size:12px;opacity:.75;border-inline-start:1px solid currentColor;padding-inline-start:8px}
+.rf-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.rf-btn{justify-content:center;gap:6px;min-height:42px;padding:0 6px;border-radius:10px;font-size:12.5px;white-space:nowrap}
+.rf-ref.on,.rf-btn.on{background:var(--yellow);color:#1b1b1b;font-weight:700}
+.rf-link{width:100%;margin-top:6px;min-height:32px;background:none;border:0;color:inherit;opacity:.85;font:inherit;font-size:12.5px;cursor:pointer;text-decoration:underline}
+.rf-top{position:relative;flex:none}
+.rf-top .icon-btn{color:var(--yellow)}
+.rf-top .icon-btn.on{border-color:var(--yellow)}
+.rf-dd{position:absolute;top:calc(100% + 8px);inset-inline-end:0;width:290px;max-width:calc(100vw - 24px);z-index:60;background:var(--surface);border:1px solid var(--line2);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding-bottom:12px}
+html.rf-pick [data-ref]{outline:1px dashed var(--yellow);outline-offset:2px;cursor:crosshair}
+html.rf-pick [data-ref]:hover{outline:2px solid var(--yellow)}
+#rf-layer{position:fixed;inset:0;z-index:45;pointer-events:none;overflow:hidden;direction:ltr}
+#rf-layer i{position:absolute;background:#f5c542;color:#1b1b1b;font:700 9.5px/1 var(--f-mono);padding:3px 5px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+#rf-layer i.off{background:#9aa5b1}
+@media (max-width:560px){.rf-dd{position:fixed;top:64px;inset-inline:12px;width:auto}}
+@media print{#rf-layer,.rf-panel,.rf-top{display:none!important}}
 </style>
-<script src="/naiosh-voice/naiosh-voice-engine.js?v=1"></script>
-<script>
-/* ================= الدليل الصوتي: زر واحد يقرأ شرح الصفحة الحالية =================
-   النص هنا معتمد وثابت لكل صفحة. إذا وُجد له تسجيل بصوت نايوش في /naiosh-voice/recordings.json يُشغَّل، وإلا يُقرأ بصوت الجهاز. */
-const VOICE_GUIDE = {
-  'home:guest': 'أهلًا بك في نايوش إنتليجنس، منظومة تساعدك على فهم المشكلة واتخاذ القرار بناءً على البيانات. ما تراه الآن بيانات نموذجية توضح طريقة العمل. لتبدأ، افتح محاور التحليل واختر موضوعك، ثم أنشئ حسابك وأرسل طلبك وتابع تقريرك. وإذا لم تعرف نوع التحليل المناسب، فاختر استعن بخبير.',
-  home: 'أهلًا بك في نايوش إنتليجنس. ابدأ بالمشكلة التي تريد فهمها. اختر محور التحليل إذا كنت تعرف موضوعك، أو استعن بخبير إذا كنت تحتاج إلى من يرشدك. ومن طلباتي وتقاريري تتابع ما طلبته وتفتح تقاريرك.',
-  axes: 'هذه صفحة محاور التحليل. اطلب تحليلك في ثلاث خطوات. اختر الموضوع، ثم املأ الطلب، ثم استلم تقريرك. القسم الأول لتحليل بيانات أنظمتك، مثل الموارد البشرية والمالية والمبيعات. والقسم الثاني للمحاور المتخصصة، مثل تحليل المنافسين والتقييم المالي والتحليل القانوني.',
-  hub: 'نايوش هوب يجمع خدمات المنظومة في مكان واحد. من هنا تحلل ملف بيانات، أو تطلب تحليلًا مع محلل، أو تبدأ استشارة متكاملة، أو تطلب دراسة جدوى أو تقريرًا تنفيذيًا. اضغط ابدأ على الخدمة التي تناسبك.',
-  info: 'مركز المعلومات يشرح لك ما هي نايوش وكيف تعمل. ستجد خطوات تحليل البيانات، ورحلة الاستشارة من المشكلة إلى التعلم، ومبادئ المنظومة. وأهم هذه المبادئ أن الذكاء يقترح والإنسان يقرر. وفي الأسفل إجابات الأسئلة الشائعة.',
-  contact: 'من هنا ترسل شكوى أو مقترحًا أو استفسارًا إلى فريق نايوش. اختر نوع الرسالة، واكتب اسمك والتفاصيل، ثم اضغط إرسال. ستحصل على رقم مرجعي تتابع به رسالتك.',
-  register: 'من هنا تنشئ حسابك في نايوش أو تسجل الدخول. اكتب اسمك وبريدك ورقم جوالك، واختر كلمة مرور من عشرة أحرف على الأقل، فيها حروف وأرقام. اقرأ سياسة الخصوصية ثم وافق عليها، واضغط إرسال رمزي التحقق.',
-  verify: 'هذه الصفحة تتحقق من أصالة التقارير. كل تقرير يصدر عن نايوش يحمل رمز تحقق أسفل كل صفحة. اكتب الرمز هنا واضغط تحقق لتتأكد أن التقرير أصلي.',
-  myreqs: 'هنا كل التقارير التي طلبتها أو أصدرتها، في مكان واحد. تابع حالة كل طلب، وافتح التقرير عندما يجهز. ولطلب جديد اضغط طلب تحليل جديد.',
-  samples: 'شاهد كيف تبدو تقارير نايوش قبل أن تطلب تحليلك. ستجد نماذج بصيغة بي دي إف وإكسل ولوحة ذكية وباور بي آي. افتح أي نموذج للمعاينة أو نزّله. وكل النماذج مبنية على بيانات تجريبية.',
-  expert: 'في خدمة استعن بخبير لا تحتاج إلى معرفة طريقة التحليل. صف لنا ما تواجهه بلغتك، وسنساعدك في تحديد المعلومات المطلوبة. ثم يعد الخبير تحليلًا منظمًا، وتستلم تقريرًا معتمدًا يمكنك تقييمه أو طلب تعديله. ويمكنك حفظ طلبك وإكماله لاحقًا.',
-  exfile: 'هذا ملف طلبك مع الخبير. هنا تكمل المعلومات والملفات المطلوبة وتتابع مراحل العمل حتى تستلم التقرير. إذا لم يظهر ملف، فابدأ طلبًا جديدًا من صفحة استعن بخبير.',
-  exjoin: 'هل أنت خبير في مجالك؟ عبّئ هذا النموذج ببياناتك وموقعك ومؤهلاتك ومحاور التحليل التي تتقنها. تراجع الإدارة طلبك، وبعد الموافقة يُفعَّل حسابك وتبدأ باستقبال الطلبات في تخصصك.',
-  account: 'هذه صفحة حسابك. تعرض اسمك وبريدك ودورك في المنظومة. ومن هنا تغيّر كلمة المرور أو تسجل الخروج.',
-  ask: 'في هذه الصفحة تسأل نايوش بلغتك الطبيعية. اكتب سؤالك عن المنظومة أو الطلبات أو التقارير، ثم اضغط اسأل.',
-  consult: 'مركز الاستشارات يجمع كل الاستشارات ومراحلها. لبدء استشارة جديدة اختر الهدف، مثل فهم مشكلة أو تقييم خطر أو دعم قرار. ولمتابعة استشارة قائمة اضغط عليها في الجدول.',
-  data: 'مركز تحليل البيانات يعرض مصادر البيانات المتصلة وجودة كل مصدر. اضغط على أي مصدر لترى تفاصيل جودته. وإذا كانت البيانات ناقصة، فإن بوابة الجودة تنبهك قبل أن يبدأ التحليل.',
-  quality: 'هذه بوابة جودة البيانات. تفحص كل مصدر بحثًا عن البيانات المفقودة والمكررة والقيم الشاذة والتعارضات والبيانات القديمة. راجع نتيجة البوابة أمام كل مصدر قبل أن تعتمد على تحليله.',
-  context: 'محرك السياق يجيب عن الأسئلة التي تسبق التحليل. من المعني، وماذا حدث، ومتى بدأ. فالرقم وحده لا يكفي، ولا تحليل بلا سياق.',
-  questionnaire: 'الاستبيان الذكي يسأل فقط عما ينقص من معلومات. اختر إجابة ثم انتقل إلى السؤال التالي. وإذا لم تعرف الإجابة فاختر لا أعرف، وسيسجلها النظام كفجوة بدل أن يخمّن.',
-  analysis: 'هذه صفحة التحليل والأنماط. تعرض ما اكتشفه النظام في البيانات من اتجاهات وتغيرات مفاجئة ومقارنات وعلاقات. اقرأ النمط أولًا، ثم انتقل إلى تحليل الأسباب لتفهم لماذا حدث.',
-  diagnosis: 'تحليل الأسباب يجيب عن سؤال لماذا حدث. الأسباب مرتبة بحسب الاحتمال، ومع كل سبب أدلته. وهي أسباب محتملة وليست حقائق نهائية، فاضغط على السبب لترى أدلته قبل أن تحكم.',
-  rootcause: 'صفحة السبب الجذري تتتبع المشكلة خطوة بخطوة، من المؤشر إلى الأعراض ثم إلى السبب الأعمق. انتبه إلى درجة الثقة، فلا يُعرض أي استنتاج على أنه حقيقة مؤكدة.',
-  foresight: 'التنبؤ والاستشراف يعرض ما قد يحدث لاحقًا في عدة سيناريوهات، منها الأساسي والمتفائل. اضغط على أي سيناريو لإبرازه في الرسم. والمنطقة المظللة تبين مدى التوقع.',
-  whatif: 'في مختبر ماذا لو تجرب القرار قبل أن تتخذه. اختر سؤالًا، مثل خفض التكلفة أو زيادة الطلب، وشاهد الأثر المتوقع والمخاطر والفرص والنتائج المحتملة.',
-  risks: 'هذه مصفوفة المخاطر والفرص. كلما زاد الاحتمال والأثر زادت أهمية الخطر. اضغط على أي خطر لترى تفاصيله وضوابطه والمعالجة المقترحة.',
-  solutions: 'استوديو الحلول يقارن بين البدائل بدل أن يعرض حلًا واحدًا. لكل حل درجة ملاءمة ودرجة ثقة منفصلتان. راجع الأثر والتكلفة والمخاطر، ثم اختر الحل الذي تريد رفعه للقرار.',
-  decision: 'في مركز القرار يوصي النظام والإنسان يقرر. اقرأ التوصية وأسبابها ودرجة الثقة فيها. ثم اختر قرارك واكتب مبرره، لأن القرار لا يُسجل دون مبرر.',
-  execution: 'مركز التنفيذ يحول القرار المعتمد إلى خطة، فيها الإجراءات والمالكون والمواعيد والمؤشرات. إذا لم تظهر خطة، فسجّل القرار أولًا من مركز القرار.',
-  impact: 'قياس الأثر يجيب عن سؤال هل نجح الحل. يقارن النتيجة المتوقعة بالنتيجة الفعلية، ويشرح سبب الفرق وما يجب أن يتغير. ويبدأ القياس بعد تنفيذ القرار.',
-  learning: 'هنا تتعلم المؤسسة من نتائجها. بعد قياس الأثر يقترح النظام درسًا مستفادًا، ولا يدخل الذاكرة المؤسسية إلا بعد اجتياز بوابة الحوكمة.',
-  memory: 'الذاكرة المؤسسية تحفظ القرارات والخبرات والدروس السابقة. وتعرض لك الحالات المشابهة للحالة الحالية، وما الحل الذي طُبق فيها وما نتيجته.',
-  ledger: 'سجل القرارات يتتبع رحلة كل نتيجة تحليلية، من التشخيص إلى التنبؤ ثم التوصية. ومع كل نتيجة نوعها ودرجة الثقة فيها ومصدرها.',
-  results: 'حلل بياناتك في ثلاث خطوات. اختر النظام الذي جاءت منه البيانات، ثم اختر نوع التحليل، ثم ارفع ملفك. وستظهر لوحة التحليل من بياناتك مباشرة.',
-  request: 'من هنا تطلب تحليل بياناتك. اختر محور التحليل أولًا، حتى يصل طلبك بموضوعه الصحيح. ثم املأ النموذج وأرفق ملفاتك وأرسله.',
-  bench: 'المقارنة المعيارية تساعدك على فهم الفجوة بين أدائك وأداء غيرك، ومعرفة أسبابها، وتحديد ما يجب تغييره. الهدف ليس معرفة الأفضل فقط، بل إثبات أن التغيير حقق أثرًا حقيقيًا.',
-  compete: 'تحليل المنافسين يوضح أين تقف، ومع من تقارن، ولماذا توجد فجوة، وما الذي ينبغي فعله. والمقارنة موثقة المصادر، وتفصل بين الأداء ودرجة الثقة في البيانات.',
-  eco: 'هذا محور التحليل الاقتصادي للمشاريع الجانبية وخفض التكاليف. يبدأ بفهم المشكلة الاقتصادية، ثم يدرس المشروع أو التوفير المقترح وأثره. راجع البيانات والافتراضات قبل أن تعتمد أي توقع.',
-  valuation: 'التقييم المالي يقدر قيمة الشركة بثلاث طرق مستقلة. وهي التدفقات النقدية المخصومة، والمضاعفات السوقية، وصافي الأصول المعدل. ثم يجمع بينها بأوزان واضحة، ويبين حساسية النتيجة.',
-  supply: 'تحليل سلاسل الإمداد لا يكتفي بإخبارك أن هناك خطرًا. بل يوضح ما الذي قد يتأثر، ومتى، وبأي تكلفة محتملة، وما البدائل المتاحة، وما الأدلة التي تدعم التوصية.',
-  sustain: 'محور الاستدامة يحلل واقع المؤسسة أو المشروع، ويستكشف المخاطر والفرص التي تؤثر في استمراريته. ثم يقترح استراتيجيات قابلة للتنفيذ والقياس.',
-  safety: 'محور تحليل المخاطر يساعدك على اكتشاف الخطر والتحقق من أدلته واختيار وسيلة السيطرة الأنسب. وما يظهر هنا تشخيص أولي، وليس حكمًا نهائيًا على سلامة المشروع.',
-  facility: 'هذا المحور لتحليل المطاعم والفنادق والإسكان والفعاليات والمرافق والعقارات. يوثق حالة المنشأة ويحلل أداءها. اختر القطاع الذي يناسب منشأتك.',
-  pmo: 'مكتب إدارة المشاريع مركز قيادة موحد للمحافظ والبرامج والمشاريع. يبين هل تسير المشاريع وفق الجدول والميزانية، وأين الانحرافات وأسبابها، ومن يملك القرار.',
-  tqg: 'محور الجودة الشاملة والحوكمة يحول سياسات الجودة إلى منظومة مترابطة. لكل سياسة متطلبات ومالك وأدلة ومؤشرات ومواعيد مراجعة. ولا امتثال بلا تحقق، ولا تحسين بلا قياس.',
-  legal: 'محور التحليل القانوني يرافق القضية من استقبالها إلى تقريرها النهائي. يعرض سير العملية خطوة بخطوة، وسجل حركات كل قضية، ومخططًا لمسارها.',
-  ebiz: 'هذا المحور يساعد صاحب الشركة على فهم الوضع الحقيقي لمؤسسته، قانونيًا وإداريًا وماليًا وتشغيليًا وبشريًا وسوقيًا. ثم يحدد المخاطر والفجوات.',
-  career: 'المستشار الذكي للمسار الجامعي والمهني يساعد الطالب على اختيار تخصصه. المعدل وحده لا يكفي، والميول وحدها لا تكفي. القرار الجيد يجمع بين الرغبة والقدرة ومتطلبات الدراسة والظروف والفرص.',
-  edu: 'محور التعليم والتدريب يحول البيانات التعليمية إلى قرارات قابلة للقياس. يبدأ بخط أساس ومقارنة وتشخيص، ثم يقيس النتائج بعد التنفيذ.',
-  cv: 'محور السيرة الذاتية يكتشف قدراتك ويوثق إنجازاتك ويربط مهاراتك باحتياجات العمل. يمكنك تحليل السيرة مقابل وظيفة محددة، أو طلب تحليل عام.',
-  skills: 'محور المهارات لا يكتفي بما تقول إنك تستطيع فعله. بل يبحث عما تستطيع إثباته، وما يمكنك تعلمه، وأين يمكن أن تحقق قيمة حقيقية في سوق العمل.',
-  employ: 'منظومة التوظيف تربط الباحثين عن العمل بأصحاب العمل بناءً على الملاءمة الحقيقية. وتحلل فجوات المهارات، وتقترح التدريب، وتتابع رحلة التوظيف، دون رفض آلي.',
-  initiative: 'هذا المحور يدرس المبادرة المجتمعية من الفكرة إلى قرار دعمها. هل تستجيب لحاجة حقيقية؟ وما الناقص؟ وهل رأس المال كافٍ؟ وما المخاطر والفرص؟',
-  self: 'محور تحليل الذات يساعدك على فهم نفسك واكتشاف قدراتك وتحدياتك. لا يدرس المشكلات وحدها، بل النجاح والعلاقات الداعمة أيضًا. ويبدأ بموافقتك واختيار هدفك من التحليل.',
-  knowledge: 'قاعدة المعرفة تبحث في السياسات والإجراءات والاستشارات السابقة والدروس. اكتب سؤالك، وستظهر النتائج بحسب صلاحياتك، ومع كل نتيجة مصدرها ومستوى موثوقيتها.',
-  agents: 'هذه الصفحة تعرض الوكلاء المتخصصين الذين يقودهم منسق واحد. لكل وكيل هوية وصلاحية ونطاق ومساءلة. والوكيل المضيء شارك في الاستشارة الحالية.',
-  reports: 'من هنا تصدر التقارير. اختر التقرير الشامل أو التنفيذي أو تقرير قسم محدد، ثم اعرضه أو نزّله بصيغة بي دي إف أو إكسل. وكل تصدير يُسجل في سجل التدقيق.',
-  integration: 'مركز التكامل يعرض الأنظمة المرتبطة بنواة الذكاء وحالة اتصال كل منها. يمر كل نظام بموصل قياسي وعقد بيانات وبوابة تكامل قبل أن تُستخدم بياناته.',
-  governance: 'صفحة الحوكمة والتدقيق تعرض القواعد الحاكمة والأدوار والصلاحيات وسجل التدقيق. والقاعدة الذهبية أنه لا تحليل بلا بيانات موثوقة، ولا قرار بلا صلاحية، ولا نتيجة بلا قياس.',
-  architecture: 'هذه خريطة المنظومة ووثائقها. تنقل بين التبويبات لترى الخريطة الكاملة والقاموس والهندسة ونموذج الأعمال وفهرس الوثائق.',
-  inbox: 'هنا تصل طلبات التحليل. افتح الطلب لترى تفاصيله ومرفقاته، ثم حدّث حالته.',
-  feed: 'صفحة تغذية البيانات مخصصة للإدارة. أضف الأسئلة وإجاباتها، وراجع ما سأل عنه المستخدمون ولم يجدوا له إجابة. وحدد أولًا إلى أين تذهب التغذية.',
-  system: 'حالة النظام صفحة للإدارة. تبين هل البيانات محفوظة، ومتى كانت آخر نسخة احتياطية، وهل يعمل الذكاء الاصطناعي وكم أنفق هذا الشهر.',
-  experts: 'من هنا تدير الإدارة الخبراء وطلباتهم. راجع الخبراء المسجلين واعتمد المناسب منهم، ثم عيّن خبيرًا لكل طلب.',
-  users: 'صفحة الأعضاء والصلاحيات. من هنا تنشئ الحسابات وتعدلها وتوقفها، وتحدد ما يستطيعه كل دور. وكل تغيير يُسجل في سجل التدقيق.',
-  settings: 'من الإعدادات تتحكم في محتوى المنظومة وألوانها وما يظهر من أيقوناتها. يظهر التغيير عندك فورًا، ولا يصل إلى الجميع إلا بعد الضغط على حفظ ونشر للجميع.'
-};
-(function () {
-  const synth = window.speechSynthesis, NV = window.NaioshVoice, KEY = 'naiosh-voice-guide';
-  let set = { rate: 1, pitch: 1 };
-  try { set = Object.assign(set, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
-  const svg = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-  const I = { say: 'M4 10v4h4l5 4V6L8 10H4z M16.5 9a4 4 0 0 1 0 6 M19 6.5a8 8 0 0 1 0 11', play: 'M7 4l13 8-13 8z', pause: 'M8 5v14 M16 5v14', stop: 'M6 6h12v12H6z', x: 'M6 6l12 12 M18 6L6 18' };
-  const split = (t) => NV ? NV.sentences(t) : t.split(/(?<=[.!?؟])\s+/);
-  // الأسماء الظاهرة قد يغيّرها المالك من الإعدادات، أما نص الدليل فثابت حتى يطابق التسجيل
-  const keyNow = () => {
-    if (S.guest && !RD_PUBLIC.includes(S.route)) return 'home:guest';
-    const r = effRoute();
-    if (!S.guest && typeof rdCanRoute === 'function' && !rdCanRoute(r)) return '';
-    return r === 'home' && S.guest ? 'home:guest' : r;
+<script data-app="">
+/* ================= الرقم المرجعي (same system as the Bosha platform) =================
+   Every part of the interface has a reference number: IC top icons · PM menu items · PG page · CL cards · BT buttons · TB tables.
+   The super admin alone can show the numbers, and with «اختيار وإخفاء» click any numbered part to hide it from everyone else
+   (it stays visible, faded, for the super admin, who clicks it again to bring it back). The server enforces the role.
+   An element is remembered by what it is (its page, action or heading) and not by its position, so adding a card
+   does not move the hiding to its neighbour. Only a hash of that identity is stored: no on-screen text leaves the page. */
+const RF = { show: false, pick: false, open: false, busy: false };
+try { RF.show = localStorage.getItem('naiosh-refs') === '1'; } catch (e) {}
+const rfSuper = () => rdServer() && !rdGuest() && typeof ME !== 'undefined' && !!ME && ME.perms.includes('*');
+// Page numbers are fixed by this order. Add new pages at the end only.
+const RF_PAGES = ['home', 'ask', 'request', 'results', 'consult', 'data', 'quality', 'context', 'questionnaire', 'analysis', 'diagnosis', 'rootcause', 'foresight', 'whatif', 'risks', 'solutions', 'decision', 'execution', 'impact', 'learning', 'memory', 'ledger', 'bench', 'compete', 'eco', 'supply', 'sustain', 'safety', 'facility', 'pmo', 'tqg', 'legal', 'ebiz', 'career', 'edu', 'cv', 'skills', 'employ', 'initiative', 'self', 'psf', 'marriage', 'governance', 'integration', 'knowledge', 'agents', 'reports', 'architecture', 'settings', 'axes', 'info', 'contact', 'wallet', 'myreqs', 'verify', 'register', 'denied', 'feed', 'system', 'inbox', 'users', 'account', 'samples', 'expert', 'exfile', 'exjoin', 'experts', 'valuation'];
+const rfPad = (n, w = 2) => String(n).padStart(w, '0');
+function rfHash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
+// identity text: no digits and no user name, so the same part gives the same key for every user and every count
+function rfText(s) {
+  let t = String(s || '');
+  if (typeof ME !== 'undefined' && ME && ME.name) t = t.split(ME.name).join('');
+  return t.replace(/[\d٠-٩.,٬٫%+−-]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+}
+function rfIdent(el, kind) {
+  const d = el.dataset;
+  if (d.go) return 'go:' + d.go;
+  if (d.act) return 'act:' + d.act + ':' + (d.k || '');
+  if (el.id) return 'id:' + el.id;
+  if (kind === 'CL') { const h = el.querySelector('h1,h2,h3,h4,.h-sec,.eyebrow,.lbl,b'); const t = rfText(h ? h.textContent : ''); if (t) return 'h:' + t; }
+  if (kind === 'TB') { const t = rfText([...el.querySelectorAll('thead th')].map(x => x.textContent).join('|')); if (t) return 'th:' + t; }
+  const t = rfText(el.getAttribute('aria-label') || (kind === 'BT' || kind === 'IC' ? el.textContent : ''));
+  return t ? 't:' + t : 'c:' + String(el.className).replace(/\b(on|off|open|ui-hidden|active)\b/g, '').trim();
+}
+function rfNumber() {
+  const seen = new Set(), used = {};
+  const set = (el, code, page, kind, ident) => {
+    if (!el || seen.has(el) || el.closest('.rf-keep')) return; seen.add(el);
+    let key = `${page}|${kind}|${rfHash(ident)}`; used[key] = (used[key] || 0) + 1; if (used[key] > 1) key += '~' + used[key];
+    el.dataset.ref = code; el.dataset.refKey = key;
   };
-  let key = '', parts = [], i = 0, state = 'idle', run = 0, note = '', timer = 0;
-
-  const btn = document.createElement('button');
-  btn.type = 'button'; btn.className = 'vg-btn'; btn.innerHTML = svg(I.say) + '<span>استمع للشرح</span>'; btn.hidden = true;
-  const box = document.createElement('section');
-  box.className = 'vg'; box.hidden = true; box.setAttribute('aria-label', 'الدليل الصوتي');
-  document.body.append(btn, box);
-
-  function arabicVoice() {
-    const v = synth ? synth.getVoices().filter(x => /^ar/i.test(x.lang)) : [];
-    return v.find(x => /^ar[-_]SA/i.test(x.lang)) || v[0] || null;
-  }
-  const recorded = (t) => !!(NV && NV.has(t));
-
-  function setState(s) { state = s; paint(); }
-  function halt() { run++; clearTimeout(timer); if (synth) synth.cancel(); }
-  function stop() { halt(); i = 0; setState('idle'); }
-
-  async function play() {
-    const my = ++run; clearTimeout(timer);
-    if (!synth) { note = 'هذا المتصفح لا يدعم القراءة الصوتية. النص مكتوب أمامك.'; return setState('idle'); }
-    synth.cancel(); note = ''; setState('playing');
-    if (NV) await NV.ready;
-    if (my !== run) return;
-    if (i >= parts.length) i = 0;
-    // تسجيل واحد للنص كله يُشغَّل كما هو
-    if (i === 0 && parts.length > 1 && !parts.every(recorded) && recorded(VOICE_GUIDE[key])) parts = [VOICE_GUIDE[key]];
-    say(my);
-  }
-  function say(my) {
-    if (my !== run) return;
-    if (i >= parts.length) { i = 0; return setState('idle'); }
-    paint();
-    const t = parts[i], rec = recorded(t), v = rec ? null : arabicVoice(), u = new SpeechSynthesisUtterance(t);
-    let started = false;
-    u.lang = v ? v.lang : 'ar-SA'; if (v) u.voice = v;
-    u.rate = set.rate; u.pitch = set.pitch;
-    const fail = () => { if (my !== run) return; halt(); note = 'لا يتوفر صوت عربي على هذا الجهاز الآن. النص مكتوب أمامك.'; setState('idle'); };
-    u.onstart = () => { started = true; clearTimeout(timer); };
-    u.onend = () => { if (my !== run) return; clearTimeout(timer); i++; say(my); };
-    u.onerror = (e) => { if (my !== run || e.error === 'canceled' || e.error === 'interrupted') return; clearTimeout(timer); fail(); };
-    play.u = u; // بعض المتصفحات تفقد أحداث النطق إن لم يبق مرجع
-    timer = setTimeout(() => { if (!started) fail(); }, 9000);
-    synth.speak(u);
-  }
-  // إيقاف مؤقت: التسجيل يكمل من مكانه، وصوت الجهاز يعيد الجملة الحالية لأن أندرويد لا يدعم إيقافه مؤقتًا
-  function pause() {
-    if (recorded(parts[i])) { clearTimeout(timer); synth.pause(); return setState('paused'); }
-    halt(); setState('paused');
-  }
-  function resume() {
-    if (recorded(parts[i]) && synth.paused) { synth.resume(); return setState('playing'); }
-    play();
-  }
-
-  function build() {
-    const title = (TITLES[key.split(':')[0]] || [])[1] || 'الدليل الصوتي';
-    box.innerHTML = `<div class="row between nowrap"><h2>${esc(title)}</h2><button type="button" class="icon-btn" data-vg="close" aria-label="إغلاق الدليل الصوتي">${svg(I.x)}</button></div>
-      <p class="vg-text"></p><p class="vg-note" role="status" hidden></p>
-      <div class="vg-ctl"><button type="button" class="btn primary" data-vg="toggle"></button><button type="button" class="btn" data-vg="stop">${svg(I.stop)}<span>إيقاف</span></button></div>
-      <details><summary>السرعة والنبرة</summary>
-        <label><span>السرعة</span><input type="range" data-vg-set="rate" min="0.6" max="1.8" step="0.1" value="${set.rate}"><output></output></label>
-        <label><span>النبرة</span><input type="range" data-vg-set="pitch" min="0.7" max="1.4" step="0.1" value="${set.pitch}"><output></output></label></details>`;
-  }
-  function paint() {
-    if (box.hidden) return;
-    const tx = box.querySelector('.vg-text'), n = box.querySelector('.vg-note'), tg = box.querySelector('[data-vg="toggle"]');
-    tx.innerHTML = parts.map((p, x) => `<span class="${x === i && state !== 'idle' ? 'on' : ''}">${esc(p)}</span>`).join(' ');
-    const on = tx.querySelector('.on'); if (on && parts.length > 1) tx.scrollTop = on.offsetTop - tx.offsetTop - 30;
-    n.textContent = note; n.hidden = !note;
-    tg.innerHTML = state === 'playing' ? svg(I.pause) + '<span>إيقاف مؤقت</span>' : svg(I.play) + `<span>${state === 'paused' ? 'متابعة' : 'تشغيل'}</span>`;
-    box.querySelector('[data-vg="stop"]').disabled = state === 'idle';
-    box.querySelectorAll('[data-vg-set]').forEach(el => { el.nextElementSibling.textContent = '×' + (+set[el.dataset.vgSet]).toFixed(1); });
-  }
-  function close() { stop(); box.hidden = true; btn.hidden = !VOICE_GUIDE[key]; }
-
-  btn.addEventListener('click', () => { btn.hidden = true; box.hidden = false; note = ''; build(); play(); box.querySelector('[data-vg="toggle"]').focus({ preventScroll: true }); });
-  box.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-vg]'); if (!b) return;
-    const a = b.dataset.vg;
-    if (a === 'close') { close(); if (!btn.hidden) btn.focus({ preventScroll: true }); }
-    else if (a === 'stop') stop();
-    else if (state === 'playing') pause(); else if (state === 'paused') resume(); else play();
+  const top = document.getElementById('top'), side = document.getElementById('side'), view = document.getElementById('view');
+  if (!top || !side || !view) return;
+  let n = 0;
+  top.querySelectorAll('.menu-btn,.tb-logo,.tb-end > :is(button,a),.tb-sub > :is(button,.gs)').forEach(el => set(el, 'IC-' + rfPad(++n), 'top', 'IC', rfIdent(el, 'IC')));
+  top.querySelectorAll('.tb-nav > button').forEach(el => { const i = RD_TOP.findIndex(x => el.dataset.go ? x[0] === el.dataset.go : x[2] === el.dataset.act && x[3] === el.dataset.k); set(el, 'PM-00-' + rfPad(i + 1), 'top', 'PM', rfIdent(el, 'PM')); });
+  side.querySelectorAll('.nav [data-go]').forEach(el => {
+    const id = el.dataset.go, g = NAV.findIndex(x => x.items.some(y => y[0] === id));
+    set(el, g < 0 ? 'PM-01-00' : `PM-${rfPad(g + 1)}-${rfPad(NAV[g].items.findIndex(y => y[0] === id) + 1)}`, 'side', 'PM', 'go:' + id);
   });
-  box.addEventListener('input', (e) => {
-    const k = e.target.dataset.vgSet; if (!k) return;
-    set[k] = +e.target.value; try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (x) {}
-    paint();
-  });
-  box.addEventListener('change', (e) => { if (e.target.dataset.vgSet && state === 'playing') play(); }); // تعاد الجملة الحالية بالإعداد الجديد
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) close(); });
+  set(side.querySelector('.side-foot [data-go]'), 'PM-99-01', 'side', 'PM', 'go:settings-foot');
+  const R = effRoute(), page = String(R).toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'home', pi = RF_PAGES.indexOf(R);
+  set(top.querySelector('.crumb h1') || view.querySelector('h1,h2'), 'PG-' + (pi < 0 ? String(900 + parseInt(rfHash(R), 36) % 100) : rfPad(pi + 1, 3)), page, 'PG', 'page');
+  const local = (sel, kind) => { let c = 0; view.querySelectorAll(sel).forEach(el => { if (seen.has(el) || el.closest('tbody')) return; set(el, `${kind}-${rfPad(++c)}`, page, kind, rfIdent(el, kind)); }); };
+  local('.card,.rd-card,.rd-bal,.vis-grp,[data-act="ax-req"]', 'CL');
+  local('button,a.btn,label.btn', 'BT');
+  local('table', 'TB');
+}
+function rfApply() {
+  const sup = rfSuper(), h = document.documentElement;
+  h.classList.toggle('rf-super', sup); h.classList.toggle('rf-pick', sup && RF.pick);
+  if (!sup) { RF.pick = false; RF.open = false; }
+  if (!sup && !UI_HIDDEN.length) { rfDraw(); return; }
+  if (sup) rfMount();
+  rfNumber();
+  const off = new Set(UI_HIDDEN);
+  document.querySelectorAll('[data-ref-key]').forEach(el => { const hid = off.has(el.dataset.refKey); if (el.classList.contains('ui-hidden') !== hid) el.classList.toggle('ui-hidden', hid); });
+  rfDraw();
+}
 
-  function sync() {
-    const k = keyNow(); if (k === key) return;
-    halt(); key = k; i = 0; note = ''; state = 'idle';
-    parts = VOICE_GUIDE[k] ? split(VOICE_GUIDE[k]) : [];
-    if (!parts.length) { box.hidden = true; btn.hidden = true; return; }
-    btn.hidden = !box.hidden;
-    if (!box.hidden) { build(); paint(); }
+/* ---------- the numbers: drawn on a layer above the page, so they never move the layout ---------- */
+function rfDraw() {
+  let L = document.getElementById('rf-layer');
+  if (!(rfSuper() && (RF.show || RF.pick))) { if (L) L.remove(); return; }
+  if (!L) { L = document.createElement('div'); L.id = 'rf-layer'; L.setAttribute('aria-hidden', 'true'); document.body.appendChild(L); }
+  const top = document.getElementById('top').getBoundingClientRect(), W = innerWidth, H = innerHeight, out = [];
+  // menus scroll on their own, and the open panel covers what is under it: no numbers outside or over them
+  const box = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; }, navBox = box('#top .tb-nav'), sideBox = box('#side'), dd = box('.rf-dd');
+  const inside = (b, x, y) => b && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
+  document.querySelectorAll('[data-ref]').forEach(el => {
+    const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) return;
+    if (el.closest('#view') && r.top < top.bottom - 6) return;
+    const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    if (el.closest('.tb-nav') && !inside(navBox, cx, cy) || el.closest('#side') && !inside(sideBox, cx, cy) || inside(dd, r.left + 20, r.top)) return;
+    const hid = el.classList.contains('ui-hidden');
+    out.push(`<i class="${hid ? 'off' : ''}" style="left:${Math.max(0, Math.round(r.left - 3))}px;top:${Math.max(0, Math.round(r.top - 6))}px">${el.dataset.ref}${hid ? ' · مخفي' : ''}</i>`);
+  });
+  L.innerHTML = out.join('');
+}
+let RF_Q = 0, RF_D = 0;
+const rfQueue = () => { if (!RF_Q) RF_Q = requestAnimationFrame(() => { RF_Q = 0; try { rfApply(); } catch (e) { console.error(e); } }); };
+const rfRedraw = () => { if (!RF_D && document.getElementById('rf-layer')) RF_D = requestAnimationFrame(() => { RF_D = 0; rfDraw(); }); };
+new MutationObserver((ms) => { if (ms.some(m => !(m.target.id === 'rf-layer' || (m.target.closest && m.target.closest('.rf-keep'))))) rfQueue(); }).observe(document.getElementById('app'), { childList: true, subtree: true });
+addEventListener('scroll', rfRedraw, { capture: true, passive: true }); addEventListener('resize', rfRedraw);
+rfQueue();
+
+/* ---------- لوحة السوبر أدمن ---------- */
+const RF_SLIDERS = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>';
+const RF_SHIELD = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>';
+function rfPanel() {
+  const n = UI_HIDDEN.length;
+  return `<button type="button" class="rf-card" data-act="rf-home">${RF_SHIELD}<span>لوحة السوبر أدمن</span></button>
+    <div><button type="button" class="rf-ref ${RF.show ? 'on' : ''}" data-act="rf-show" aria-pressed="${RF.show}"><b>#</b> الرقم المرجعي <span>${RF.show ? 'ظاهرة' : 'مخفية'}</span></button>
+    <div class="rf-tools"><button type="button" class="rf-btn ${RF.pick ? 'on' : ''}" data-act="rf-pick" aria-pressed="${RF.pick}">${RF_SLIDERS}${RF.pick ? 'إنهاء الاختيار' : 'اختيار وإخفاء'}</button><button type="button" class="rf-btn" data-act="rf-none">✕ إخفاء الكل</button></div>
+    ${n ? `<button type="button" class="rf-link" data-act="rf-restore">إظهار العناصر المخفية (${n})</button>` : ''}</div>`;
+}
+function rfMount() {
+  const nav = document.querySelector('#side .nav'), end = document.querySelector('#top .tb-end');
+  if (nav && !document.querySelector('#side .rf-panel')) { const p = document.createElement('div'); p.className = 'rf-panel rf-keep'; p.innerHTML = rfPanel(); nav.before(p); }
+  if (end && !end.querySelector('.rf-top')) { const t = document.createElement('div'); t.className = 'rf-top rf-keep'; end.prepend(t); rfTop(t); }
+}
+function rfTop(t) {
+  t.innerHTML = `<button type="button" class="icon-btn ${RF.open || RF.show || RF.pick ? 'on' : ''}" data-act="rf-open" aria-expanded="${RF.open}" aria-label="لوحة السوبر أدمن والرقم المرجعي" title="لوحة السوبر أدمن والرقم المرجعي">${RF_SHIELD}</button>${RF.open ? `<div class="rf-dd rf-panel">${rfPanel()}</div>` : ''}`;
+}
+function rfRefresh() {
+  const p = document.querySelector('#side .rf-panel'), t = document.querySelector('#top .rf-top');
+  if (p) p.innerHTML = rfPanel(); if (t) rfTop(t);
+  rfApply();
+}
+function rfSetShow(v) { RF.show = v; try { localStorage.setItem('naiosh-refs', v ? '1' : '0'); } catch (e) {} }
+async function rfToggle(el) {
+  if (RF.busy) return; RF.busy = true;
+  const key = el.dataset.refKey, code = el.dataset.ref, hide = !UI_HIDDEN.includes(key);
+  try { UI_HIDDEN = (await api('POST', '/api/ui/hidden', { key, code, hidden: hide })).hidden; toast(hide ? `أُخفي العنصر ${code} عن المستخدمين` : `أُظهر العنصر ${code}`); }
+  catch (e) { toast(e.message); }
+  RF.busy = false; rfRefresh();
+}
+const _rfHandle = handle;
+handle = function (act, k, el) {
+  if (!/^rf-/.test(act || '')) return _rfHandle(act, k, el);
+  if (!rfSuper()) return;
+  switch (act) {
+    case 'rf-open': RF.open = !RF.open; break;
+    case 'rf-home': RF.open = false; RF.pick = false; go('settings'); break;
+    case 'rf-show': RF.pick = false; rfSetShow(!RF.show); break;
+    case 'rf-pick': RF.pick = !RF.pick; RF.open = false; if (RF.pick) toast('انقر أي عنصر مرقّم لإخفائه عن المستخدمين أو إظهاره. للخروج اضغط Esc.'); break;
+    case 'rf-none': RF.pick = false; rfSetShow(false); break;
+    case 'rf-restore': api('DELETE', '/api/ui/hidden').then(d => { UI_HIDDEN = d.hidden; toast('أُظهرت كل العناصر المخفية'); rfRefresh(); }).catch(e => toast(e.message)); return;
   }
-  const _render = render;
-  render = function () { const r = _render.apply(this, arguments); sync(); return r; };
-  if (synth && synth.getVoices) synth.getVoices();
-  sync();
-})();
+  rfRefresh();
+};
+// while picking, a click on a numbered part hides or shows it instead of doing its job
+window.addEventListener('click', (e) => {
+  if (!e.target.closest) return;
+  if (RF.pick && rfSuper() && !e.target.closest('.rf-keep')) {
+    const el = e.target.closest('[data-ref-key]'); if (el) { e.preventDefault(); e.stopPropagation(); rfToggle(el); }
+    return;
+  }
+  if (RF.open && !e.target.closest('.rf-top')) { RF.open = false; rfRefresh(); }
+}, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (RF.pick || RF.open)) { RF.pick = false; RF.open = false; rfRefresh(); } });
 </script>

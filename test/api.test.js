@@ -188,6 +188,26 @@ test('admin safety: cannot deactivate self or the last admin; deactivation ends 
   assert.equal((await clientB('GET', '/api/auth/me')).status, 401);
 });
 
+test('الرقم المرجعي: only the super admin hides interface elements; everyone receives the list', async () => {
+  const el = { key: 'home|CL|1x2y3z', code: 'CL-03', hidden: true };
+  assert.equal((await client()('POST', '/api/ui/hidden', el)).status, 401);
+  assert.equal((await clientA('POST', '/api/ui/hidden', el)).status, 403);
+  await admin('PUT', '/api/roles/analyst', { perms: ['requests.viewAll', 'requests.manage', 'config.edit', 'users.manage'] });
+  assert.equal((await analyst('POST', '/api/ui/hidden', el)).status, 403, 'editing settings is not enough');
+  assert.equal((await analyst('DELETE', '/api/ui/hidden')).status, 403);
+  await admin('POST', '/api/roles/analyst/reset');
+  for (const bad of [{ ...el, key: '<b>x</b>' }, { ...el, code: 'x' }, { ...el, hidden: 'yes' }]) assert.equal((await admin('POST', '/api/ui/hidden', bad)).status, 400);
+  await admin('POST', '/api/ui/hidden', el); await admin('POST', '/api/ui/hidden', el);
+  const r = await admin('POST', '/api/ui/hidden', { ...el, key: 'top|PM|abc~2', code: 'PM-00-04' });
+  assert.deepEqual(r.body.hidden, ['home|CL|1x2y3z', 'top|PM|abc~2']);
+  assert.deepEqual((await client()('GET', '/api/public/identity')).body.uiHidden, r.body.hidden);
+  assert.deepEqual((await clientA('GET', '/api/config')).body.uiHidden, r.body.hidden);
+  assert.deepEqual((await admin('POST', '/api/ui/hidden', { ...el, hidden: false })).body.hidden, ['top|PM|abc~2']);
+  assert.deepEqual((await admin('DELETE', '/api/ui/hidden')).body.hidden, []);
+  assert.ok((await admin('GET', '/api/audit?limit=20')).body.entries.some(e => e.action === 'ui.hide' && /CL-03/.test(e.detail)));
+  assert.equal(db.get("SELECT COUNT(*) AS n FROM qa_entries WHERE link = 'hub'").n, 0);
+});
+
 test('members and roles: super admin edits, deletes, changes role permissions, adds custom roles; safeguards', async () => {
   const me = (await admin('GET', '/api/auth/me')).body.user;
   let r = await admin('POST', '/api/users', { name: 'عضو مؤقت', email: 'tmp@test.local', role: 'client', password: 'Password2026', org: 'جهة' });

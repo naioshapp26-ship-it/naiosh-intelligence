@@ -309,15 +309,16 @@ async function serverSubmitRequest(r, c, dom) {
 /* ---------- boot ---------- */
 /* Visitors (not signed in) get the public pages with sample data; protected pages open the sign-in screen. */
 let SV_PUBLIC = false;
+let UI_HIDDEN = []; // elements the super admin hid with «اختيار وإخفاء» (see 10e_refs.html)
 window.addEventListener('hashchange', () => { if (SV_PUBLIC && /^#login/.test(location.hash)) { history.replaceState(null, '', location.pathname); showLogin(); } });
 async function publicBoot() {
   SV_PUBLIC = true;
-  try { const id = await api('GET', '/api/public/identity'); if (id && id.brandAr) CFG.identity.brandAr = id.brandAr; if (id && id.theme) Object.keys(id.theme).forEach(k => { if (id.theme[k]) CFG.theme[k] = id.theme[k]; }); if (id && Array.isArray(id.clientAxes)) CFG.clientAxes = id.clientAxes; } catch (e) {}
+  try { const id = await api('GET', '/api/public/identity'); if (id && id.brandAr) CFG.identity.brandAr = id.brandAr; if (id && id.theme) Object.keys(id.theme).forEach(k => { if (id.theme[k]) CFG.theme[k] = id.theme[k]; }); if (id && Array.isArray(id.clientAxes)) CFG.clientAxes = id.clientAxes; if (id && Array.isArray(id.uiHidden)) UI_HIDDEN = id.uiHidden; } catch (e) {}
   CAN_EDIT = false; READONLY = true;
   let keep = {}; try { const raw = localStorage.getItem('naiosh-public'); if (raw) keep = JSON.parse(raw) || {}; } catch (e) {}
   S = Object.assign(freshState(), keep, { guest: true, menu: false, route: RD_PUBLIC.includes(keep.route) ? keep.route : 'home' });
   S.tour.on = false;
-  save = function () { try { const { route, tkHide, msgs, hubTab, cform } = S; localStorage.setItem('naiosh-public', JSON.stringify({ route, tkHide, msgs, hubTab, cform })); } catch (e) {} };
+  save = function () { try { const { route, tkHide, msgs, walTab, cform } = S; localStorage.setItem('naiosh-public', JSON.stringify({ route, tkHide, msgs, walTab, cform })); } catch (e) {} };
   closeGate(); document.getElementById('app').style.visibility = ''; render();
 }
 async function serverBoot() {
@@ -329,7 +330,7 @@ async function serverBoot() {
   ME = me.user; ROLE_LABELS = me.roles || {};
   if (ME.mustChange) { showForcedPassword(); return; }
 
-  try { const c = await api('GET', '/api/config'); CFG = mergeCfg(CFG_DEFAULT, c.cfg || {}); } catch (e) {}
+  try { const c = await api('GET', '/api/config'); CFG = mergeCfg(CFG_DEFAULT, c.cfg || {}); UI_HIDDEN = Array.isArray(c.uiHidden) ? c.uiHidden : []; } catch (e) {}
   CFG_DIRTY = false; try { localStorage.removeItem('naiosh-cfg-draft'); } catch (e) {}
   try {
     const st = await api('GET', '/api/state');
